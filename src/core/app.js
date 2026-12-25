@@ -1,10 +1,14 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { AssetLoader } from './assets.js';
+import { EventBus } from './events.js';
+import { createRng } from './rng.js';
 import { SafeLayout } from './safe-layout.js';
+import { TimerManager } from './timer.js';
 import { TweenManager } from './tween.js';
 
 const MAX_DT_MS = 100;
+const MAX_FIXED_STEPS_PER_FRAME = 5;
 
 export function createApp(options) {
   if (!options || !options.host) {
@@ -15,10 +19,37 @@ export function createApp(options) {
   const designWidth = options.designWidth || 720;
   const designHeight = options.designHeight || 1560;
   const maxDpr = options.maxDpr || 2;
+  const fixedStepMs = options.fixedStepMs > 0 ? options.fixedStepMs : 0;
 
+  const events = new EventBus();
   const layout = new SafeLayout(designWidth, designHeight);
   const assets = new AssetLoader(host, options.theme || null);
   const tweens = new TweenManager();
+  const timers = new TimerManager();
+  const rng = createRng(options.seed !== undefined ? options.seed : 0x6d2b79f5);
+
+  let timeScale = options.timeScale !== undefined ? Math.max(0, options.timeScale) : 1;
+  let activeScene = null;
+  let pendingScene = undefined;
+  let hasPendingScene = false;
+  let running = false;
+  let paused = false;
+  let destroyed = false;
+  let userMuted = Boolean(host.audio && typeof host.audio.isMuted === 'function' && host.audio.isMuted());
+  let suspendedByVisibility = false;
+  let inFrame = false;
+
+  const syncAudioMute = () => {
+    if (host.audio && typeof host.audio.setMuted === 'function') {
+      host.audio.setMuted(userMuted || suspendedByVisibility);
+    }
+  };
+  let firstRendered = false;
+  let rafId = 0;
+  let lastTimeMs = 0;
+  let hasLastTime = false;
+  let accumulatorMs = 0;
+  const afterRenderQueue = [];
 
   const applyViewport = (vp) => {
     const clampedDpr = Math.min(Math.max(1, vp.dpr || 1), maxDpr);
@@ -43,14 +74,30 @@ export function createApp(options) {
     layout.updateSafeArea(initialSafeArea);
   }
 
-  let activeScene = null;
-  let running = false;
-  let paused = false;
-  let destroyed = false;
-  let rafId = 0;
-  let lastTimeMs = 0;
-  let hasLastTime = false;
-  const afterRenderQueue = [];
+  const commitMount = (nextScene) => {
+    if (destroyed) return;
+    const prevScene = activeScene;
+    if (prevScene && prevScene !== nextScene) {
+      if (typeof prevScene.onUnmount === 'function') {
+        prevScene.onUnmount();
+      }
+      if (prevScene.tweens) prevScene.tweens.clear();
+      if (prevScene.timers) prevScene.timers.clear();
+    }
+    activeScene = nextScene || null;
+    if (activeScene && typeof activeScene.onMount === 'function') {
+      activeScene.onMount(app);
+    }
+    events.emit('sceneChange', activeScene, prevScene);
+  };
+
+  const flushPendingMount = () => {
+    if (!hasPendingScene) return;
+    const next = pendingScene;
+    pendingScene = undefined;
+    hasPendingScene = false;
+    commitMount(next);
+  };
 
   const handlePointer = (evt) => {
     if (destroyed || paused || !activeScene) return;
@@ -58,9 +105,15 @@ export function createApp(options) {
     if (!layout.isPointInteractive(pt.x, pt.y) && evt.type === 'down') {
       return;
     }
-    if (typeof activeScene._handlePointer === 'function') {
-      activeScene._handlePointer(evt.type, pt.x, pt.y, evt.id || 0);
+    inFrame = true;
+    try {
+      if (typeof activeScene._handlePointer === 'function') {
+        activeScene._handlePointer(evt.type, pt.x, pt.y, evt.id || 0, layout);
+      }
+    } finally {
+      inFrame = false;
     }
+    flushPendingMount();
   };
 
   const unsubs = [];
@@ -70,7 +123,11 @@ export function createApp(options) {
         if (destroyed) return;
         applyViewport(vp);
         const sa = host.getSafeArea ? host.getSafeArea() : null;
-        if (sa) layout.updateSafeArea(sa);
+        if (sa) {
+          layout.updateSafeArea(sa);
+          events.emit('safeAreaChange', layout);
+        }
+        events.emit('resize', layout);
       }),
     );
   }
@@ -78,8 +135,25 @@ export function createApp(options) {
     unsubs.push(
       host.onVisibilityChange((visible) => {
         if (destroyed) return;
-        if (visible) app.resume();
-        else app.pause();
+        if (visible) {
+          suspendedByVisibility = false;
+          syncAudioMute();
+          app.resume();
+        } else {
+          suspendedByVisibility = true;
+          syncAudioMute();
+          app.pause();
+        }
+      }),
+    );
+  }
+  if (host.onMuteChange) {
+    unsubs.push(
+      host.onMuteChange((muted) => {
+        if (destroyed) return;
+        userMuted = Boolean(muted);
+        syncAudioMute();
+        events.emit('muteChange', userMuted);
       }),
     );
   }
@@ -87,16 +161,49 @@ export function createApp(options) {
     unsubs.push(host.onPointer(handlePointer));
   }
 
-  const renderFrame = (dtMs) => {
+  const updateWorld = (dtMs) => {
+    timers.update(dtMs);
     tweens.update(dtMs);
     if (activeScene) {
+      if (activeScene.timers) activeScene.timers.update(dtMs);
       if (activeScene.tweens) activeScene.tweens.update(dtMs);
       if (typeof activeScene._update === 'function') {
         activeScene._update(dtMs);
       }
-      if (typeof activeScene._render === 'function') {
+    }
+  };
+
+  const renderFrame = (dtMs) => {
+    inFrame = true;
+    try {
+      const scaledDt = dtMs * timeScale;
+      if (fixedStepMs > 0) {
+        accumulatorMs += scaledDt;
+        let steps = 0;
+        while (accumulatorMs >= fixedStepMs && steps < MAX_FIXED_STEPS_PER_FRAME) {
+          updateWorld(fixedStepMs);
+          accumulatorMs -= fixedStepMs;
+          steps += 1;
+        }
+        if (steps === MAX_FIXED_STEPS_PER_FRAME && accumulatorMs > fixedStepMs) {
+          accumulatorMs = 0;
+        }
+      } else {
+        updateWorld(scaledDt);
+      }
+
+      if (activeScene && typeof activeScene._render === 'function') {
         activeScene._render(ctx, layout);
       }
+    } finally {
+      inFrame = false;
+    }
+
+    flushPendingMount();
+
+    if (!firstRendered) {
+      firstRendered = true;
+      events.emit('firstRender');
     }
 
     if (afterRenderQueue.length > 0) {
@@ -128,6 +235,8 @@ export function createApp(options) {
     layout,
     assets,
     tweens,
+    timers,
+    rng,
     designWidth,
     designHeight,
 
@@ -143,20 +252,34 @@ export function createApp(options) {
       return paused;
     },
 
+    get timeScale() {
+      return timeScale;
+    },
+
+    set timeScale(v) {
+      timeScale = Math.max(0, Number(v) || 0);
+    },
+
+    on(event, fn) {
+      return events.on(event, fn);
+    },
+
+    once(event, fn) {
+      return events.once(event, fn);
+    },
+
+    off(event, fn) {
+      events.off(event, fn);
+    },
+
     mount(nextScene) {
       if (destroyed) return;
-      if (activeScene && activeScene !== nextScene) {
-        if (typeof activeScene.onUnmount === 'function') {
-          activeScene.onUnmount();
-        }
-        if (activeScene.tweens) {
-          activeScene.tweens.clear();
-        }
+      if (inFrame) {
+        pendingScene = nextScene;
+        hasPendingScene = true;
+        return;
       }
-      activeScene = nextScene || null;
-      if (activeScene && typeof activeScene.onMount === 'function') {
-        activeScene.onMount(app);
-      }
+      commitMount(nextScene);
     },
 
     start() {
@@ -178,16 +301,22 @@ export function createApp(options) {
     },
 
     pause() {
+      if (paused) return;
       paused = true;
+      events.emit('pause');
     },
 
     resume() {
       if (destroyed) return;
+      const wasPaused = paused;
       paused = false;
       lastTimeMs = host.now();
       hasLastTime = true;
       if (!running) {
         app.start();
+      }
+      if (wasPaused) {
+        events.emit('resume');
       }
     },
 
@@ -206,6 +335,8 @@ export function createApp(options) {
       if (destroyed) return;
       destroyed = true;
       app.stop();
+      hasPendingScene = false;
+      pendingScene = undefined;
       if (activeScene) {
         if (typeof activeScene.onUnmount === 'function') {
           activeScene.onUnmount();
@@ -216,7 +347,9 @@ export function createApp(options) {
         activeScene = null;
       }
       tweens.clear();
+      timers.clear();
       assets.clear();
+      events.clear();
       afterRenderQueue.length = 0;
       for (let i = 0; i < unsubs.length; i++) {
         if (typeof unsubs[i] === 'function') unsubs[i]();

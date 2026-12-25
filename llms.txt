@@ -1,0 +1,22 @@
+# FizzJS
+
+> Ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine for Web H5, Douyin Station, WeChat/Douyin Minigames, single-file HTML cards, and global HTML5 portals.
+
+## Quick Links for LLMs & Agents
+- [Quick Reference Sheet](./REFERENCE.md): Single-file API, coordinates, layout, and contract cheat sheet.
+- [AI Agent Skill](./skills/fizzjs/SKILL.md): Best-practice workflow, layout recipes, Game Juice patterns, and headless verification.
+- [Engineering Guide & Redlines](./AGENTS.md): Positioning law, module dependency rules, and zero-DOM contract gates.
+
+## Documentation (English)
+- [Overview](./docs/en/index.md)
+- [Architecture & Design](./docs/en/architecture.md)
+- [Getting Started](./docs/en/getting-started.md)
+- [API Specification](./docs/en/api-design.md)
+- [Platform Compatibility & Container Contracts](./docs/en/platform-compatibility.md)
+
+## Documentation (简体中文)
+- [文档首页](./docs/zh-CN/index.md)
+- [架构设计](./docs/zh-CN/architecture.md)
+- [快速开始](./docs/zh-CN/getting-started.md)
+- [API 设计规范](./docs/zh-CN/api-design.md)
+- [多端兼容与容器红线](./docs/zh-CN/platform-compatibility.md)

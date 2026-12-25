@@ -1,11 +1,25 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+function parseMockFontSize(font) {
+  const m = typeof font === 'string' && font.match(/(\d+(?:\.\d+)?)px/);
+  return m ? Number(m[1]) : 16;
+}
+
+function isWideCharCode(code) {
+  return (
+    (code >= 0x2e80 && code <= 0x9fff) ||
+    (code >= 0xac00 && code <= 0xd7af) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0xff00 && code <= 0xffef)
+  );
+}
+
 function createMockContext2D() {
   const ops = [];
   const noop = (name) => (...args) => {
     ops.push({ op: name, args });
   };
-  return {
+  const ctx = {
     ops,
     fillStyle: '#000000',
     strokeStyle: '#000000',
@@ -17,12 +31,14 @@ function createMockContext2D() {
     textBaseline: 'alphabetic',
     shadowColor: 'transparent',
     shadowBlur: 0,
+    shadowOffsetX: 0,
     shadowOffsetY: 0,
     save: noop('save'),
     restore: noop('restore'),
     setTransform: noop('setTransform'),
     clearRect: noop('clearRect'),
     fillRect: noop('fillRect'),
+    strokeRect: noop('strokeRect'),
     translate: noop('translate'),
     rotate: noop('rotate'),
     scale: noop('scale'),
@@ -38,12 +54,19 @@ function createMockContext2D() {
     fillText: noop('fillText'),
     strokeText: noop('strokeText'),
     measureText(str) {
-      return { width: String(str || '').length * 14 };
+      const s = String(str || '');
+      const fs = parseMockFontSize(ctx.font);
+      let width = 0;
+      for (let i = 0; i < s.length; i++) {
+        width += isWideCharCode(s.charCodeAt(i)) ? fs : fs * 0.56;
+      }
+      return { width };
     },
     createLinearGradient() {
       return { addColorStop() {} };
     },
   };
+  return ctx;
 }
 
 export function createHeadlessHost(options = {}) {
@@ -53,6 +76,7 @@ export function createHeadlessHost(options = {}) {
   let currentTimeMs = 0;
   let nextFrameId = 1;
   let safeArea = options.safeArea || null;
+  let muted = false;
 
   const ctx = createMockContext2D();
   const canvas = {
@@ -67,10 +91,22 @@ export function createHeadlessHost(options = {}) {
   const resizeListeners = new Set();
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
+  const muteListeners = new Set();
 
   return {
     canvas,
     ctx,
+    audio: {
+      playSfx() {},
+      playBgm() {},
+      stopBgm() {},
+      setMuted(v) {
+        muted = Boolean(v);
+      },
+      isMuted() {
+        return muted;
+      },
+    },
     now() {
       return currentTimeMs;
     },
@@ -121,6 +157,10 @@ export function createHeadlessHost(options = {}) {
       visibilityListeners.add(fn);
       return () => visibilityListeners.delete(fn);
     },
+    onMuteChange(fn) {
+      muteListeners.add(fn);
+      return () => muteListeners.delete(fn);
+    },
     onPointer(fn) {
       pointerListeners.add(fn);
       return () => pointerListeners.delete(fn);
@@ -148,6 +188,10 @@ export function createHeadlessHost(options = {}) {
     setVisible(visible) {
       visibilityListeners.forEach((fn) => fn(visible));
     },
+    setMuted(nextMuted) {
+      muted = Boolean(nextMuted);
+      muteListeners.forEach((fn) => fn(muted));
+    },
     simulatePointer(type, clientX, clientY, id = 0) {
       const evt = { type, clientX, clientY, id };
       pointerListeners.forEach((fn) => fn(evt));
@@ -161,6 +205,7 @@ export function createHeadlessHost(options = {}) {
       resizeListeners.clear();
       visibilityListeners.clear();
       pointerListeners.clear();
+      muteListeners.clear();
     },
   };
 }

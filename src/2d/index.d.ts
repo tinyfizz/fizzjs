@@ -1,20 +1,68 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import type { Context2DLike, FizzApp, ImageLike, TweenManager } from '../core/index.js';
+import type {
+  Context2DLike,
+  FizzApp,
+  ImageLike,
+  SafeLayout,
+  TimerHandle,
+  TimerManager,
+  TweenManager,
+} from '../core/index.js';
+
+export type AnchorPreset =
+  | 'top-left'
+  | 'top'
+  | 'top-right'
+  | 'left'
+  | 'center'
+  | 'right'
+  | 'bottom-left'
+  | 'bottom'
+  | 'bottom-right';
+
+export type AnchorValue = AnchorPreset | [number, number];
+
+export type InsetsValue =
+  | number
+  | [number, number]
+  | [number, number, number, number]
+  | { top?: number; right?: number; bottom?: number; left?: number };
+
+export type AlignMode = 'start' | 'center' | 'end' | 'stretch';
+export type AlignSelfMode = 'auto' | AlignMode;
+export type JustifyMode = 'start' | 'center' | 'end' | 'space-between' | 'space-around';
+
+export interface PointerEventPayload {
+  x: number;
+  y: number;
+  designX: number;
+  designY: number;
+  target: Node2D;
+}
 
 export interface Node2DProps {
   x?: number;
   y?: number;
   width?: number;
   height?: number;
+  scale?: number;
   scaleX?: number;
   scaleY?: number;
   rotation?: number;
   alpha?: number;
   visible?: boolean;
-  anchor?: [number, number];
+  anchor?: AnchorValue;
   zIndex?: number;
   interactive?: boolean;
+  hitPadding?: number;
+  flex?: number;
+  margin?: InsetsValue;
+  alignSelf?: AlignSelfMode;
+  minWidth?: number;
+  minHeight?: number;
+  maxWidth?: number;
+  maxHeight?: number;
 }
 
 export declare class Node2D {
@@ -31,15 +79,30 @@ export declare class Node2D {
   anchor: [number, number];
   zIndex: number;
   interactive: boolean;
+  hitPadding: number;
+  flex: number;
+  margin: [number, number, number, number];
+  alignSelf: AlignSelfMode;
+  minWidth: number;
+  minHeight: number;
+  maxWidth: number;
+  maxHeight: number;
   parent: Node2D | null;
   children: Node2D[];
   onUpdate?: (dtMs: number) => void;
+  setScale(sx: number, sy?: number): this;
+  markLayoutDirty(): void;
+  markSubtreeLayoutDirty(): void;
+  updateLayout(ctx?: Context2DLike | null, safeLayout?: SafeLayout | null): this;
+  localToGlobal(lx?: number, ly?: number): { x: number; y: number };
+  getGlobalPosition(): { x: number; y: number };
   add(...nodes: Node2D[]): this;
   remove(): this;
   clear(): this;
-  onTap(fn: (evt: { x: number; y: number; target: Node2D }) => void): this;
-  onPointerDown(fn: (evt: { x: number; y: number; localX: number; localY: number; target: Node2D }) => void): this;
-  onDrag(fn: (evt: { x: number; y: number; dx: number; dy: number; target: Node2D }) => void): this;
+  onTap(fn: (evt: PointerEventPayload) => void): this;
+  onPointerDown(fn: (evt: PointerEventPayload & { localX: number; localY: number }) => void): this;
+  onPointerUp(fn: (evt: PointerEventPayload & { cancelled?: boolean }) => void): this;
+  onDrag(fn: (evt: PointerEventPayload & { dx: number; dy: number }) => void): this;
   destroy(): void;
 }
 
@@ -63,15 +126,51 @@ export declare class Scene2D extends Node2D {
   background: string | LinearGradientSpec | null;
   camera: Camera2D;
   tweens: TweenManager;
+  timers: TimerManager;
+  hud: Node2D;
   app: FizzApp | null;
+  after(delayMs: number, fn: () => void): TimerHandle;
+  every(intervalMs: number, fn: (count: number) => void, maxCount?: number): TimerHandle;
+  designToWorld(designX: number, designY: number, layout?: SafeLayout): { x: number; y: number };
   onMount(app: FizzApp): void;
   onUnmount(): void;
   dispose(): void;
 }
 
+export interface BoxSurfaceProps {
+  fill?: string | null;
+  stroke?: string | null;
+  strokeWidth?: number;
+  radius?: number;
+  shadowColor?: string | null;
+  shadowBlur?: number;
+  shadowOffsetX?: number;
+  shadowOffsetY?: number;
+}
+
+export declare class Rect2D extends Node2D {
+  constructor(props?: Node2DProps & BoxSurfaceProps);
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+  radius: number;
+  shadowColor: string | null;
+  shadowBlur: number;
+  shadowOffsetX: number;
+  shadowOffsetY: number;
+}
+
+export declare class Circle2D extends Node2D {
+  constructor(props?: Node2DProps & { radius?: number; fill?: string | null; stroke?: string | null; strokeWidth?: number });
+  radius: number;
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+}
+
 export declare class Sprite extends Node2D {
-  constructor(props?: Node2DProps & { texture?: ImageLike | null; frame?: { x: number; y: number; w: number; h: number } | null });
-  texture: ImageLike | null;
+  constructor(props?: Node2DProps & { texture?: string | ImageLike | null; frame?: { x: number; y: number; w: number; h: number } | null });
+  texture: string | ImageLike | null;
   frame: { x: number; y: number; w: number; h: number } | null;
   tintFlash(color?: string, durationMs?: number): void;
 }
@@ -83,13 +182,13 @@ export declare class CustomNode2D extends Node2D {
 
 export declare class NineSlice extends Node2D {
   constructor(props?: Node2DProps & {
-    texture?: ImageLike | null;
+    texture?: string | ImageLike | null;
     slice?: [number, number, number, number];
     fallbackFill?: string;
     fallbackStroke?: string | null;
     fallbackRadius?: number;
   });
-  texture: ImageLike | null;
+  texture: string | ImageLike | null;
   slice: [number, number, number, number];
 }
 
@@ -103,14 +202,111 @@ export declare class Text2D extends Node2D {
     stroke?: string | null;
     strokeWidth?: number;
     align?: 'left' | 'center' | 'right';
-    baseline?: string;
-    maxWidth?: number;
+    lineHeight?: number;
+    wrap?: boolean;
+    maxLines?: number;
+    ellipsis?: string;
     autoFit?: boolean;
     shadowColor?: string | null;
     shadowBlur?: number;
+    shadowOffsetX?: number;
     shadowOffsetY?: number;
   });
   text: string;
   fontSize: number;
+  fontFamily: string;
+  fontWeight: string;
   fill: string;
+  lineHeight: number;
+  wrap: boolean;
+  maxLines: number;
+  ellipsis: string;
+  autoFit: boolean;
+  readonly lines: string[];
+}
+
+export declare class LayoutNode extends Node2D {
+  constructor(props?: Node2DProps & BoxSurfaceProps & { padding?: InsetsValue });
+  padding: [number, number, number, number];
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+  radius: number;
+}
+
+export declare class Stack2D extends LayoutNode {
+  constructor(props?: Node2DProps & BoxSurfaceProps & {
+    padding?: InsetsValue;
+    direction?: 'column' | 'row' | 'overlay';
+    gap?: number;
+    align?: AlignMode;
+    justify?: JustifyMode;
+  });
+  direction: 'column' | 'row' | 'overlay';
+  gap: number;
+  align: AlignMode;
+  justify: JustifyMode;
+}
+
+export declare class Grid2D extends LayoutNode {
+  constructor(props?: Node2DProps & BoxSurfaceProps & {
+    padding?: InsetsValue;
+    columns?: number;
+    gap?: number;
+    colGap?: number;
+    rowGap?: number;
+    cellWidth?: number;
+    cellHeight?: number;
+    align?: AlignMode;
+    justify?: AlignMode;
+  });
+  columns: number;
+  colGap: number;
+  rowGap: number;
+  cellWidth: number;
+  cellHeight: number;
+  align: AlignMode;
+  justify: AlignMode;
+}
+
+export declare class SafeBox2D extends Stack2D {
+  constructor(props?: Node2DProps & BoxSurfaceProps & {
+    mode?: 'safe' | 'centeredBand' | 'viewport' | 'design';
+    bandY?: number | null;
+    bandHeight?: number | null;
+    avoidPadding?: number;
+    padding?: InsetsValue;
+    direction?: 'column' | 'row' | 'overlay';
+    gap?: number;
+    align?: AlignMode;
+    justify?: JustifyMode;
+  });
+  mode: 'safe' | 'centeredBand' | 'viewport' | 'design';
+  bandY: number | null;
+  bandHeight: number | null;
+  avoidPadding: number;
+}
+
+export declare class Button2D extends Node2D {
+  constructor(props?: Node2DProps & BoxSurfaceProps & {
+    text?: string;
+    label?: string;
+    texture?: string | ImageLike | null;
+    slice?: [number, number, number, number];
+    pressedFill?: string | null;
+    disabledFill?: string;
+    fontSize?: number;
+    fontFamily?: string;
+    fontWeight?: string;
+    textColor?: string;
+    textStroke?: string | null;
+    textStrokeWidth?: number;
+    padding?: InsetsValue;
+    pressedScale?: number;
+    disabled?: boolean;
+    onTap?: (evt: PointerEventPayload) => void;
+  });
+  text: string;
+  disabled: boolean;
+  label: Text2D;
 }

@@ -1,6 +1,6 @@
 # 架构设计
 
-FizzJS 将 **运行时核心**、**2D 渲染**、**游戏表现力（Juice）**、**宿主适配器** 与 **可选扩展** 清晰解耦，并按子路径支持 Tree-Shaking。
+FizzJS 将 **宿主无关运行时核心**、**零 DOM 2D 场景图与声明式布局引擎**、**游戏爽感反馈（`juice`）**、**平台宿主适配器** 与 **AI 交付套件** 清晰解耦，并通过单向依赖铁律与子路径导出严格守卫包体。
 
 ---
 
@@ -9,17 +9,17 @@ FizzJS 将 **运行时核心**、**2D 渲染**、**游戏表现力（Juice）**�
 ```mermaid
 flowchart TD
     subgraph App["游戏业务与平台层"]
-        Logic["核心玩法逻辑与状态机"]
-        Theme["ThemeConfig\n（品牌 / 配色 / 贴图 / 文案覆写）"]
-        Platform["业务平台层（如 @tinyfizz/platform）\n广告 · 云存档 · 分享 · 渠道构建策略"]
+        Logic["核心玩法规则与状态机"]
+        Theme["ThemeConfig\n（配色 / 贴图 / 文案覆写）"]
+        Platform["业务平台层（如 @tinyfizz/platform）\n广告 · 云存档 · 分享 · 多语言 · 渠道构建策略"]
     end
 
     subgraph Fizz["FizzJS（独立开源引擎）"]
-        Core["fizzjs/core\nApp · Clock · Loop · Lifecycle · Input · SafeLayout · Assets · TweenManager"]
-        R2D["fizzjs/2d\nRenderer · Scene2D · Node2D · Sprite · CustomNode2D · NineSlice · Text2D · Camera2D"]
-        Juice["fizzjs/juice\nParticlePool · 高层手感预设（pop/shake/burst/floatText）"]
-        Host["fizzjs/host/*\nweb · douyin-station · douyin-minigame · wechat-minigame · headless"]
-        Ext["fizzjs/extensions/*（规划）\nposter · physics · three（Three.js r160+）"]
+        Core["fizzjs/core\nApp · EventBus · Rng · TimerManager · TweenManager · SafeLayout · AssetLoader"]
+        R2D["fizzjs/2d\nScene2D（World + HUD） · Node2D · SafeBox2D · Stack2D · Grid2D\nRect2D · Circle2D · Button2D · Text2D（多行中文） · Sprite · NineSlice · Camera2D"]
+        Juice["fizzjs/juice\n确定性 ParticlePool · pop / shake / burst / floatText / combo"]
+        Host["fizzjs/host/*\nweb · douyin-station · headless · minigame（下一步）"]
+        AI["AI 交付套件\nskills/fizzjs/SKILL.md · REFERENCE.md · llms.txt"]
     end
 
     Logic --> Core
@@ -27,66 +27,67 @@ flowchart TD
     Logic --> Platform
     Core --> R2D --> Juice
     Host --> Core
-    Core --> Ext
+    AI -.-> Fizz
 ```
 
 ---
 
 ## 2. 职责边界（FizzJS 引擎 vs 业务平台层）
 
-为了让 FizzJS 保持通用、独立且适合开源，所有渠道商业化与运营能力都留在业务平台层，**不放进 FizzJS 核心**：
-
 | 模块 | 职责 |
 | :--- | :--- |
-| `fizzjs/core` | 时钟、主循环、生命周期、输入、场景级缓动、资源/主题、坐标与安全区计算 |
-| `fizzjs/2d` | 零 DOM Canvas 2D 渲染、场景图、`Sprite`、`CustomNode2D`、`NineSlice`、`Text2D`、`Camera2D`、命中检测 |
-| `fizzjs/juice` | 对象池粒子、受击闪白、飘字、高层交互反馈预设 |
-| `fizzjs/host/*` | 桥接 Canvas、`Image`、帧调度、视口、安全区、前后台与指针事件 |
-| `fizzjs/extensions/*` | 按需扩展：`poster`（海报）、`physics`（`matter-js` 桥接）、`three`（Three.js r160+ 3D 适配） |
-| **业务平台层** *(如 `@tinyfizz/platform`)* | 广告（IAA）、存档、分享、多语言（i18n）、埋点，以及多端构建期的渠道合规隔离（如小游戏包物理剔除外链与二维码浮层） |
+| `fizzjs/core` | 主循环（支持 `fixedStepMs` 固定步长与 `timeScale`）、`EventBus`、确定性 `createRng`、作用域 `TimerManager` / `TweenManager`、`SafeLayout`、`AssetLoader` / `ThemeConfig` |
+| `fizzjs/2d` | 零 DOM Canvas 2D 场景图、World/HUD 分层、声明式布局容器（`SafeBox2D`、`Stack2D`、`Grid2D`）、基础内容节点（`Rect2D`、`Circle2D`、`Button2D`、多行中文 `Text2D`、`Sprite`、`NineSlice`、`CustomNode2D`）、纯数学命中检测 |
+| `fizzjs/juice` | 固定容量对象池 `ParticlePool`（时间无关阻尼、确定性随机）与高层手感反馈预设 |
+| `fizzjs/host/*` | 桥接 Canvas、`Image`、可选音频、帧调度、视口、安全区、前后台、静音变化与指针事件 |
+| **业务平台层** | 广告（IAA/IAP）、云存档、分享、多语言（i18n）、埋点，以及构建期渠道合规裁剪 |
+
+### 强制单向依赖铁律
+- `src/core` 禁止导入 `2d`、`juice` 或 `host`。
+- `src/2d` 仅可导入 `core`。
+- `src/juice` 仅可导入 `core` 和 `2d`。
+- `src/host/*` 仅可导入 `core`。
+- 运行时零外部第三方依赖。
 
 ---
 
-## 3. 显式 `HostAdapter` 与零 DOM 内核
+## 3. 世界层与固定 HUD 分离（`Scene2D`）
 
-仅传入一个 `canvas` 对象并不足以实现真正的跨平台——引擎还需要知道谁来创建图片、谁来调度下一帧、谁提供时钟、谁上报屏幕尺寸与安全区、谁监听前后台切换和触控事件。
-
-FizzJS 通过统一的 **`HostAdapter`** 接口（`fizzjs/host/*`）封装所有宿主能力：
-- **`fizzjs/host/web`**：标准浏览器 DOM、指针与触摸事件桥接；
-- **`fizzjs/host/douyin-station`**：桥接抖音小站 `dy` 生命周期、`dy.watchSafeArea()` 与标准归一化指针坐标；
-- **`fizzjs/host/douyin-minigame` / `wechat-minigame`**：桥接 `tt` / `wx` 画布、图片与触摸 API；
-- **`fizzjs/host/headless`**：确定性 Node.js 无头宿主，支持在命令行自动跑玩法逻辑、模拟点击和回归测试（对 AI 自动开发尤为重要）。
-
-核心 TypeScript 类型仅使用最小结构接口（`CanvasLike`、`Context2DLike`、`ImageLike`），不直接依赖 `HTMLCanvasElement`，确保无 DOM 的 TS 工程顺畅编译。
+每个 `Scene2D` 显式区分两层渲染与命中空间：
+1. **世界层（`scene.add(...)`）**：受 `scene.camera`（`zoom`、`offsetX`、`offsetY`、`shake`）控制；点击命中时自动执行精确的相机缩放与平移逆变换（`scene.designToWorld()`）。
+2. **固定 HUD 层（`scene.hud.add(...)`）**：始终绘制在世界层之上、直接锚定在设计坐标系/安全区内（完全不受震屏与镜头缩放干扰），并在指针事件中**优先进行命中检测**。
 
 ---
 
-## 4. 五层坐标系规范
+## 4. 安全区优先的声明式布局管线
 
-绘制与命中检测共享同一套显式坐标变换链路，明确区分五层坐标：
+为解决 AI 生成游戏与多端异形屏下“手算绝对坐标易重叠、撞避让区”的核心痛点，所有 `Node2D` 均遵循统一的两阶段脏布局协议：
 
-1. **屏幕坐标（Screen）**：宿主窗口的逻辑像素（原始指针事件与 `SafeAreaSnapshot` 所在空间）。
-2. **Canvas 逻辑坐标（Canvas Logical）**：画布显示区域的 CSS/逻辑像素。
+1. **脏标记向上冒泡**：修改 `width`、`height`、`visible`、`text`、`padding`、`gap` 或增删子节点时自动触发 `markLayoutDirty()`。
+2. **测量与重排（`_measure(ctx, maxWidth)` → `_layout(ctx, safeLayout)`）**：
+   - `SafeBox2D` 自动订阅 `app` 的 `'resize'` 与 `'safeAreaChange'` 事件，按 `'safe'` / `'centeredBand'` / `'viewport'` / `'design'` 模式实时同步安全矩形；
+   - `Stack2D`（`column` / `row` / `overlay`）支持 `flex` 弹性分配、交叉轴拉伸，并将容器宽度约束向下传递给多行折行的 `Text2D`；
+   - `Grid2D` 支持等分列宽或固定格子尺寸排布；
+   - **三条布局行为铁律**：`visible === false` 的隐藏节点自动塌陷不留 `gap`；布局容器默认点击穿透（空白区域不截胡底层玩法点击）；定位自动兼容子节点的任意 `anchor`（如 `anchor: 'center'` 的按钮既能对齐排版又能原地弹性缩放）。
+
+---
+
+## 5. 五层坐标系规范
+
+1. **屏幕坐标（Screen）**：宿主窗口逻辑像素（原始指针事件与 `SafeAreaSnapshot` 所在空间）。
+2. **Canvas 逻辑坐标（Canvas Logical）**：画布显示区域的逻辑像素。
 3. **Canvas 物理像素坐标（Canvas Physical）**：底层渲染缓冲像素（`logical * clampedDpr`）。
 4. **游戏设计坐标（Design）**：统一虚拟分辨率（`designWidth × designHeight`），等比缩放并居中铺满。
-5. **节点局部坐标（Node Local）**：相对 `Node2D` 自身变换（`x`、`y`、`scale`、`rotation`、`anchor`）的局部空间。
+5. **世界与节点局部坐标（World / Node Local）**：经相机变换后的世界空间与节点自身变换（`x`、`y`、`rotation`、`scaleX`、`scaleY`、`anchor`）局部空间。
 
 ---
 
-## 5. 分级包体预算（规划目标）
+## 6. 实测分级包体预算
 
-以下为工程规划预算，将从 v0.0.1 起通过真实构建与基准测试持续校验（不含物理、3D、海报扩展及图片/字体素材）：
+由 `node scripts/check-contracts.mjs` 直接针对未压缩源码持续校验（实际打包压缩后体积更小）：
 
-| 使用场景 | 规划体积目标（gzip） |
-| :--- | :---: |
-| 最小可运行示例（`core` + 基础 `2d`） | **≤ 8 KB** |
-| 标准 `core` + `2d` | **≤ 20 KB** |
-| 完整 `2d` + `juice` + 单个宿主适配 | **≤ 35 KB** |
-
-> 说明：gzip 体积、JavaScript AST 节点数、运行时内存与首屏耗时作为四个独立指标分别监控。
-
----
-
-## 6. 后期 3D 演进策略（`fizzjs/extensions/three`）
-
-FizzJS 当前聚焦 2D，**不会从零重写 WebGL 3D 渲染器**。后期需要 3D 时，`fizzjs/extensions/three` 将作为 **Three.js（r160+）的极薄适配器**推出，直接复用 `fizzjs/core`（循环、生命周期、缓动、`SafeLayout`、`ThemeConfig`）以及 `fizzjs/2d` 的 2D HUD 叠层。
+| 使用场景 | 预算上限（gzip） | 当前未压缩源码实测 |
+| :--- | :---: | :---: |
+| `fizzjs/core` | **≤ 8 KB** | **~6.0 KB** |
+| `fizzjs/core` + `fizzjs/2d`（含布局系统与多行中文排版） | **≤ 20 KB** | **~17.8 KB** |
+| 完整 `core` + `2d` + `juice` + 单个宿主适配 | **≤ 35 KB** | **~20.7 KB** |

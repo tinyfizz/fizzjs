@@ -1,5 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { createRng } from '../core/rng.js';
 import { Node2D } from '../2d/node.js';
 
 const DEFAULT_COLORS = ['#fde047', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
@@ -7,6 +8,9 @@ const DEFAULT_COLORS = ['#fde047', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
 export class ParticlePool extends Node2D {
   constructor(props = {}) {
     super(props);
+    this._rng = props.rng || null;
+    this._fallbackRng = null;
+
     const max = Math.max(16, props.max || 120);
     const maxTexts = Math.max(8, props.maxTexts || 24);
     this._particles = new Array(max);
@@ -42,6 +46,14 @@ export class ParticlePool extends Node2D {
     }
   }
 
+  _rand() {
+    if (this._rng) return this._rng.next();
+    const scene = this._getScene();
+    if (scene && scene.app && scene.app.rng) return scene.app.rng.next();
+    if (!this._fallbackRng) this._fallbackRng = createRng(0x1337c0de);
+    return this._fallbackRng.next();
+  }
+
   burst(opts) {
     const x = opts.x || 0;
     const y = opts.y || 0;
@@ -56,18 +68,18 @@ export class ParticlePool extends Node2D {
     for (let i = 0; i < this._particles.length && spawned < count; i++) {
       const p = this._particles[i];
       if (p.active) continue;
-      const angle = (Math.PI * 2 * spawned) / count + (Math.random() - 0.5) * 0.45;
-      const spd = speed * (0.55 + Math.random() * 0.65);
+      const angle = (Math.PI * 2 * spawned) / count + (this._rand() - 0.5) * 0.45;
+      const spd = speed * (0.55 + this._rand() * 0.65);
       p.active = true;
       p.x = x;
       p.y = y;
       p.vx = Math.cos(angle) * spd;
       p.vy = Math.sin(angle) * spd - 60;
       p.gravity = gravity;
-      p.size = size * (0.7 + Math.random() * 0.6);
+      p.size = size * (0.7 + this._rand() * 0.6);
       p.color = colors[spawned % colors.length];
       p.life = 0;
-      p.maxLife = lifeMs * (0.8 + Math.random() * 0.4);
+      p.maxLife = lifeMs * (0.8 + this._rand() * 0.4);
       spawned++;
     }
   }
@@ -100,6 +112,7 @@ export class ParticlePool extends Node2D {
 
   _update(dtMs) {
     const dt = dtMs * 0.001;
+    const damp = Math.pow(0.94, dtMs / 16.67);
 
     for (let i = 0; i < this._particles.length; i++) {
       const p = this._particles[i];
@@ -123,7 +136,7 @@ export class ParticlePool extends Node2D {
         continue;
       }
       t.y += t.vy * dt;
-      t.vy *= 0.94;
+      t.vy *= damp;
     }
 
     super._update(dtMs);

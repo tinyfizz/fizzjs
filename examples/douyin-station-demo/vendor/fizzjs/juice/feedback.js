@@ -8,8 +8,11 @@ export function createJuice(scene, options = {}) {
     max: options.maxParticles || 120,
     maxTexts: options.maxTexts || 24,
     zIndex: options.zIndex !== undefined ? options.zIndex : 1000,
+    rng: options.rng || null,
   });
-  scene.add(particles);
+
+  const targetLayer = options.layer === 'hud' && scene.hud ? scene.hud : scene;
+  targetLayer.add(particles);
 
   return {
     particles,

@@ -1,58 +1,45 @@
-# API 设计规范（RFC / 目标 v0.1–v0.2）
+# API 设计规范（`v0.1`）
 
-本文档定义 **`fizzjs/core`**、**`fizzjs/2d`**、**`fizzjs/juice`** 与 **`fizzjs/host/*`** 的 TypeScript 优先接口契约。后续正式发布时将以源码 `.d.ts` 类型定义为唯一事实源。
+本文档与源码 `.d.ts` 类型定义（`src/**/*.d.ts`）及单页速查 [REFERENCE.md](../../REFERENCE.md) 保持完全同步。
 
 ---
 
 ## 1. 宿主抽象接口（`HostAdapter`）
 
-核心类型仅依赖最小结构接口（`CanvasLike`、`Context2DLike`、`ImageLike`），不引用 `HTMLCanvasElement`，以适配无 DOM TypeScript 环境。
+核心类型仅依赖最小结构接口（`CanvasLike`、`Context2DLike`、`ImageLike`、`HostAudioAdapter`），零浏览器 DOM 类型依赖。
 
 ```ts
-export interface Viewport {
-  width: number;  // 逻辑宽度
-  height: number; // 逻辑高度
-  dpr: number;
-}
-
-export interface RectBounds {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-export interface SafeAreaSnapshot {
-  safeArea: RectBounds;
-  avoidAreas: RectBounds[];
+export interface HostAudioAdapter {
+  playSfx(keyOrUrl: string, options?: { volume?: number }): void;
+  playBgm(keyOrUrl: string, options?: { volume?: number; loop?: boolean }): void;
+  stopBgm(): void;
+  setMuted(muted: boolean): void;
+  isMuted(): boolean;
 }
 
 export interface HostAdapter {
   canvas: CanvasLike;
+  audio?: HostAudioAdapter;
   now(): number;
-
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
-
   createImage(): ImageLike;
-  createOffscreenCanvas?(width: number, height: number): CanvasLike;
-
+  createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
   getViewport(): Viewport;
   getSafeArea(): SafeAreaSnapshot | null;
-
   onResize(callback: (viewport: Viewport) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
+  onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
   dispose?(): void;
 }
 ```
 
 内置宿主工厂（`fizzjs/host/*`）：
-- `createWebHost({ canvas, target? })`
+- `createWebHost({ canvas, window?, document? })`
 - `createDouyinStationHost({ canvas, dy })`
-- `createDouyinMinigameHost({ canvas, tt })`
-- `createWechatMinigameHost({ canvas, wx })`
-- `createHeadlessHost({ width, height, dpr? })` — 提供 `step(dtMs)` 与 `simulateTap(x, y)`，支持 Node.js 自动测试。
+- `createHeadlessHost({ width?, height?, dpr?, safeArea? })`
+- *（下一步）* `createMinigameHost({ api, canvas? })` — 统一零 DOM 适配微信 `wx` / 抖音 `tt` / 快手 `ks` / 支付宝 `my`
 
 ---
 
@@ -63,138 +50,68 @@ export interface HostAdapter {
 ```ts
 export interface AppOptions {
   host: HostAdapter;
-  designWidth: number;
-  designHeight: number;
-  maxDpr?: number; // 默认: 2
+  designWidth?: number;  // 默认 720
+  designHeight?: number; // 默认 1560
+  maxDpr?: number;       // 默认 2
+  fixedStepMs?: number;  // 可选固定步长（如 16.6667）；0 为限幅变步长
+  timeScale?: number;    // 默认 1（支持顿帧 / 慢动作）
+  seed?: number | string;
   theme?: ThemeConfig;
 }
 ```
 
-生命周期与控制方法：
-- `app.start()` / `app.stop()` / `app.pause()` / `app.resume()`
-- `app.mount(scene)` — 依次触发旧场景 `onUnmount()` 与新场景 `onMount(app)`
-- `app.afterNextRender(fn)` — 下一帧完成绘制后触发一次
-- `app.destroy()` — 停止循环、卸载并销毁当前场景、解绑宿主监听、释放缓存
-- `app.assets` — `AssetLoader`
-- `app.layout` — `SafeLayout`
+核心方法与属性：
+- 生命周期：`start()`、`stop()`、`pause()`、`resume()`、`mount(scene)`（帧中调用自动延迟至帧末安全切换）、`afterNextRender(fn)`、`step(dtMs)`、`destroy()`。
+- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`。
+- 子系统：`app.layout`（`SafeLayout`）、`app.assets`（`AssetLoader`）、`app.tweens`（`TweenManager`）、`app.timers`（`TimerManager`）、`app.rng`（`Rng`）、`app.timeScale`。
 
----
-
-### 场景级缓动管理器（`TweenManager` 与 `Ease`）
-
-每个 `Scene2D` 持有独立的 `scene.tweens`（`app.tweens` 用于跨场景全局过渡）。场景卸载或销毁时自动取消其所有未完成动画，避免多实例串扰与内存泄漏。
-
-```ts
-scene.tweens.to(target, props, durationMs, ease?): TweenHandle;
-scene.tweens.fromTo(target, fromProps, toProps, durationMs, ease?): TweenHandle;
-scene.tweens.delay(durationMs): TweenHandle;
-scene.tweens.killOf(target): void;
-scene.tweens.clear(): void;
-```
-
-`TweenHandle` 提供 `.onComplete(fn)` 与 `.cancel()`（调用 `.cancel()` 后不再触发完成回调）。
-
-内置缓动曲线（`Ease`）：
-- `linear`、`quadIn`、`quadOut`、`quadInOut`、`cubicOut`、`backOut`、`elasticOut`、`bounceOut`。
-
----
-
-### `AssetLoader` 与 `ThemeConfig`
-
-```ts
-export interface ThemeConfig {
-  brand?: { name?: string; logo?: string };
-  colors?: Record<string, string>;
-  textures?: Record<string, string>; // 资源键 -> 换皮 PNG/JPG 地址
-  fonts?: Record<string, string>;
-  sounds?: Record<string, string>;
-  strings?: Record<string, string>;
-  effects?: Record<string, unknown>;
-}
-```
-
-方法：
-- `assets.load(manifest: Record<string, string>)` — 自动应用 `theme.textures` 覆写
-- `assets.get(key)`
-- `assets.unload(key)` — 释放单个资源引用
-- `assets.clear()` — 清空全部缓存资源
-
----
-
-### `SafeLayout`
-
-统一基于 `SafeAreaSnapshot`（`safeArea` + `avoidAreas`）计算布局与命中区域：
-- `layout.updateSafeArea(snapshot)`
-- `layout.getSafeRect()` — 返回设计坐标系下的安全矩形
-- `layout.centeredBand(y, height)` — 计算指定 Y 区间的对称居中安全宽
-- `layout.isPointInteractive(x, y)` — 仅当点落在 `safeArea` 内且避开所有 `avoidAreas` 时返回 `true`
-- `layout.screenToDesign(x, y)` / `layout.designToScreen(x, y)`
+### `TimerManager`、`TweenManager`、`createRng`、`EventBus`
+- **`TimerManager`**：`after(delayMs, fn)` 与 `every(intervalMs, fn, maxCount?)`，返回 `TimerHandle`（`.cancel()`、`.active`），场景卸载自动清理（取代原生 `setTimeout`）。
+- **`TweenManager`**：`to(target, props, durationMs, ease)`、`fromTo(...)`、`delay(ms)`、`killOf(target)`、`clear()`。
+- **`createRng(seed)`**：确定性 SplitMix32 随机数生成器（`next`、`range`、`int`、`chance`、`pick`、`reseed`）。
+- **`EventBus`**：极简 `on` / `once` / `off` / `emit` / `clear`。
 
 ---
 
 ## 3. `fizzjs/2d`
 
 ### `Node2D`
-所有 2D 显示节点的基类：
-- 属性：`x`、`y`、`width`、`height`、`scaleX`、`scaleY`、`rotation`、`alpha`、`visible`、`anchor: [ax, ay]`、`zIndex`
-- 层级：`add(...children)`、`remove()`、`clear()`、`destroy()`
-- 交互：`onTap(fn)`、`onPointerDown(fn)`、`onDrag(fn)` — 纯数学几何命中检测（不建离屏命中画布）
+- 变换属性：`x`、`y`、`width`、`height`、`scale` / `scaleX` / `scaleY`、`rotation`、`alpha`、`visible`、`anchor`（支持 `[ax, ay]` 或 `'center'` / `'top-left'` 等语义字符串）、`zIndex`。
+- 交互：`interactive`、`hitPadding`（移动端热区扩展）、`onTap(fn)`、`onPointerDown(fn)`、`onPointerUp(fn)`、`onDrag(fn)`。
+- 布局协议：`flex`、`margin`、`alignSelf`、`minWidth`、`minHeight`、`maxWidth`、`maxHeight`、`markLayoutDirty()`、`updateLayout()`。
+- 内置 `zIndex` 脏排序缓存，`destroy()` 时自动终止挂载于该节点的缓动动画。
 
 ### `Scene2D extends Node2D`
 - `background?: string | LinearGradientSpec`
 - `camera: Camera2D` — `shake(intensity, durationMs)`、`zoom`、`offsetX`、`offsetY`
-- `tweens: TweenManager` — 随应用自动暂停，随 `dispose()` 自动清理
-- 生命周期钩子：`onMount(app)`、`onUpdate(dtMs)`、`onUnmount()`、`dispose()`
+- `hud: Node2D` — 固定屏幕/安全区叠层（不受 `camera` 影响，优先响应命中检测）
+- `tweens: TweenManager`、`timers: TimerManager`、`after()`、`every()`
+- `designToWorld(designX, designY)` — 精确计算相机缩放与平移的逆变换
 
-### `Sprite extends Node2D`
-- 绘制整图或图集子区域（`frame: { x, y, w, h }`）
-- 支持 `tintFlash(color, durationMs)` 受击/消除闪白
+### 声明式布局容器
+- **`SafeBox2D extends Stack2D`**：`{ mode: 'safe' | 'centeredBand' | 'viewport' | 'design', bandY?, bandHeight?, avoidPadding?, padding, gap, direction, align, justify }`。自动响应 `resize` 与 `safeAreaChange`。
+- **`Stack2D extends LayoutNode`**：`{ direction: 'column' | 'row' | 'overlay', gap, padding, align, justify, fill?, stroke?, radius? }`。支持 `flex` 权重、隐藏节点自动塌陷、空白处点击穿透及 `anchor` 兼容定位。
+- **`Grid2D extends LayoutNode`**：`{ columns, gap | colGap | rowGap, padding, cellWidth?, cellHeight?, align, justify, fill?, stroke?, radius? }`。
 
-### `CustomNode2D extends Node2D`
-面向棋盘、轨迹、连线、进度环、雷达图与自定义特效的直接绘制节点，方便存量游戏平滑迁移：
-
-```ts
-const board = new CustomNode2D({
-  x: 360,
-  y: 720,
-  width: 640,
-  height: 640,
-  anchor: [0.5, 0.5],
-  draw(ctx) {
-    drawBoard(ctx, gameState);
-  },
-});
-```
-
-### `NineSlice extends Node2D`
-- 九宫格 PNG 渲染（`slice: [top, right, bottom, left]`），任意缩放按钮、卡片、弹窗不失真
-
-### `Text2D extends Node2D`
-- `text`、`fontSize`、`fontFamily`、`fontWeight`、`fill`、`stroke`、`strokeWidth`、`shadow`
-- `align`、`maxWidth`、`lineHeight`、`autoFit`（超宽自动等比缩字，禁止横向压扁）
+### 内容与 UI 节点
+- **`Rect2D`**：纯安全 Canvas 2D 圆角矩形/卡片（`fill`、`stroke`、`strokeWidth`、`radius`、`shadow*`）。
+- **`Circle2D`**：圆形节点，内置精确半径距离命中检测（`radius`、`fill`、`stroke`、`strokeWidth`）。
+- **`Text2D`**：支持 `\n` 换行、**中文按字 + 英文按词自动折行**（`wrap: true`）、`maxLines` 省略号、单行 `autoFit` 与布局自动测量。
+- **`Button2D`**：组合交互按钮（支持 `Rect2D` 或 `NineSlice` 底板 + 自动居中 `Text2D`），内置 `pressedScale`、`pressedFill`、`disabled`、`disabledFill` 与 `hitPadding`。
+- **`Sprite` / `NineSlice`**：`texture` 既支持直接传入 `ImageLike`，也支持直接传入资源键字符串（自动从 `app.assets` 解析）。
+- **`CustomNode2D`**：面向棋盘、轨迹、连线、进度环的直接 Canvas 2D 绘制节点。
 
 ---
 
 ## 4. `fizzjs/juice`
 
-基于 `Scene2D`、`TweenManager`、`Camera2D` 与 `ParticlePool` 封装的高层反馈工具：
-
 ```ts
-const juice = createJuice(scene);
-
-juice.pop(node, { scale?: 1.15, durationMs?: 240 });
-juice.shake(targetOrCamera, intensity?, durationMs?);
-juice.burst({ x, y }, { count?, colors?, speed? });
-juice.floatText({ x, y }, '+100', { color?, fontSize? });
+const juice = createJuice(scene, { maxParticles: 120, maxTexts: 24, layer: 'world' });
+juice.pop(node, { scale: 1.14, durationMs: 240 });
+juice.shake(scene.camera, 8, 140);
+juice.burst({ x, y }, { count: 14, colors: ['#fde047', '#34d399'] });
+juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
-`ParticlePool` 采用固定容量对象池（`max`），在热路径减少临时对象分配以降低低端移动设备卡顿风险。
-
----
-
-## 5. 规划扩展模块（`fizzjs/extensions/*`）
-
-- **`fizzjs/extensions/poster`** *(v0.4 规划)*：复用单个离屏画布合成高清战绩图/雷达图海报，通过 `toDataURL` 或宿主临时文件 API 导出。
-- **`fizzjs/extensions/physics`** *(后续规划)*：可选 `matter-js` 2D 物理桥接。
-- **`fizzjs/extensions/three`** *(后续规划)*：Three.js（r160+）极薄适配器，复用 `fizzjs/core` 与 `fizzjs/2d` HUD。
+`ParticlePool` 采用固定容量对象池、时间无关阻尼（`Math.pow(0.94, dtMs / 16.67)`）与基于 `app.rng` 的确定性随机数。

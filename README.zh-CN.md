@@ -5,54 +5,52 @@
 <h1 align="center">FizzJS</h1>
 
 <p align="center">
-  <strong>一款为即点即玩的休闲游戏而设计的超轻量、零 DOM、AI 友好型 2D 游戏引擎</strong><br />
-  一次编写，适配 Web H5、抖音小站、抖音/微信小游戏、单文件兴趣卡与海外 H5 门户。<em>（3D 规划为后续扩展。）</em>
+  <strong>专为 AI 生成与受限轻游戏容器打造的超轻、零 DOM、契约安全 2D 休闲游戏引擎</strong><br />
+  一份零 DOM Canvas 2D 代码，直出 Web H5、抖音小站、微信/抖音小游戏、单文件兴趣卡与海外 H5 门户。
 </p>
 
 <p align="center">
   <a href="https://fizzjs.tinyfizz.com"><strong>中文文档与在线 Demo</strong></a> ·
-  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.md">English README</a> ·
+  <a href="./README.md"><strong>English README</strong></a> ·
+  <a href="./REFERENCE.md"><strong>单页速查 REFERENCE</strong></a> ·
+  <a href="./skills/fizzjs/SKILL.md"><strong>AI Skill</strong></a> ·
   <a href="https://tinyfizz.com">TinyFizz 官网</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tinyfizz/fizzjs/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#路线图"><img src="https://img.shields.io/badge/Status-v0.0.1%20Prototype-orange.svg" alt="Status: v0.0.1 Prototype" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
+  <a href="#路线图"><img src="https://img.shields.io/badge/Status-v0.1%20Architecture-orange.svg" alt="Status: v0.1 Architecture" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C18KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 18KB gzip" /></a>
 </p>
 
 ---
 
-## FizzJS 适合谁？
+## 为什么做 FizzJS？（聚焦定位）
 
-现在做一款好玩的小游戏，不一定非得是资深游戏程序员。FizzJS 从设计之初就面向三类创作者：
+FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器，而是精准聚焦两类被现有引擎忽视的核心用户：
 
-### 1. 小白用户 / 用 AI 做游戏的创作者
-想用 **ChatGPT、Claude、Cursor、Antigravity** 做出能直接发给朋友玩的休闲小游戏，但不想折腾 Unity、Cocos、Godot？
-- **不需要学复杂编辑器**：游戏全部由清晰、易读的纯 JS 代码描述，AI 可以直接从头生成、修改和排错，不会被编辑器里的二进制/序列化场景文件卡住。
-- **告别“AI 画出来的塑料感”**：裸写 Canvas 很容易又平又素。FizzJS 内置开箱即用的“爽感反馈（`fizzjs/juice`）”——按钮回弹、点击爆粒子、屏幕微震、飘字 `+100`，一句话让 AI 调出来就有成品手感。
-- **直接复制给 AI 的提示词示例**：
+### 1. AI Coding Agent 与 AI 驱动的游戏创作者（第一优先级）
+用 **Claude、Cursor、Antigravity、ChatGPT** 生成休闲游戏时，最容易翻车的是「手算坐标重叠」「刘海/避让区遮挡」「画面干瘪塑料」「`setTimeout` 切场景泄漏」：
+- **安全区声明式布局（`SafeBox2D`、`Stack2D`、`Grid2D`）**：不用手算绝对像素坐标，自动适配异形屏、小游戏胶囊区和抖音小站右侧避让区（`avoidAreas`），隐藏节点自动塌陷、空白区域自动点击穿透。
+- **世界层与固定 HUD 分离（`Scene2D` + `scene.hud`）**：震屏与镜头缩放只作用在玩法世界，顶部计分与底部按钮纹丝不动。
+- **开箱即用 Game Juice（`fizzjs/juice`）**：内置 `pop`、`shake`、`burst`、`floatText`、`combo`，一键告别“AI 画出来的塑料感”。
+- **AI 原生交付套件**：仓库内置 `skills/fizzjs/SKILL.md`、单页速查 `REFERENCE.md`、`llms.txt` 与确定性 Node.js 无头宿主 `fizzjs/host/headless`，让 AI 写完代码即可在命令行自动模拟游玩和验收。
 
-```text
-请用 fizzjs 帮我做一个竖屏 2D 休闲点击小游戏（720x1560）：
-- 从 'fizzjs/core' 引入 createApp，从 'fizzjs/2d' 引入 Scene2D/NineSlice/Text2D，
-  从 'fizzjs/juice' 引入 createJuice，从 'fizzjs/host/web' 引入 createWebHost。
-- 每次点击按钮或目标时，调用 juice.pop、juice.burst 和 juice.floatText 给出爽感反馈。
-- 保持零 DOM 写法，方便我后面直接发布到抖音小站或小游戏。
-```
+### 2. 多渠道轻游戏研发与发行团队
+受够了浏览器优先的 2D 库在微信/抖音小游戏和抖音小站里反复踩红线、报静检错误？
+- **契约级零 DOM 内核**：`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 彻底不碰 `window`、`document`、`Path2D`、`lineDashOffset`、`ownerDocument` 和离屏命中画布，由 `npm run check` 自动门禁守卫。
+- **一份代码，覆盖 15+ 渠道**：同一套零 DOM Canvas 2D 代码适配 Web H5、单文件 HTML 兴趣卡、抖音小站（`dy`）、微信/抖音/快手/支付宝小游戏（`wx`/`tt`/`ks`/`my`）与海外 H5 门户（itch.io / CrazyGames / Poki / YouTube Playables / Yandex / Telegram / Discord）。
+- **极致轻量化与换皮协议**：未压缩源码 `core` 仅 **6.0 KB** gzip、`core + 2d`（含完整布局系统与多行中文排版）仅 **17.8 KB** gzip、全量 `2d + juice + web` 仅 **20.7 KB** gzip；内置 `ThemeConfig` 支持 1～3 天快速换皮。
 
-### 2. 产品经理 / 独立创作者 / 增长运营
-想快速验证玩法创意、做互动营销页或批量上架多渠道，又不想每个平台重写一遍？
-- **一次开发，多端发布**：同一份玩法代码可适配 **Web H5**、**抖音小站（`dy`）**、**抖音/微信小游戏（`tt` / `wx`）**、**单文件 HTML 兴趣卡** 以及 **海外 H5 门户（Poki / CrazyGames / itch.io）**。
-- **1～3 天快速换皮**：内置 `ThemeConfig` 换皮协议，换节日主题、品牌配色与素材不需要改核心玩法代码。
-- **秒开不流失**：严格控制首包体积（最小示例 **≤ 8 KB**、Core + 2D **≤ 20 KB**、完整 2D + Juice + 宿主 **≤ 35 KB**，均按 gzip 计），手机端即点即玩。
+### 与主流 2D 开源引擎选型对比
 
-### 3. 前端与游戏开发者
-受够了浏览器优先的 2D 库在小游戏容器里踩坑、报错、过不了静态检查？
-- **零 DOM 宿主抽象内核**：时钟、帧调度、图片创建、视口尺寸、安全区、前后台切换和指针事件统一通过 `HostAdapter` 注入，`fizzjs/core` 与 `fizzjs/2d` 彻底不碰浏览器 DOM 与受限 Canvas API（如 `ownerDocument`、`Path2D`、`lineDashOffset` 等）。
-- **按需导入 + 体积守卫**：支持子路径导出（`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice`、`fizzjs/host/*`），CI 自动校验 gzip 包体预算。
-- **无头自动化测试**：内置 `fizzjs/host/headless`，可直接在 Node.js 中跑玩法回归与状态测试，无需启动浏览器。
-
-> **当前状态**：`v0.0.1` 原型已落地，包含核心模块（`core`、`2d`、`juice`、`host/web`、`host/douyin-station`、`host/headless`）、单元测试与双场景 Demo。在线文档与可玩 Demo：[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)。
+| 引擎 | 典型体量 | 渲染底座 | 零 DOM / 受限小游戏红线 | 最佳适用场景 |
+| :--- | :--- | :--- | :---: | :--- |
+| **Kontra.js** | ~5–15 KB | Canvas 2D | ❌ 强依赖浏览器 DOM 与 `getComputedStyle` | js13kGames 极客浏览器小游戏 |
+| **LeaferJS** | ~70 KB+ 核心 | Canvas 2D | ⚠️ 离屏命中画布、`clip`、`ownerDocument` | Figma 级设计器、AI 无限画布、百万图元可视化 |
+| **LittleJS** | ~204 KB gzip（全量） | WebGL2 + C2D + 3D | ❌ 浏览器 DOM + ZzFX 实时音频合成 | 带内置关卡编辑器的全能 2D/3D 网页游戏 |
+| **KAPLAY** | ~150–250 KB+ | 强制 WebGL | ❌ 浏览器 DOM + 强制 WebGL | 桌面/网页端组件化快速原型 |
+| **FizzJS** | **≤ 8–35 KB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **AI 生成与国内外多端受限容器休闲游戏（Web + 小站 + 小游戏）** |
 
 ---
 
@@ -62,11 +60,19 @@
 npm install fizzjs
 ```
 
-## 快速预览
+## 快速预览（安全区声明式布局 + World/HUD 分离 + Juice）
 
 ```js
 import { createApp } from 'fizzjs/core';
-import { Scene2D, NineSlice } from 'fizzjs/2d';
+import {
+  Button2D,
+  Circle2D,
+  Rect2D,
+  SafeBox2D,
+  Scene2D,
+  Stack2D,
+  Text2D,
+} from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 
@@ -79,24 +85,43 @@ const app = createApp({
 
 const scene = new Scene2D({ background: '#14172b' });
 const juice = createJuice(scene);
+let score = 0;
 
-const button = new NineSlice({
-  texture: 'ui/btn-primary',
-  slice: [24, 24, 24, 24],
-  x: 360,
-  y: 1200,
-  width: 360,
-  height: 108,
-  anchor: [0.5, 0.5],
+// 1. 世界层（受相机缩放与震屏影响）
+const orb = new Circle2D({ x: 360, y: 760, radius: 84, anchor: 'center', fill: '#34d399' });
+scene.add(orb);
+
+// 2. 固定 HUD 层（不受相机震屏影响，自动避让 SafeArea 与 AvoidAreas）
+const hud = new SafeBox2D({ mode: 'centeredBand', padding: [36, 24, 56, 24], gap: 16 });
+const topBar = new Stack2D({ direction: 'row', justify: 'space-between', padding: [12, 20], fill: '#1e293b', radius: 16 });
+const scoreText = new Text2D({ text: '得分: 0', fontSize: 32, fontWeight: 'bold', fill: '#fde047' });
+topBar.add(new Text2D({ text: 'Fizz 点击', fontSize: 32, fontWeight: 'bold' }), scoreText);
+
+const playSpacer = new Rect2D({ flex: 1, fill: null }); // 空白区自动点击穿透到底层玩法
+const resetBtn = new Button2D({
+  text: '重置分数',
+  height: 92,
+  fill: '#f97316',
+  pressedFill: '#ea580c',
+  radius: 24,
+  onTap: () => {
+    score = 0;
+    scoreText.text = '得分: 0';
+    juice.pop(resetBtn);
+  },
 });
 
-button.onTap((pt) => {
-  juice.pop(button);
+orb.onTap((pt) => {
+  score += 10;
+  scoreText.text = `得分: ${score}`;
+  juice.pop(orb);
   juice.burst(pt);
-  juice.floatText(pt, '+100');
+  juice.floatText(pt, '+10');
+  juice.shake(scene.camera, 6, 120);
 });
 
-scene.add(button);
+hud.add(topBar, playSpacer, resetBtn);
+scene.hud.add(hud);
 app.mount(scene);
 app.start();
 ```
@@ -107,18 +132,19 @@ app.start();
 
 ```text
 fizzjs
-├── fizzjs/core              # App、时钟、主循环、生命周期、输入、安全区、资源/主题、场景级 TweenManager
-├── fizzjs/2d                # 零 DOM Canvas 2D 渲染器、Scene2D、Node2D、Sprite、CustomNode2D、NineSlice、Text2D、Camera2D
-├── fizzjs/juice             # 粒子池、受击闪白、飘字、高层手感反馈预设
-├── fizzjs/host/*            # web、douyin-station、douyin-minigame、wechat-minigame、headless
-└── fizzjs/extensions/*      # 后续规划：poster（海报）、physics（matter-js 桥接）、three（Three.js r160+ 3D 适配）
+├── fizzjs/core              # App、EventBus、Rng、Ease、TimerManager、TweenManager、SafeLayout、AssetLoader/Theme
+├── fizzjs/2d                # Scene2D（world + hud）、Node2D、SafeBox2D、Stack2D、Grid2D、Rect2D、Circle2D、Button2D、Text2D（多行中文折行）、Sprite、NineSlice、CustomNode2D、Camera2D
+├── fizzjs/juice             # 确定性、帧率无关 ParticlePool 与 createJuice 爽感预设
+├── fizzjs/host/*            # web、douyin-station、headless（下一步：统一 minigame wx/tt/ks/my）
+└── skills/fizzjs/SKILL.md   # 官方 AI Agent 技能（配套 REFERENCE.md 与 llms.txt）
 ```
 
 ---
 
-## 文档目录
+## 文档与 AI 资源
 
-可直接访问在线文档站 **[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)**，或在仓库内阅读：
+- **给 AI Agent 使用**：[skills/fizzjs/SKILL.md](./skills/fizzjs/SKILL.md) · [REFERENCE.md](./REFERENCE.md) · [llms.txt](./llms.txt) · [AGENTS.md](./AGENTS.md)
+- **在线文档站**：**[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)**
 
 | 主题 | 简体中文 | English |
 | :--- | :--- | :--- |
@@ -135,13 +161,10 @@ fizzjs
 | 版本 | 阶段目标 | 验收标准 |
 | :--- | :--- | :--- |
 | **v0.0.1** | 技术原型 | 同一份游戏代码跑通 Web、抖音小站与 Headless 无头测试 |
-| **v0.1** | 2D 核心与生命周期 | 完成首款真实游戏迁移 + 单元测试与回归基线通过 |
-| **v0.2** | UI 与 Game Juice | 完善 `NineSlice`、`Text2D`、`fizzjs/juice`，完成第二款不同类型游戏迁移 |
-| **v0.3** | 微信与抖音小游戏 | 完成跨宿主真机验证 |
-| **v0.4** | Theme、海报、单文件输出 | 验证品牌换皮、海报导出与单文件 HTML 交付 |
-| **v0.5** | AI Skill、模板与自动验收 | 验证 AI 独立生成完整可玩游戏的能力 |
-| **v1.0** | 稳定开源版本 | API 稳定、TS 类型完整、多款线上游戏验证 |
-| **后续** | 能力扩展 | 按需推进 `physics`（2D 物理）与 `three`（Three.js r160+ 3D 适配） |
+| **v0.1** | 架构规范与布局系统 *(当前)* | World/HUD 分层、`SafeBox2D`/`Stack2D`/`Grid2D`、多行中文 `Text2D`、`Button2D`、作用域定时器、确定性 PRNG、红线自动门禁、AI Skill 与 `REFERENCE.md` |
+| **v0.2** | 小游戏宿主与实战验证 | 统一零 DOM `host/minigame`（`wx`/`tt`/`ks`/`my`）+ 音频契约落地；完成 2 款不同品类真实线上游戏迁移 |
+| **v0.3** | 玩法原语与 AI 自动验收 | `SpriteSheet`/`Animation`、通用 `ObjectPool`、`Swipe` 手势、`fizzjs/testing` 无头冒烟验收器 |
+| **v1.0** | 稳定开源版本 | API 冻结、TS 类型完整、多端线上游戏矩阵验证 |
 
 ---
 

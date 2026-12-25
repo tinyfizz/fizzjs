@@ -1,6 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import { CustomNode2D, NineSlice, Scene2D, Text2D } from '../vendor/fizzjs/2d/index.js';
+import { Button2D, Circle2D, Rect2D, SafeBox2D, Scene2D, Text2D } from '../vendor/fizzjs/2d/index.js';
 import { createJuice } from '../vendor/fizzjs/juice/index.js';
 
 export function createFeedScene(_app, state) {
@@ -16,10 +16,27 @@ export function createFeedScene(_app, state) {
 
   const juice = createJuice(scene);
 
+  // World-space interactive orb (affected by camera shake)
+  const orb = new Circle2D({
+    x: 360,
+    y: 760,
+    radius: 86,
+    anchor: 'center',
+    fill: '#34d399',
+    stroke: '#a7f3d0',
+    strokeWidth: 6,
+  });
+
+  // Fixed safe-area HUD (immune to camera shake and clears Douyin avoidAreas)
+  const hudRoot = new SafeBox2D({
+    mode: 'centeredBand',
+    padding: [48, 24, 64, 24],
+    gap: 18,
+    align: 'center',
+  });
+
   const title = new Text2D({
     text: 'FizzJS Feed',
-    x: 360,
-    y: 260,
     fontSize: 52,
     fontWeight: 'bold',
     fill: '#ffffff',
@@ -30,25 +47,24 @@ export function createFeedScene(_app, state) {
 
   const scoreLabel = new Text2D({
     text: `Score: ${state.score}`,
-    x: 360,
-    y: 360,
     fontSize: 36,
     fontWeight: 'bold',
     fill: '#fde047',
     align: 'center',
   });
 
-  const orb = new CustomNode2D({
-    x: 360,
-    y: 740,
-    width: 180,
-    height: 180,
-    anchor: [0.5, 0.5],
-    draw(ctx) {
-      ctx.fillStyle = '#34d399';
-      ctx.beginPath();
-      ctx.arc(90, 90, 82, 0, Math.PI * 2);
-      ctx.fill();
+  const spacer = new Rect2D({ flex: 1, fill: null });
+
+  const detailBtn = new Button2D({
+    width: 360,
+    height: 104,
+    text: 'Play Full Mode',
+    fill: '#f97316',
+    pressedFill: '#ea580c',
+    radius: 52,
+    onTap: () => {
+      juice.pop(detailBtn);
+      state.enterDetail();
     },
   });
 
@@ -61,31 +77,8 @@ export function createFeedScene(_app, state) {
     juice.shake(scene.camera, 6, 120);
   });
 
-  const detailBtn = new NineSlice({
-    x: 360,
-    y: 1180,
-    width: 360,
-    height: 104,
-    anchor: [0.5, 0.5],
-    fallbackFill: '#f97316',
-    fallbackRadius: 52,
-  });
-
-  const detailText = new Text2D({
-    text: 'Play Full Mode',
-    x: 360,
-    y: 1180,
-    fontSize: 32,
-    fontWeight: 'bold',
-    fill: '#ffffff',
-    align: 'center',
-  });
-
-  detailBtn.onTap(() => {
-    juice.pop(detailBtn);
-    state.enterDetail();
-  });
-
-  scene.add(title, scoreLabel, orb, detailBtn, detailText);
+  hudRoot.add(title, scoreLabel, spacer, detailBtn);
+  scene.add(orb);
+  scene.hud.add(hudRoot);
   return scene;
 }

@@ -17,14 +17,95 @@ function getCanvasPoint(e, canvas) {
   };
 }
 
+function createWebAudio(win, audioMap) {
+  const sfxCache = new Map();
+  let bgm = null;
+  let bgmSrc = '';
+  let muted = false;
+
+  const resolveSrc = (keyOrUrl) => (audioMap && audioMap[keyOrUrl]) || keyOrUrl;
+
+  return {
+    playSfx(keyOrUrl, opts = {}) {
+      if (muted || !keyOrUrl || !win || typeof win.Audio !== 'function') return;
+      const src = resolveSrc(keyOrUrl);
+      try {
+        let el = sfxCache.get(src);
+        if (!el) {
+          el = new win.Audio(src);
+          sfxCache.set(src, el);
+        }
+        el.currentTime = 0;
+        el.volume = opts.volume !== undefined ? opts.volume : 0.7;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_err) {}
+    },
+    playBgm(keyOrUrl, opts = {}) {
+      if (!keyOrUrl || !win || typeof win.Audio !== 'function') return;
+      const src = resolveSrc(keyOrUrl);
+      try {
+        if (!bgm || bgmSrc !== src) {
+          if (bgm && typeof bgm.pause === 'function') bgm.pause();
+          bgmSrc = src;
+          bgm = new win.Audio(src);
+        }
+        bgm.loop = opts.loop !== undefined ? Boolean(opts.loop) : true;
+        bgm.volume = opts.volume !== undefined ? opts.volume : 0.4;
+        if (!muted) {
+          const p = bgm.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (_err) {}
+    },
+    stopBgm() {
+      if (bgm) {
+        try {
+          bgm.pause();
+          bgm.currentTime = 0;
+        } catch (_err) {}
+      }
+    },
+    setMuted(v) {
+      muted = Boolean(v);
+      if (muted) {
+        sfxCache.forEach((el) => {
+          try { el.pause(); } catch (_err) {}
+        });
+        if (bgm) {
+          try { bgm.pause(); } catch (_err) {}
+        }
+      } else if (bgm && bgmSrc) {
+        try {
+          const p = bgm.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_err) {}
+      }
+    },
+    isMuted() {
+      return muted;
+    },
+    dispose() {
+      this.stopBgm();
+      sfxCache.forEach((el) => {
+        try { el.pause(); } catch (_err) {}
+      });
+      sfxCache.clear();
+      bgm = null;
+    },
+  };
+}
+
 export function createWebHost(options) {
   const canvas = options.canvas;
   const win = options.window || (typeof window !== 'undefined' ? window : globalThis);
   const doc = options.document || (typeof document !== 'undefined' ? document : null);
+  const audio = createWebAudio(win, options.audioMap || null);
 
   const resizeListeners = new Set();
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
+  const muteListeners = new Set();
   const cleanups = [];
 
   const getViewport = () => ({
@@ -79,6 +160,7 @@ export function createWebHost(options) {
 
   return {
     canvas,
+    audio,
     now() {
       return typeof performance !== 'undefined' && typeof performance.now === 'function'
         ? performance.now()
@@ -114,6 +196,10 @@ export function createWebHost(options) {
       visibilityListeners.add(fn);
       return () => visibilityListeners.delete(fn);
     },
+    onMuteChange(fn) {
+      muteListeners.add(fn);
+      return () => muteListeners.delete(fn);
+    },
     onPointer(fn) {
       pointerListeners.add(fn);
       return () => pointerListeners.delete(fn);
@@ -126,6 +212,8 @@ export function createWebHost(options) {
       resizeListeners.clear();
       visibilityListeners.clear();
       pointerListeners.clear();
+      muteListeners.clear();
+      audio.dispose();
     },
   };
 }

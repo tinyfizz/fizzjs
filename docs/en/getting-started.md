@@ -1,38 +1,51 @@
 # Getting Started
 
-> **Status**: FizzJS is currently in its RFC / Pre-v0.1 phase. Package installation (`npm install fizzjs`) and code examples below represent the target v0.1–v0.2 API.
+This guide walks through creating a zero-DOM, safe-area-aware 2D casual game with **FizzJS**, wiring Douyin Station's dual-scene lifecycle, and verifying your game headlessly in Node.js.
 
 ---
 
-## 1. Planned Installation
+## 1. Install & Subpath Imports
 
 ```bash
-# Planned once v0.1 is published to npm
 npm install fizzjs
-# or
-pnpm add fizzjs
 ```
 
-Subpath imports let bundlers include only what your game uses:
+Import from subpaths for optimal tree-shaking:
 
 ```js
 import { createApp, Ease } from 'fizzjs/core';
-import { Scene2D, Sprite, NineSlice, Text2D, CustomNode2D } from 'fizzjs/2d';
+import {
+  Button2D,
+  Circle2D,
+  Grid2D,
+  Rect2D,
+  SafeBox2D,
+  Scene2D,
+  Stack2D,
+  Text2D,
+} from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 ```
 
 ---
 
-## 2. Minimal 2D Game Example
+## 2. Minimal Casual Game (World + Fixed Safe-Area HUD + Juice)
 
 ```js
 import { createApp } from 'fizzjs/core';
-import { Scene2D, Sprite, NineSlice, Text2D } from 'fizzjs/2d';
+import {
+  Button2D,
+  Circle2D,
+  Rect2D,
+  SafeBox2D,
+  Scene2D,
+  Stack2D,
+  Text2D,
+} from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 
-// 1. Create a host adapter (Web, Douyin Station, Minigame, or Headless)
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
 
@@ -43,46 +56,52 @@ const app = createApp({
   maxDpr: 2,
 });
 
-// 2. Preload PNG/JPG assets (supports ThemeConfig texture overrides)
-await app.assets.load({
-  'ui/card': 'assets/ui/card.png',
-  'pet/capybara': 'assets/pet/capybara.png',
-});
-
-// 3. Build a 2D scene with built-in Game Juice
 const scene = new Scene2D({ background: '#14172b' });
 const juice = createJuice(scene);
-
-const card = new NineSlice({
-  texture: app.assets.get('ui/card'),
-  slice: [28, 28, 28, 28],
-  x: 360,
-  y: 640,
-  width: 600,
-  height: 460,
-  anchor: [0.5, 0.5],
-});
-
-const mascot = new Sprite({
-  texture: app.assets.get('pet/capybara'),
-  x: 360,
-  y: 580,
-  anchor: [0.5, 0.5],
-});
-
-const scoreText = new Text2D({
-  text: 'Score: 0',
-  x: 360,
-  y: 220,
-  fontSize: 48,
-  fontWeight: 'bold',
-  fill: '#ffffff',
-  stroke: '#1e293b',
-  strokeWidth: 6,
-  align: 'center',
-});
-
 let score = 0;
+
+// 1. Gameplay target in World layer (moves with camera shake)
+const mascot = new Circle2D({
+  x: 360,
+  y: 760,
+  radius: 86,
+  anchor: 'center',
+  fill: '#34d399',
+});
+scene.add(mascot);
+
+// 2. Declarative Safe-Area HUD (immune to camera shake, clears avoidAreas)
+const hud = new SafeBox2D({
+  mode: 'centeredBand',
+  padding: [40, 24, 56, 24],
+  gap: 16,
+});
+
+const header = new Stack2D({
+  direction: 'row',
+  justify: 'space-between',
+  padding: [14, 20],
+  fill: '#1e293b',
+  radius: 18,
+});
+const scoreText = new Text2D({ text: 'Score: 0', fontSize: 32, fontWeight: 'bold', fill: '#fde047' });
+header.add(new Text2D({ text: 'Fizz Tap', fontSize: 32, fontWeight: 'bold' }), scoreText);
+
+const spacer = new Rect2D({ flex: 1, fill: null }); // transparent gap passes clicks to mascot
+
+const resetBtn = new Button2D({
+  text: 'Reset',
+  height: 92,
+  fill: '#f97316',
+  pressedFill: '#ea580c',
+  radius: 24,
+  onTap: () => {
+    score = 0;
+    scoreText.text = 'Score: 0';
+    juice.pop(resetBtn);
+  },
+});
+
 mascot.onTap((pt) => {
   score += 1;
   scoreText.text = `Score: ${score}`;
@@ -92,19 +111,17 @@ mascot.onTap((pt) => {
   juice.shake(scene.camera, 6, 120);
 });
 
-scene.add(card, mascot, scoreText);
+hud.add(header, spacer, resetBtn);
+scene.hud.add(hud);
 app.mount(scene);
 app.start();
 ```
 
 ---
 
-## 3. Race-Safe Dual-Scene Setup for Douyin Station (`dy`)
+## 3. Race-Safe Dual-Scene Pattern for Douyin Station (`dy`)
 
-Douyin Station requires splitting **Feed** (`scenes/feed.js`) and **Detail** (`scenes/detail.js`) into separate files. When dynamically importing `detail.js`, always guard against:
-- **Async race conditions** (user returns to Feed before Detail finishes loading);
-- **Unnecessary scene recreation** when toggling background/foreground visibility;
-- **Cold-starting directly into Detail** (must still fire `ready()` after first frame).
+Douyin Station splits `scenes/feed.js` and `scenes/detail.js`. Guard async detail imports with a monotonic `switchToken` so stale loads are disposed cleanly and `ready()` always fires once after the first rendered frame:
 
 ```js
 import { createApp } from 'fizzjs/core';
@@ -118,7 +135,6 @@ const app = createApp({
   designHeight: 1560,
   maxDpr: 2,
 });
-
 app.start();
 
 let currentSceneName = null;
@@ -135,15 +151,14 @@ function signalReadyOnce() {
 async function ensureScene(nextName) {
   targetSceneName = nextName;
   if (currentSceneName === nextName) return;
-
   const token = ++switchToken;
+
   try {
     const nextScene =
       nextName === 'detail'
         ? (await import('./scenes/detail.js')).createDetailScene(app)
         : createFeedScene(app);
 
-    // Abort if another scene switch occurred while loading
     if (token !== switchToken || targetSceneName !== nextName) {
       nextScene.dispose?.();
       return;
@@ -152,8 +167,7 @@ async function ensureScene(nextName) {
     currentSceneName = nextName;
     app.mount(nextScene);
     signalReadyOnce();
-  } catch (err) {
-    // Fallback to Feed if detail subpackage fails to load
+  } catch {
     if (token === switchToken && nextName === 'detail') {
       currentSceneName = 'feed';
       app.mount(createFeedScene(app));
@@ -168,20 +182,20 @@ dy.onLifecycleChange(({ scene, visible }) => {
     return;
   }
   app.resume();
-  const nextName = scene === 'detail' ? 'detail' : 'feed';
-  ensureScene(nextName);
+  ensureScene(scene === 'detail' ? 'detail' : 'feed');
 });
 ```
 
 ---
 
-## 4. Recommended Asset Conventions
+## 4. Portable Asset Guidelines
 
-To minimize cross-platform packaging issues across Web, Douyin Station, and WeChat/Douyin Minigames:
+Use the intersection supported by Web H5, Douyin Station, and WeChat/Douyin Minigames:
 
-| Asset Type | Recommended Format | Avoid |
+| Asset Type | Recommended | Avoid |
 | :--- | :--- | :--- |
-| Sprites & Nine-Slice UI | `.png` (2x/3x pre-baked with soft shadows) | `.webp` (stripped by some minigame packagers) |
-| Backgrounds | `.jpg` (80–85% quality) | `.webp` |
-| Sound Effects & BGM | `.mp3` (44.1 kHz, pre-rendered) | `.ogg` (iOS decode issues); runtime-only synthesis on Douyin Station |
-| Fonts | Subset `.ttf` | `.woff2` (unsupported in some native minigame runtimes) |
+| Sprites & Nine-Slice UI | `.png` (2x/3x pre-baked highlights & soft shadows) | `.webp` (stripped by some minigame packagers) |
+| Full-screen Backgrounds | `.jpg` (80–85% quality) | `.webp` |
+| SFX & BGM | `44.1 kHz .mp3` | `.ogg` (iOS issues); runtime Web Audio synthesis on Douyin Station |
+| Fonts | System fonts or subset `.ttf` | `.woff2` (limited native minigame support) |
+| Paths | Relative paths (`./assets/...`) | Root-relative `/assets/...` (breaks itch.io & iframe subpaths) |

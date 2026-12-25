@@ -1,55 +1,51 @@
 # Platform Compatibility & Container Contracts
 
-FizzJS is designed to minimize compatibility and review risks across browsers and restricted minigame runtimes by enforcing a strict Canvas 2D contract from day one.
+FizzJS enforces strict Canvas 2D contract boundaries and explicit `HostAdapter` injection so one codebase runs reliably across browsers and strict zero-DOM minigame runtimes.
 
 ---
 
-## 1. Platform Support Matrix (Status Tracking)
+## 1. Platform Support Matrix
 
-Maturity levels: **Planned** → **Experimental** → **Verified** → **Stable**.
+Maturity tiers: **Planned** → **Experimental** → **Verified** → **Stable**.
 
-| Target Platform | Host Adapter | Current Status | Notes & Target Verification |
+| Target Platform | Host Adapter | Status | Notes & Acceptance Target |
 | :--- | :--- | :---: | :--- |
-| **Headless Node.js** | `fizzjs/host/headless` | Planned (v0.0.1) | Automated unit, input & regression testing |
-| **Web H5 / Modern Browsers** | `fizzjs/host/web` | Planned (v0.0.1) | DPR 1x/2x portrait & landscape verification |
-| **Douyin Station (`dy`)** | `fizzjs/host/douyin-station` | Planned (v0.0.1) | Target: 0 errors on `douyin-interact-bridge-cli check` (v1.3.0 / SDK 3.0.0+) with Node container probe |
-| **Douyin Minigame (`tt`)** | `fizzjs/host/douyin-minigame` | Planned (v0.3) | Real-device verification; keep engine well below 4 MB main bundle |
-| **WeChat Minigame (`wx`)** | `fizzjs/host/wechat-minigame` | Planned (v0.3) | Real-device verification via WeChat DevTools & mobile |
-| **Single-File HTML / Global H5 Portals** | `fizzjs/host/web` | Planned (v0.4) | Inline HTML build & Poki / CrazyGames / itch.io checks |
+| **Headless Node.js** | `fizzjs/host/headless` | **Verified** | Deterministic `node --test` unit, layout, safe-area, and gameplay regression suite |
+| **Web H5 / Modern Browsers** | `fizzjs/host/web` | **Experimental** | Portrait/landscape DPR 1x–2x rendering, pointer/touch normalization |
+| **Douyin Station (`dy`)** | `fizzjs/host/douyin-station` | **Experimental** | `dy.watchSafeArea()` + `SafeBox2D` centeredBand; target 0 errors on `douyin-interact-bridge-cli check` |
+| **WeChat / Douyin / Kuaishou / Alipay Minigames** | `fizzjs/host/minigame` | **Experimental** | Unified zero-DOM adapter (`wx`/`tt`/`ks`/`my`) + `HostAudioAdapter` + capsule safe-area inset; verified on mock runtime & Trick Gomoku dogfood |
+| **Single-File HTML Cards / Global H5 Portals** | `fizzjs/host/web` | **Planned** | Single-HTML inlining + itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord |
 
 ---
 
-## 2. Canvas 2D Contract Rules
+## 2. Automated Canvas 2D & Zero-DOM Contract Redlines
 
-Container probe tests against `douyin-interact-bridge-cli check` (v1.3.0) identified specific APIs that cause third-party libraries to fail or warn. **`fizzjs/core` and `fizzjs/2d` follow these strict rules:**
+Enforced on every commit by `node scripts/check-contracts.mjs` (`npm run check`):
 
-| Restricted / Risky API | Observed Risk in Restricted Hosts | FizzJS Design Approach |
+| Restricted / High-Risk API | Observed Risk on Restricted Hosts | FizzJS Guarantee |
 | :--- | :--- | :--- |
-| `ctx.lineDashOffset = ...` | Denied (`Property is not writable in the SDK contract`) | Never write `lineDashOffset` |
-| `Path2D` / `Path2D.prototype` | Flagged outside SDK contract | Use standard `beginPath()` / `moveTo()` / `lineTo()` / `arc()` |
-| Heavy `ctx.clip()` usage | Flagged outside strict SDK contract | Prefer pre-baked transparent PNGs or source-rect `drawImage` |
-| `canvas.ownerDocument` / `canvas.parentElement` | Outside SDK contract (no DOM tree) | Pass `HostAdapter` explicitly; zero DOM traversal |
-| `CanvasRenderingContext2D.prototype` mutation | Outside SDK contract | Pure helper functions only |
-| 15 advanced `globalCompositeOperation` blend modes | Rejected by `canvas2d.unsupported-advanced-blend-mode` | Restrict built-ins to verified safe modes (`source-over`, `lighter`) |
-| Continuous offscreen canvas creation (30+ frames) | Rejected by `container.offscreen-canvas-sustained-allocation` | Fixed reusable layer/poster cache; math-based hit testing |
-| Monolithic > 200 KB bundles | Triggers `api.budget` (> 50,000 AST nodes) | Modular subpath exports within tiered size budgets |
-| Reading non-contract `event.canvasX` / `event.canvasY` | Rejected by `api.runtime-filtered` | Normalize standard `clientX` / `clientY` against canvas bounds |
+| `window` / `document` / `HTMLElement` / `Image` / `Audio` / `localStorage` | Missing or denied in zero-DOM minigame runtimes | Strictly banned in `src/core`, `src/2d`, `src/juice`; injected via `HostAdapter` |
+| `ctx.lineDashOffset = ...` | Rejected (`Property is not writable in the SDK contract`) | Never written anywhere |
+| `Path2D` / `ctx.roundRect` | Out of SDK contract or inconsistent on older WebViews | Pure `beginPath()` / `moveTo()` / `lineTo()` / `quadraticCurveTo()` / `arc()` |
+| High-frequency `ctx.clip()` | Triggers strict container contract warnings | Prefer PNG alpha masks or source-rect `drawImage` |
+| `canvas.ownerDocument` / `canvas.parentElement` | Out of SDK contract (no DOM tree) | Zero DOM traversal inside engine core |
+| Mutating `CanvasRenderingContext2D.prototype` | Out of SDK contract | Pure utility functions only |
+| Advanced `globalCompositeOperation` modes | Triggers unsupported blend-mode checks | Stick to `source-over` and `lighter` |
+| Offscreen hit-test canvases | Triggers `container.offscreen-canvas-sustained-allocation` | 100% pure-math hit testing (`Node2D` & `Circle2D`) |
+| Monolithic > 200 KB bundles | Triggers static analysis AST budget (`> 50,000` nodes) | Subpath exports guarded to `≤ 8 / 20 / 35 KB` gzip |
+| `event.canvasX` / `event.canvasY` | Runtime-filtered non-contract fields | Normalize from standard `clientX` / `clientY` |
 
 ---
 
-## 3. Channel Compliance Isolation (Build-Time, Not Core Runtime)
+## 3. Channel Compliance Isolation
 
-Channel policies (such as prohibiting external links, personal/group QR codes, or lead-capture forms inside Douyin/WeChat Minigames while enabling them on independent Web H5 campaigns) belong to your **application platform layer and build system**, not inside FizzJS core:
-
-- Use **separate build entry points** (e.g., `entry-minigame.js` vs. `entry-web-partner.js`) so partner DOM overlays, QR assets, and external URLs are physically excluded from minigame bundles rather than merely hidden by a runtime flag.
-- Verify final built outputs with platform CLI checks before submission.
+Do not put channel policies (external links, QR overlays, compliance splash screens, ad SDKs) inside FizzJS core. Handle them in your application's platform layer and build pipeline (separate entry points / dead-code elimination per target).
 
 ---
 
-## 4. Release Verification Checklist
+## 4. Pre-Release Verification Checklist
 
-Every FizzJS release must verify:
-1. Unit & headless gameplay tests (`TweenManager`, `SafeLayout`, `NineSlice`, `ParticlePool`, hit testing, scene lifecycle/disposal).
-2. Bundle size & AST budget checks across minimal / standard / full profiles.
-3. Automated `douyin-interact-bridge-cli check` (with Node container probe enabled) returning **0 errors** on the reference dual-scene demo.
-4. Browser DPR 1x / 2x visual verification across portrait and landscape viewports, plus real-device checks for minigame milestones (v0.3+).
+1. `npm run check` (`node scripts/check-contracts.mjs`) — 0 zero-DOM violations and all tiered gzip budgets pass.
+2. `npm test` (`node --test tests/*.test.js`) — 100% pass across core, layout, CJK text, World/HUD camera hit-testing, and race-safe scene switching.
+3. Verify `examples/douyin-station-demo` with `douyin-interact-bridge-cli check` (0 errors).
+4. Visual check on portrait & landscape viewports at DPR 1x / 2x, plus real-device verification in v0.2+.

@@ -1,38 +1,51 @@
 # 快速开始
 
-> **当前状态**：FizzJS 处于 RFC / Pre-v0.1 阶段。下文中的 `npm install fizzjs` 与代码示例为 v0.1～v0.2 的目标用法。
+本指南演示如何用 **FizzJS** 编写一份零 DOM、自动避让安全区的 2D 休闲游戏，以及如何接入抖音小站双场景与跨端素材规范。
 
 ---
 
-## 1. 规划安装方式
+## 1. 安装与子路径按需导入
 
 ```bash
-# 规划在 v0.1 发布至 npm 后可用
 npm install fizzjs
-# 或
-pnpm add fizzjs
 ```
 
-通过子路径按需导入，确保打包工具只打入游戏实际使用的模块：
+通过子路径按需导入，确保打包工具仅包含游戏实际使用的模块：
 
 ```js
 import { createApp, Ease } from 'fizzjs/core';
-import { Scene2D, Sprite, NineSlice, Text2D, CustomNode2D } from 'fizzjs/2d';
+import {
+  Button2D,
+  Circle2D,
+  Grid2D,
+  Rect2D,
+  SafeBox2D,
+  Scene2D,
+  Stack2D,
+  Text2D,
+} from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 ```
 
 ---
 
-## 2. 最小 2D 游戏示例
+## 2. 最小 2D 游戏示例（World 层 + 安全区固定 HUD + Juice）
 
 ```js
 import { createApp } from 'fizzjs/core';
-import { Scene2D, Sprite, NineSlice, Text2D } from 'fizzjs/2d';
+import {
+  Button2D,
+  Circle2D,
+  Rect2D,
+  SafeBox2D,
+  Scene2D,
+  Stack2D,
+  Text2D,
+} from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 
-// 1. 创建宿主适配器（Web、抖音小站、小游戏或 Headless 无头测试）
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
 
@@ -43,46 +56,52 @@ const app = createApp({
   maxDpr: 2,
 });
 
-// 2. 预加载 PNG/JPG 素材（自动支持 ThemeConfig 纹理覆写）
-await app.assets.load({
-  'ui/card': 'assets/ui/card.png',
-  'pet/capybara': 'assets/pet/capybara.png',
-});
-
-// 3. 构建 2D 场景并挂载 Game Juice 反馈
 const scene = new Scene2D({ background: '#14172b' });
 const juice = createJuice(scene);
-
-const card = new NineSlice({
-  texture: app.assets.get('ui/card'),
-  slice: [28, 28, 28, 28],
-  x: 360,
-  y: 640,
-  width: 600,
-  height: 460,
-  anchor: [0.5, 0.5],
-});
-
-const mascot = new Sprite({
-  texture: app.assets.get('pet/capybara'),
-  x: 360,
-  y: 580,
-  anchor: [0.5, 0.5],
-});
-
-const scoreText = new Text2D({
-  text: '得分: 0',
-  x: 360,
-  y: 220,
-  fontSize: 48,
-  fontWeight: 'bold',
-  fill: '#ffffff',
-  stroke: '#1e293b',
-  strokeWidth: 6,
-  align: 'center',
-});
-
 let score = 0;
+
+// 1. 世界层互动目标（受相机震屏影响）
+const mascot = new Circle2D({
+  x: 360,
+  y: 760,
+  radius: 86,
+  anchor: 'center',
+  fill: '#34d399',
+});
+scene.add(mascot);
+
+// 2. 声明式安全区 HUD（不受震屏影响，自动避让 SafeArea 与 AvoidAreas）
+const hud = new SafeBox2D({
+  mode: 'centeredBand',
+  padding: [40, 24, 56, 24],
+  gap: 16,
+});
+
+const header = new Stack2D({
+  direction: 'row',
+  justify: 'space-between',
+  padding: [14, 20],
+  fill: '#1e293b',
+  radius: 18,
+});
+const scoreText = new Text2D({ text: '得分: 0', fontSize: 32, fontWeight: 'bold', fill: '#fde047' });
+header.add(new Text2D({ text: 'Fizz 点击', fontSize: 32, fontWeight: 'bold' }), scoreText);
+
+const spacer = new Rect2D({ flex: 1, fill: null }); // 空白占位区自动点击穿透到底层玩法
+
+const resetBtn = new Button2D({
+  text: '重置分数',
+  height: 92,
+  fill: '#f97316',
+  pressedFill: '#ea580c',
+  radius: 24,
+  onTap: () => {
+    score = 0;
+    scoreText.text = '得分: 0';
+    juice.pop(resetBtn);
+  },
+});
+
 mascot.onTap((pt) => {
   score += 1;
   scoreText.text = `得分: ${score}`;
@@ -92,20 +111,17 @@ mascot.onTap((pt) => {
   juice.shake(scene.camera, 6, 120);
 });
 
-scene.add(card, mascot, scoreText);
+hud.add(header, spacer, resetBtn);
+scene.hud.add(hud);
 app.mount(scene);
 app.start();
 ```
 
 ---
 
-## 3. 抖音小站（`dy`）双场景安全接入模式（防异步竞态）
+## 3. 抖音小站（`dy`）双场景防竞态接入模式
 
-抖音小站要求将 **Feed 场景**（`scenes/feed.js`）与 **详情页场景**（`scenes/detail.js`）拆分为独立文件。动态加载详情页分包时，必须处理以下 4 个边界：
-- **异步竞态**：用户切到详情后在加载完成前又滑回 Feed，绝不能让迟到的详情模块覆盖当前 Feed；
-- **前后台切换不重建场景**：仅暂停/恢复循环，保留当前对局状态；
-- **独立详情冷启动**：直接从详情页启动时，同样必须在首帧完成后上报 `ready()`；
-- **分包加载失败兜底**：失败时回退至 Feed，不卡死白屏。
+抖音小站要求将 **Feed 场景**（`scenes/feed.js`）与 **详情页场景**（`scenes/detail.js`）拆分为独立文件。用单调递增的 `switchToken` 守卫异步加载，防止过期分包覆盖当前场景，并在首帧绘制后触发一次 `ready()`：
 
 ```js
 import { createApp } from 'fizzjs/core';
@@ -119,7 +135,6 @@ const app = createApp({
   designHeight: 1560,
   maxDpr: 2,
 });
-
 app.start();
 
 let currentSceneName = null;
@@ -136,15 +151,14 @@ function signalReadyOnce() {
 async function ensureScene(nextName) {
   targetSceneName = nextName;
   if (currentSceneName === nextName) return;
-
   const token = ++switchToken;
+
   try {
     const nextScene =
       nextName === 'detail'
         ? (await import('./scenes/detail.js')).createDetailScene(app)
         : createFeedScene(app);
 
-    // 若加载期间已发生新的切页，直接丢弃过期场景
     if (token !== switchToken || targetSceneName !== nextName) {
       nextScene.dispose?.();
       return;
@@ -153,8 +167,7 @@ async function ensureScene(nextName) {
     currentSceneName = nextName;
     app.mount(nextScene);
     signalReadyOnce();
-  } catch (err) {
-    // 详情分包加载失败时兜底回退至 Feed
+  } catch {
     if (token === switchToken && nextName === 'detail') {
       currentSceneName = 'feed';
       app.mount(createFeedScene(app));
@@ -169,20 +182,18 @@ dy.onLifecycleChange(({ scene, visible }) => {
     return;
   }
   app.resume();
-  const nextName = scene === 'detail' ? 'detail' : 'feed';
-  ensureScene(nextName);
+  ensureScene(scene === 'detail' ? 'detail' : 'feed');
 });
 ```
 
 ---
 
-## 4. 跨端素材规范建议
-
-为降低 Web、抖音小站、抖音/微信小游戏打包踩坑风险，建议全项目统一采用：
+## 4. 跨端素材规范（取国内外全平台交集）
 
 | 素材类型 | 推荐格式 | 建议避免 |
 | :--- | :--- | :--- |
-| 精灵图 / 九宫格 UI | `.png`（2x/3x 预烘焙柔和阴影与高光） | `.webp`（部分小游戏打包会剔除） |
+| 精灵图 / 九宫格 UI | `.png`（2x/3x 预烘焙高光与柔和阴影） | `.webp`（部分小游戏打包会剔除） |
 | 大尺寸背景图 | `.jpg`（80%～85% 质量） | `.webp` |
-| 音效 / 背景音乐 | `.mp3`（44.1 kHz 预制音频） | `.ogg`（iOS 解码问题）；抖音小站禁止纯运行时合成音频 |
-| 字体 | 常用字子集 `.ttf` | `.woff2`（部分原生小游戏运行时不支持） |
+| 音效 / 背景音乐 | `44.1 kHz .mp3` 预制音频 | `.ogg`（iOS 解码问题）；抖音小站禁止纯运行时合成音频 |
+| 字体 | 系统字体或常用字子集 `.ttf` | `.woff2`（部分原生小游戏运行时不支持） |
+| 资源路径 | 相对路径（`./assets/...`） | 根路径 `/assets/...`（`itch.io` 与 iframe 子路径会 404） |

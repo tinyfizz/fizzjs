@@ -1,0 +1,190 @@
+---
+name: fizzjs
+description: Build contract-safe, zero-DOM 2D casual games with FizzJS using declarative safe-area layouts (SafeBox2D, Stack2D, Grid2D), World/HUD separation, built-in Game Juice, and deterministic headless verification.
+---
+
+# FizzJS Game Development Skill
+
+Use this skill whenever creating, modifying, porting, or testing a 2D casual game built with **FizzJS**.
+
+## 1. Core Mental Model (Follow Strictly)
+
+1. **Zero DOM in Gameplay & UI**:
+   - Never touch `window`, `document`, `HTMLElement`, `new Image()`, `new Audio()`, `localStorage`, `requestAnimationFrame`, or `setTimeout`/`setInterval` inside scenes.
+   - Always go through `app.assets`, `scene.timers` (`scene.after` / `scene.every`), `scene.tweens`, `app.rng`, and `HostAdapter`.
+2. **Separate World from Fixed HUD**:
+   - Put gameplay objects (boards, characters, targets, world particles) on **`scene`** — they respond to `scene.camera.zoom`, `offset`, and `shake`.
+   - Put scores, headers, modals, and action buttons on **`scene.hud`** inside a **`SafeBox2D`** — they stay rock-steady during screen shake and automatically clear notches, capsules, and Douyin Station `avoidAreas`.
+3. **Layout First, Never Hardcode UI Pixel Coordinates**:
+   - Use **`SafeBox2D`** (`mode: 'centeredBand'` for Douyin Station / portrait feeds, or `'safe'` for standard safe areas) as the HUD root.
+   - Use **`Stack2D`** (`direction: 'column' | 'row' | 'overlay'`, `gap`, `padding`, `align`, `justify`) with `flex: 1` spacers for top/middle/bottom structure.
+   - Use **`Grid2D`** (`columns`, `gap`) for card bars, level grids, skill decks, or shop shelves.
+   - Layout containers are **hit-transparent** by default (empty space passes clicks to gameplay underneath) and **auto-collapse** `visible = false` children.
+4. **Always Add Game Juice**:
+   - Wire `const juice = createJuice(scene)` on every interactive scene.
+   - On every meaningful tap/match/hit, combine at least 2 feedbacks: `juice.pop(node)`, `juice.burst(pt)`, `juice.floatText(pt, '+10')`, `juice.shake(scene.camera)`, or `juice.combo(count, pt)`.
+   - Use `anchor: 'center'` on interactive buttons/targets so `juice.pop()` bounces symmetrically.
+5. **CJK-Safe Multiline Text**:
+   - Use `Text2D` with `wrap: true` (and optional `maxLines`) inside `Stack2D` / `SafeBox2D` — it automatically wraps Chinese by character and English by word to the container width.
+   - For single-line HUD badges/buttons, use `autoFit: true` + `maxWidth` so long localized strings shrink proportionally instead of overflowing or squashing.
+
+---
+
+## 2. Canonical Portrait Casual Game Template
+
+```js
+import { createApp } from 'fizzjs/core';
+import {
+  Button2D,
+  Circle2D,
+  Grid2D,
+  Rect2D,
+  SafeBox2D,
+  Scene2D,
+  Stack2D,
+  Text2D,
+} from 'fizzjs/2d';
+import { createJuice } from 'fizzjs/juice';
+
+export function createGameScene(app) {
+  const scene = new Scene2D({
+    background: {
+      type: 'linear',
+      stops: [
+        { offset: 0, color: '#14172b' },
+        { offset: 1, color: '#0b0d18' },
+      ],
+    },
+  });
+
+  const juice = createJuice(scene);
+  let score = 0;
+
+  // 1. World layer (affected by camera shake/zoom)
+  const target = new Circle2D({
+    x: 360,
+    y: 760,
+    radius: 84,
+    anchor: 'center',
+    fill: '#34d399',
+    stroke: '#a7f3d0',
+    strokeWidth: 6,
+  });
+  scene.add(target);
+
+  // 2. Fixed HUD layer (immune to camera shake, respects SafeArea + AvoidAreas)
+  const hud = new SafeBox2D({
+    mode: 'centeredBand',
+    padding: [36, 24, 48, 24],
+    gap: 16,
+    align: 'stretch',
+  });
+
+  const topBar = new Stack2D({
+    direction: 'row',
+    justify: 'space-between',
+    align: 'center',
+    padding: [14, 20],
+    fill: 'rgba(30, 41, 59, 0.85)',
+    radius: 18,
+  });
+
+  const title = new Text2D({ text: 'Fizz Tap', fontSize: 30, fontWeight: 'bold' });
+  const scoreText = new Text2D({ text: '0', fontSize: 34, fontWeight: 'bold', fill: '#fde047' });
+  topBar.add(title, scoreText);
+
+  const playWindowSpacer = new Rect2D({ flex: 1, fill: null });
+
+  const actionGrid = new Grid2D({ columns: 2, gap: 14 });
+  const boostBtn = new Button2D({
+    text: 'Fever x2',
+    height: 88,
+    fill: '#f97316',
+    pressedFill: '#ea580c',
+    radius: 22,
+    onTap: () => juice.pop(boostBtn),
+  });
+  const resetBtn = new Button2D({
+    text: 'Reset',
+    height: 88,
+    fill: '#334155',
+    pressedFill: '#1e293b',
+    radius: 22,
+    onTap: () => {
+      score = 0;
+      scoreText.text = '0';
+      juice.pop(resetBtn);
+    },
+  });
+  actionGrid.add(boostBtn, resetBtn);
+
+  target.onTap((pt) => {
+    score += 10;
+    scoreText.text = String(score);
+    juice.pop(target);
+    juice.burst(pt);
+    juice.floatText(pt, '+10');
+    juice.shake(scene.camera, 6, 120);
+  });
+
+  hud.add(topBar, playWindowSpacer, actionGrid);
+  scene.hud.add(hud);
+  return scene;
+}
+```
+
+---
+
+## 3. Canvas 2D & Restricted Container Redlines (Never Violate)
+
+- **No DOM/BOM** in game scenes: no `window`, `document`, `Image`, `Audio`, `localStorage`, `requestAnimationFrame`.
+- **No forbidden Canvas APIs**: no `Path2D`, no `ctx.roundRect`, no `ctx.lineDashOffset`, no `canvas.ownerDocument`, no advanced `globalCompositeOperation` blend modes, no per-frame offscreen canvases.
+- **Portable asset formats** (intersection of Web + Douyin Station + WeChat/Douyin Minigames):
+  - Images: `.png` / `.jpg` only (no `.webp`).
+  - Audio: `44.1 kHz .mp3` only (no `.ogg`, no runtime Web Audio synthesis).
+  - Fonts: system fonts or `.ttf` (no `.woff2`).
+  - Paths: relative paths (`./assets/...`), never root-relative `/assets/...`.
+
+---
+
+## 4. Mandatory Headless Verification Workflow
+
+Before considering any generated FizzJS game complete, verify it in Node.js with `createHeadlessHost`:
+
+```js
+import assert from 'node:assert/strict';
+import { createApp } from 'fizzjs/core';
+import { createHeadlessHost } from 'fizzjs/host/headless';
+import { createGameScene } from './scene.js';
+
+const host = createHeadlessHost({
+  width: 390,
+  height: 844,
+  dpr: 2,
+  safeArea: {
+    safeArea: { left: 0, top: 44, right: 390, bottom: 810 },
+    avoidAreas: [{ left: 320, top: 380, right: 390, bottom: 720 }],
+  },
+});
+
+const app = createApp({ host, designWidth: 720, designHeight: 1560, seed: 1 });
+app.mount(createGameScene(app));
+app.start();
+
+// 1. Confirm first frame renders draw commands without errors
+host.advanceFrame(16.67);
+assert.ok(host.ctx.ops.length > 0);
+
+// 2. Simulate tap on gameplay target and confirm state + feedback
+const pt = app.layout.designToScreen(360, 760);
+host.simulateTap(pt.x, pt.y);
+host.advanceFrame(32);
+
+// 3. Simulate 300 frames (~5s) to ensure zero crashes or runaway leaks
+for (let i = 0; i < 300; i++) host.advanceFrame(16.67);
+
+// 4. Confirm clean teardown
+app.destroy();
+```
+
+For full API signatures, read `REFERENCE.md`.

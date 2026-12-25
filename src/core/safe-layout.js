@@ -148,6 +148,7 @@ export class SafeLayout {
   }
 
   isPointInteractive(designX, designY) {
+    if (!this._snapshot) return true;
     const safe = this.getSafeRect();
     if (
       designX < safe.left ||

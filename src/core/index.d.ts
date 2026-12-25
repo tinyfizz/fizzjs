@@ -43,8 +43,17 @@ export interface HostPointerEvent {
   id?: number;
 }
 
+export interface HostAudioAdapter {
+  playSfx(keyOrUrl: string, options?: { volume?: number }): void;
+  playBgm(keyOrUrl: string, options?: { volume?: number; loop?: boolean }): void;
+  stopBgm(): void;
+  setMuted(muted: boolean): void;
+  isMuted(): boolean;
+}
+
 export interface HostAdapter {
   canvas: CanvasLike;
+  audio?: HostAudioAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
@@ -54,6 +63,7 @@ export interface HostAdapter {
   getSafeArea(): SafeAreaSnapshot | null;
   onResize(callback: (viewport: Viewport) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
+  onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
   dispose?(): void;
 }
@@ -73,8 +83,39 @@ export interface AppOptions {
   designWidth?: number;
   designHeight?: number;
   maxDpr?: number;
+  fixedStepMs?: number;
+  timeScale?: number;
+  seed?: number | string;
   theme?: ThemeConfig;
 }
+
+export type AppEventName =
+  | 'resize'
+  | 'safeAreaChange'
+  | 'firstRender'
+  | 'pause'
+  | 'resume'
+  | 'sceneChange'
+  | 'muteChange';
+
+export declare class EventBus {
+  on(event: string, fn: (...args: any[]) => void): () => void;
+  once(event: string, fn: (...args: any[]) => void): () => void;
+  off(event: string, fn: (...args: any[]) => void): void;
+  emit(event: string, ...args: any[]): void;
+  clear(): void;
+}
+
+export interface Rng {
+  next(): number;
+  range(min: number, max: number): number;
+  int(min: number, max: number): number;
+  chance(probability?: number): boolean;
+  pick<T>(list: T[]): T | undefined;
+  reseed(seed: number | string): void;
+}
+
+export declare function createRng(seed?: number | string): Rng;
 
 export type EaseFn = (t: number) => number;
 
@@ -88,6 +129,19 @@ export declare const Ease: {
   elasticOut: EaseFn;
   bounceOut: EaseFn;
 };
+
+export declare class TimerHandle {
+  cancel(): void;
+  readonly active: boolean;
+}
+
+export declare class TimerManager {
+  after(delayMs: number, fn: () => void): TimerHandle;
+  every(intervalMs: number, fn: (count: number) => void, maxCount?: number): TimerHandle;
+  clear(): void;
+  update(dtMs: number): void;
+  readonly count: number;
+}
 
 export declare class TweenHandle {
   onComplete(fn: () => void): this;
@@ -145,11 +199,17 @@ export interface FizzApp {
   readonly layout: SafeLayout;
   readonly assets: AssetLoader;
   readonly tweens: TweenManager;
+  readonly timers: TimerManager;
+  readonly rng: Rng;
   readonly designWidth: number;
   readonly designHeight: number;
   readonly scene: any;
   readonly isRunning: boolean;
   readonly isPaused: boolean;
+  timeScale: number;
+  on(event: AppEventName | string, fn: (...args: any[]) => void): () => void;
+  once(event: AppEventName | string, fn: (...args: any[]) => void): () => void;
+  off(event: AppEventName | string, fn: (...args: any[]) => void): void;
   mount(scene: any): void;
   start(): void;
   stop(): void;

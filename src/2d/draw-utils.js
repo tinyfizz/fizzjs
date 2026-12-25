@@ -1,0 +1,151 @@
+// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
+
+const ANCHOR_PRESETS = {
+  'top-left': [0, 0],
+  top: [0.5, 0],
+  'top-right': [1, 0],
+  left: [0, 0.5],
+  center: [0.5, 0.5],
+  right: [1, 0.5],
+  'bottom-left': [0, 1],
+  bottom: [0.5, 1],
+  'bottom-right': [1, 1],
+};
+
+export function resolveAnchor(anchor, fallback = [0, 0]) {
+  if (typeof anchor === 'string' && ANCHOR_PRESETS[anchor]) {
+    const p = ANCHOR_PRESETS[anchor];
+    return [p[0], p[1]];
+  }
+  if (Array.isArray(anchor) && anchor.length >= 2) {
+    return [Number(anchor[0]) || 0, Number(anchor[1]) || 0];
+  }
+  return [fallback[0], fallback[1]];
+}
+
+export function normalizeInsets(value) {
+  if (typeof value === 'number') {
+    const n = Number.isFinite(value) ? value : 0;
+    return [n, n, n, n];
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 2) {
+      const v = Number(value[0]) || 0;
+      const h = Number(value[1]) || 0;
+      return [v, h, v, h];
+    }
+    if (value.length >= 4) {
+      return [
+        Number(value[0]) || 0,
+        Number(value[1]) || 0,
+        Number(value[2]) || 0,
+        Number(value[3]) || 0,
+      ];
+    }
+    const n = Number(value[0]) || 0;
+    return [n, n, n, n];
+  }
+  if (value && typeof value === 'object') {
+    return [
+      Number(value.top) || 0,
+      Number(value.right) || 0,
+      Number(value.bottom) || 0,
+      Number(value.left) || 0,
+    ];
+  }
+  return [0, 0, 0, 0];
+}
+
+export function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r || 0, w * 0.5, h * 0.5));
+  ctx.beginPath();
+  if (rad <= 0) {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+    return;
+  }
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+export function drawBoxSurface(ctx, x, y, w, h, style) {
+  if (!style.fill && !style.stroke) return;
+  if (w <= 0 || h <= 0) return;
+
+  const hasShadow = Boolean(style.shadowColor);
+  if (hasShadow) {
+    ctx.save();
+    ctx.shadowColor = style.shadowColor;
+    ctx.shadowBlur = style.shadowBlur || 0;
+    ctx.shadowOffsetX = style.shadowOffsetX || 0;
+    ctx.shadowOffsetY = style.shadowOffsetY || 0;
+  }
+
+  drawRoundedRectPath(ctx, x, y, w, h, style.radius || 0);
+  if (style.fill) {
+    ctx.fillStyle = style.fill;
+    ctx.fill();
+  }
+
+  if (hasShadow) {
+    ctx.restore();
+    if (style.stroke) {
+      drawRoundedRectPath(ctx, x, y, w, h, style.radius || 0);
+    }
+  }
+
+  if (style.stroke) {
+    ctx.strokeStyle = style.stroke;
+    ctx.lineWidth = style.strokeWidth !== undefined ? style.strokeWidth : 2;
+    ctx.stroke();
+  }
+}
+
+export function drawNineSlice(ctx, img, slice, dx, dy, w, h) {
+  const iw = img.width;
+  const ih = img.height;
+  const [st, sr, sb, sl] = slice;
+
+  const dl = Math.min(sl, w * 0.5);
+  const dr = Math.min(sr, w * 0.5);
+  const dt = Math.min(st, h * 0.5);
+  const db = Math.min(sb, h * 0.5);
+
+  const swMid = Math.max(0, iw - sl - sr);
+  const shMid = Math.max(0, ih - st - sb);
+  const dwMid = Math.max(0, w - dl - dr);
+  const dhMid = Math.max(0, h - dt - db);
+
+  if (dl > 0 && dt > 0) ctx.drawImage(img, 0, 0, sl, st, dx, dy, dl, dt);
+  if (dr > 0 && dt > 0) ctx.drawImage(img, iw - sr, 0, sr, st, dx + w - dr, dy, dr, dt);
+  if (dl > 0 && db > 0) ctx.drawImage(img, 0, ih - sb, sl, sb, dx, dy + h - db, dl, db);
+  if (dr > 0 && db > 0) ctx.drawImage(img, iw - sr, ih - sb, sr, sb, dx + w - dr, dy + h - db, dr, db);
+
+  if (dwMid > 0 && dt > 0 && swMid > 0) ctx.drawImage(img, sl, 0, swMid, st, dx + dl, dy, dwMid, dt);
+  if (dwMid > 0 && db > 0 && swMid > 0) ctx.drawImage(img, sl, ih - sb, swMid, sb, dx + dl, dy + h - db, dwMid, db);
+  if (dl > 0 && dhMid > 0 && shMid > 0) ctx.drawImage(img, 0, st, sl, shMid, dx, dy + dt, dl, dhMid);
+  if (dr > 0 && dhMid > 0 && shMid > 0) ctx.drawImage(img, iw - sr, st, sr, shMid, dx + w - dr, dy + dt, dr, dhMid);
+
+  if (dwMid > 0 && dhMid > 0 && swMid > 0 && shMid > 0) {
+    ctx.drawImage(img, sl, st, swMid, shMid, dx + dl, dy + dt, dwMid, dhMid);
+  }
+}
+
+export function resolveTexture(texture, node) {
+  if (!texture) return null;
+  if (typeof texture !== 'string') return texture;
+  const scene = node && typeof node._getScene === 'function' ? node._getScene() : null;
+  const app = scene && scene.app;
+  return app && app.assets ? app.assets.get(texture) : null;
+}

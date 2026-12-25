@@ -1,105 +1,114 @@
-# AGENTS.md — FizzJS Engineering Guide
+# AGENTS.md — FizzJS Engineering Guide & Positioning Law
 
-This file defines the architecture, coding standards, formatting rules, and verification requirements for human contributors and AI agents working on **FizzJS**.
-
----
-
-## 1. Project Mission & Scope
-
-**FizzJS** is a tiny, zero-DOM, AI-friendly 2D game engine (Apache-2.0) designed for instant casual games across **Web H5**, **Douyin Station (`dy`)**, **Douyin & WeChat Minigames (`tt` / `wx`)**, **single-file HTML cards**, and **HTML5 portals** *(with 3D planned as a future Three.js extension)*.
-
-### Four Core Pillars (Non-Negotiable)
-1. **Host-Abstracted Zero-DOM Core**: Clock, frame scheduling, image creation, viewport metrics, safe area, visibility changes, and pointer events MUST be injected through `HostAdapter`. `fizzjs/core` and `fizzjs/2d` remain completely independent of browsers and specific minigame SDKs.
-2. **Built-in "Game Juice" (`fizzjs/juice`)**: Nine-slice PNG UI, scene-scoped elastic/spring tweens, object-pooled particles, camera shake, floating text, and high-level feedback presets (`juice.pop`, `juice.shake`, `juice.burst`, `juice.floatText`).
-3. **Ultra-Light & Tree-Shakeable**: Subpath exports (`fizzjs/core`, `fizzjs/2d`, `fizzjs/juice`, `fizzjs/host/*`) adhering to tiered gzip budgets (minimal sample `≤ 8 KB`, standard Core + 2D `≤ 20 KB`, full 2D + Juice + 1 host `≤ 35 KB`).
-4. **AI-Friendly & Theme-Ready**: Pure declarative JS/TS code with a built-in `headless` host for automated Node.js gameplay regression tests, plus a standard `ThemeConfig` protocol for rapid reskinning.
-
-### Strict Scope Boundaries
-- **In Scope**: Game loop, clock, lifecycle, scoped tweens, input normalization, safe-area layout math, asset/theme loading, zero-DOM Canvas 2D scene graph, `NineSlice`, `Sprite`, `CustomNode2D`, `Text2D`, `Camera2D`, `fizzjs/juice`, and thin `HostAdapter` bridges.
-- **Out of Scope**: Business monetization (ads/IAA/IAP), cloud saves, social sharing, analytics, i18n dictionaries, and channel-specific compliance flags (`channelMode`). Those belong in the consuming application's platform and build layers.
+This file defines the sharpened positioning, non-negotiable architectural pillars, extension contracts, coding standards, and verification gates for human contributors and AI agents working on **FizzJS**.
 
 ---
 
-## 2. Repository & Module Architecture
+## 1. Sharpened Positioning & Ecosystem Wedge
+
+**FizzJS** is an **ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine** (Apache-2.0) built specifically for **AI-assisted game creation** and **multi-channel restricted instant-game runtimes**:
+- **Web H5 & Single-File HTML Cards** (Douyin AI Workshop, itch.io, CrazyGames, Poki, YouTube Playables, Yandex, Telegram Mini Apps, Discord Activities)
+- **Restricted Zero-DOM Containers** (Douyin Station `dy`, WeChat/Douyin/Kuaishou/Alipay Minigames `wx`/`tt`/`ks`/`my`)
+
+### Target Audience Priority
+1. **P0 — AI Coding Agents & AI-Driven Game Creators** (Claude, Cursor, Antigravity, ChatGPT): Need concise, declarative JS APIs, safe-area layout containers (no fragile absolute-pixel math), built-in game feel (`fizzjs/juice`), scoped automatic cleanup, and deterministic Node.js headless testing.
+2. **P1 — Multi-Platform Casual Game Teams**: Need a single zero-DOM Canvas 2D codebase that clears strict minigame static/container probes with 0 errors and reskins in 1–3 days via `ThemeConfig`.
+
+### Anti-Positioning (What FizzJS Deliberately Does NOT Try to Be)
+- **Not a Figma-grade infinite-canvas editor or million-shape vector renderer** (use LeaferJS for that).
+- **Not a WebGL-mandatory or 200 KB+ 2D/3D all-in-one engine** (use LittleJS, KAPLAY, PixiJS, or Three.js directly for those).
+- **Not a monetization, ad-network, or social-SDK wrapper** (ads/IAA/IAP, cloud saves, sharing, i18n dictionaries, and channel compliance switches belong in the consuming application's platform layer, e.g., `@tinyfizz/platform`).
+
+---
+
+## 2. Five Non-Negotiable Architecture Pillars
+
+1. **Contract-Safe Zero-DOM Core (`HostAdapter`)**:
+   Clock, frame scheduling, image creation, optional audio, viewport metrics, safe area, visibility, mute changes, and pointer events MUST enter via `HostAdapter`. `src/core`, `src/2d`, and `src/juice` MUST NEVER touch browser DOM/BOM or restricted Canvas 2D APIs.
+2. **World vs. Fixed HUD Separation (`Scene2D` + `scene.hud`)**:
+   World nodes live on `Scene2D` and follow `camera.zoom` / `offset` / `shake`. Fixed UI/HUD nodes live on `scene.hud`, render above world without camera transform, and receive hit-testing first in design coordinates.
+3. **Safe-Area-First Declarative Layout (`SafeBox2D`, `Stack2D`, `Grid2D`)**:
+   All nodes implement the uniform dirty-layout & measure protocol (`markLayoutDirty()` → `_measure(ctx, maxWidth)` → `_layout(ctx, safeLayout)`). Layout containers MUST:
+   - Collapse `visible === false` children (zero size, zero gap);
+   - Pass pointer events through empty gaps/padding by default (`interactive = false`);
+   - Position children respecting each child's `anchor` (so `anchor: 'center'` buttons animate symmetrically with `juice.pop` inside layouts);
+   - Re-layout automatically on `app` `resize` and `safeAreaChange` events.
+4. **Scoped Automatic Lifecycle & Determinism**:
+   Never use raw `setTimeout`/`setInterval` or global mutable tween/timer lists. Use `scene.tweens` and `scene.timers` (`scene.after` / `scene.every`), which auto-clear on `onUnmount()`/`dispose()`. Support deterministic `createRng(seed)`, optional `fixedStepMs`, `app.timeScale`, and `fizzjs/host/headless` for zero-browser automated tests.
+5. **Strict Package Footprint & Tree-Shaking**:
+   Zero external runtime dependencies. Subpath exports (`fizzjs/core`, `fizzjs/2d`, `fizzjs/juice`, `fizzjs/host/*`) enforced by `scripts/check-contracts.mjs`.
+
+---
+
+## 3. Repository & Dependency Architecture
 
 ```text
 fizzjs/
-├── AGENTS.md                   # Engineering guide (this file)
-├── LICENSE                     # Apache-2.0
-├── README.md / README.zh-CN.md # Bilingual overview
-├── package.json                # Subpath exports & scripts
+├── AGENTS.md                   # Engineering guide & positioning law (this file)
+├── REFERENCE.md                # Single-file API & contract cheat sheet for humans & LLMs
+├── llms.txt                    # Standard LLM discovery index
+├── skills/fizzjs/SKILL.md      # Official AI Agent skill for building FizzJS games
 ├── docs/
-│   ├── en/                     # English documentation (source of truth)
+│   ├── en/                     # Canonical English documentation
 │   └── zh-CN/                  # Simplified Chinese mirror
 ├── src/
-│   ├── core/                   # Host-agnostic runtime (app, loop, tween, safe-layout, assets)
-│   ├── 2d/                     # Zero-DOM Canvas 2D renderer & display nodes
-│   ├── juice/                  # ParticlePool & high-level tactile feedback presets
-│   └── host/                   # Platform adapters: web, douyin-station, headless (future: tt, wx)
-├── examples/                   # Runnable multi-host demos (Web + Douyin Station)
-└── tests/                      # Automated Node.js tests via fizzjs/host/headless
+│   ├── core/                   # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader
+│   ├── 2d/                     # Scene2D (world+hud), Node2D, Layout (SafeBox2D/Stack2D/Grid2D), Rect2D, Circle2D, Button2D, Text2D, Sprite, NineSlice, CustomNode2D, Camera2D
+│   ├── juice/                  # ParticlePool (deterministic, dt-independent) & createJuice feedback presets
+│   └── host/                   # Platform adapters: web, douyin-station, headless (planned: minigame)
+├── scripts/
+│   ├── check-contracts.mjs     # Zero-DOM static scan + gzip budget gate
+│   └── build-site.mjs          # Bilingual docs site builder
+├── examples/                   # Runnable multi-host demos
+└── tests/                      # Deterministic Node.js tests via fizzjs/host/headless
 ```
 
-### Dependency Direction (Enforced)
+### Enforced Dependency Direction
 - `src/core` MUST NOT import from `src/2d`, `src/juice`, or `src/host`.
 - `src/2d` MAY import from `src/core` only.
 - `src/juice` MAY import from `src/core` and `src/2d` only.
-- `src/host/*` MAY import types/helpers from `src/core` only.
-- **Zero external runtime dependencies** in `core`, `2d`, `juice`, and `host/*`.
+- `src/host/*` MAY import from `src/core` only.
+- **Zero external runtime dependencies** across `core`, `2d`, `juice`, and `host/*`.
 
 ---
 
-## 3. Language & Documentation Rules
+## 4. Coding, Language & Extension Rules
 
-- **All source code MUST be written in English**: identifiers, file names, inline comments, JSDoc, error messages, test descriptions, and commit messages.
-- **Documentation**: `docs/en/` is the canonical English reference. When changing public APIs or architecture, update `docs/en/` first and keep `docs/zh-CN/` synchronized.
-- **License Header**: Public entry files should retain a concise Apache-2.0 notice (`// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.`).
-
----
-
-## 4. Coding Standards & Formatting
-
-- **Module System**: Pure standard ES Modules (`"type": "module"`), explicit `.js` extensions on all relative imports (so files run directly in browsers, Douyin Station, and Node.js without mandatory bundling).
-- **Formatting**:
-  - 2-space indentation, LF line endings, trailing newline at EOF.
-  - Single quotes for strings (`'...'`), semicolons required, trailing commas in multiline objects/arrays.
-  - Prefer `const` over `let`; never use `var`.
-  - Keep functions small, cohesive, and free of hidden global mutable state.
-- **Naming Conventions**:
-  - Files: `kebab-case.js` (e.g., `nine-slice.js`, `safe-layout.js`, `douyin-station.js`).
-  - Classes & Interfaces: `PascalCase` (e.g., `Scene2D`, `TweenManager`, `HostAdapter`).
-  - Functions, methods, variables: `camelCase`.
-  - Constants: `UPPER_SNAKE_CASE`.
-- **Lifecycle & Memory Hygiene**:
-  - Every `App`, `Scene2D`, `Node2D`, `TweenManager`, and `HostAdapter` MUST support clean teardown (`destroy()` / `dispose()` / `unsubscribe()`).
-  - Never create global singleton tween/timer lists that leak across scenes or multiple `App` instances.
-  - Minimize temporary object allocations inside per-frame `update()` and `render()` hot paths.
+- **Source code language**: All identifiers, file names, inline comments, error messages, test descriptions, and commit messages MUST be in English.
+- **Documentation sync**: Update `docs/en/`, `docs/zh-CN/`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `src/**/*.d.ts` together whenever public APIs change.
+- **Module format**: Pure ES Modules (`"type": "module"`) with explicit `.js` extensions on all relative imports (runs directly in browsers, Douyin Station, and Node.js without mandatory bundling).
+- **Formatting**: 2-space indent, LF endings, single quotes, semicolons, trailing commas in multiline literals, `const` over `let`, never `var`.
+- **Naming**: `kebab-case.js` files, `PascalCase` classes/interfaces, `camelCase` methods/vars, `UPPER_SNAKE_CASE` constants.
+- **Extension Norms (Future Growth)**:
+  - New 2D display nodes MUST extend `Node2D`, implement `_measure()` / `_drawSelf()`, respect `anchor` & `hitPadding`, and avoid per-frame allocations.
+  - New layout containers MUST extend `LayoutNode`, collapse invisible children, stay hit-transparent by default, and respect child `margin` / `anchor`.
+  - New host adapters MUST implement `HostAdapter` without leaking host globals into `core` or `2d`.
+  - Future optional extensions (`poster`, `physics`, `three`) live under `fizzjs/extensions/*` and MUST NEVER increase core bundle size when unused.
 
 ---
 
-## 5. Zero-DOM & Canvas 2D Contract Rules (Mandatory)
+## 5. Zero-DOM & Canvas 2D Contract Redlines (Mandatory)
 
-To pass restricted minigame hosts (including `douyin-interact-bridge-cli check` with Node container probe), code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
-
-1. Access `window`, `document`, `HTMLElement`, `Image`, or `requestAnimationFrame` directly — always go through `HostAdapter`.
-2. Write to `ctx.lineDashOffset` (denied by Douyin SDK contract).
-3. Use `Path2D` or mutate `CanvasRenderingContext2D.prototype`.
-4. Read `canvas.ownerDocument` or `canvas.parentElement`.
-5. Use non-contract pointer properties such as `event.canvasX` or `event.canvasY`.
+Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
+1. Access `window`, `document`, `HTMLElement`, `new Image()`, `new Audio()`, `localStorage`, or `requestAnimationFrame` directly.
+2. Write to `ctx.lineDashOffset`.
+3. Use `Path2D`, `ctx.roundRect`, or mutate `CanvasRenderingContext2D.prototype`.
+4. Read `canvas.ownerDocument`, `canvas.parentElement`, or `canvas.parentNode`.
+5. Read non-contract pointer properties such as `event.canvasX` or `event.canvasY`.
 6. Use unsupported advanced `globalCompositeOperation` blend modes (stick to `source-over` and `lighter`).
-7. Allocate offscreen canvases continuously across frames (never use offscreen hit-test canvases; use math-based hit testing).
+7. Allocate offscreen hit-test canvases (all hit testing MUST be pure math).
 
 ---
 
-## 6. Bundle Budgets & Verification Checklist
+## 6. Bundle Budgets & Mandatory Verification Checklist
 
-### Tiered Gzip Budgets (Target)
-- Minimal runnable sample (`core` + basic `2d`): **≤ 8 KB** gzip
-- Standard `core` + `2d`: **≤ 20 KB** gzip
-- Full `2d` + `juice` + 1 host adapter: **≤ 35 KB** gzip
+### Tiered Gzip Budgets (Enforced by `scripts/check-contracts.mjs` on unminified source)
+- `fizzjs/core`: **≤ 8 KB** gzip
+- `fizzjs/core` + `fizzjs/2d`: **≤ 20 KB** gzip
+- Full `core` + `2d` + `juice` + 1 host adapter: **≤ 35 KB** gzip
 
 ### Required Checks Before Finishing Any Change
-1. Run `npm test` (`node --test`) and ensure all unit + headless gameplay tests pass.
-2. Verify bundle gzip sizes remain within budget.
-3. For changes touching `core`, `2d`, `juice`, or `host/douyin-station`, run `douyin-interact-bridge-cli check examples/douyin-station-demo --json` (with Node in `PATH` so the container probe runs) and confirm **0 errors**.
-4. Keep `src/*.d.ts` type definitions and `docs/` in sync with any public API change.
+1. Run `node scripts/check-contracts.mjs` (`npm run check`) — confirm 0 contract violations and all gzip budgets pass.
+2. Run `node --test tests/*.test.js` (`npm test`) — confirm 100% pass.
+3. Keep `src/**/*.d.ts`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/` in sync.
+4. For changes affecting `examples/douyin-station-demo`, sync `vendor/fizzjs` and verify with `douyin-interact-bridge-cli check` when available.

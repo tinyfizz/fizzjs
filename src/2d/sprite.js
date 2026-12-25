@@ -1,5 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { resolveTexture } from './draw-utils.js';
 import { Node2D } from './node.js';
 
 export class Sprite extends Node2D {
@@ -11,9 +12,11 @@ export class Sprite extends Node2D {
     this._flashRemaining = 0;
     this._flashDuration = 0;
 
-    if (this.texture && this.width === 0 && this.height === 0) {
-      this.width = this.frame ? this.frame.w : this.texture.width || 0;
-      this.height = this.frame ? this.frame.h : this.texture.height || 0;
+    if (this.texture && typeof this.texture !== 'string' && this._width === 0 && this._height === 0) {
+      this._setLayoutSize(
+        this.frame ? this.frame.w : this.texture.width || 0,
+        this.frame ? this.frame.h : this.texture.height || 0,
+      );
     }
   }
 
@@ -21,6 +24,17 @@ export class Sprite extends Node2D {
     this._flashColor = color;
     this._flashDuration = Math.max(1, durationMs);
     this._flashRemaining = this._flashDuration;
+  }
+
+  _measure() {
+    const img = resolveTexture(this.texture, this);
+    if (!this._explicitWidth && img) {
+      this._width = this.frame ? this.frame.w : img.width || this._width;
+    }
+    if (!this._explicitHeight && img) {
+      this._height = this.frame ? this.frame.h : img.height || this._height;
+    }
+    return { width: this._width, height: this._height };
   }
 
   _update(dtMs) {
@@ -31,17 +45,18 @@ export class Sprite extends Node2D {
   }
 
   _drawSelf(ctx) {
-    if (!this.texture) return;
-    const w = this.width || (this.frame ? this.frame.w : this.texture.width || 0);
-    const h = this.height || (this.frame ? this.frame.h : this.texture.height || 0);
+    const img = resolveTexture(this.texture, this);
+    if (!img) return;
+    const w = this._width || (this.frame ? this.frame.w : img.width || 0);
+    const h = this._height || (this.frame ? this.frame.h : img.height || 0);
     if (w <= 0 || h <= 0) return;
 
-    const dx = -w * this.anchor[0];
-    const dy = -h * this.anchor[1];
+    const dx = -w * this._anchor[0];
+    const dy = -h * this._anchor[1];
 
     if (this.frame) {
       ctx.drawImage(
-        this.texture,
+        img,
         this.frame.x,
         this.frame.y,
         this.frame.w,
@@ -52,7 +67,7 @@ export class Sprite extends Node2D {
         h,
       );
     } else {
-      ctx.drawImage(this.texture, dx, dy, w, h);
+      ctx.drawImage(img, dx, dy, w, h);
     }
 
     if (this._flashRemaining > 0 && this._flashColor) {

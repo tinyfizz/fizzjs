@@ -1,58 +1,45 @@
-# API Specification (RFC / Target v0.1–v0.2)
+# API Specification (`v0.1`)
 
-This document defines the planned TypeScript-first interfaces for **`fizzjs/core`**, **`fizzjs/2d`**, **`fizzjs/juice`**, and **`fizzjs/host/*`**.
+This specification matches the canonical `.d.ts` definitions in `src/**/*.d.ts` and `REFERENCE.md`.
 
 ---
 
 ## 1. Host Abstraction (`HostAdapter`)
 
-Core types use minimal structural interfaces (`CanvasLike`, `Context2DLike`, `ImageLike`) so zero-DOM environments compile without DOM lib globals.
+Core types rely strictly on minimal structural interfaces (`CanvasLike`, `Context2DLike`, `ImageLike`, `HostAudioAdapter`) with zero browser DOM type dependencies.
 
 ```ts
-export interface Viewport {
-  width: number;  // logical width
-  height: number; // logical height
-  dpr: number;
-}
-
-export interface RectBounds {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-export interface SafeAreaSnapshot {
-  safeArea: RectBounds;
-  avoidAreas: RectBounds[];
+export interface HostAudioAdapter {
+  playSfx(keyOrUrl: string, options?: { volume?: number }): void;
+  playBgm(keyOrUrl: string, options?: { volume?: number; loop?: boolean }): void;
+  stopBgm(): void;
+  setMuted(muted: boolean): void;
+  isMuted(): boolean;
 }
 
 export interface HostAdapter {
   canvas: CanvasLike;
+  audio?: HostAudioAdapter;
   now(): number;
-
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
-
   createImage(): ImageLike;
-  createOffscreenCanvas?(width: number, height: number): CanvasLike;
-
+  createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
   getViewport(): Viewport;
   getSafeArea(): SafeAreaSnapshot | null;
-
   onResize(callback: (viewport: Viewport) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
+  onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
   dispose?(): void;
 }
 ```
 
 Built-in host factories (`fizzjs/host/*`):
-- `createWebHost({ canvas, target? })`
+- `createWebHost({ canvas, window?, document? })`
 - `createDouyinStationHost({ canvas, dy })`
-- `createDouyinMinigameHost({ canvas, tt })`
-- `createWechatMinigameHost({ canvas, wx })`
-- `createHeadlessHost({ width, height, dpr? })` — exposes `step(dtMs)` and `simulateTap(x, y)` for Node.js tests.
+- `createHeadlessHost({ width?, height?, dpr?, safeArea? })`
+- *(Next)* `createMinigameHost({ api, canvas? })` — unified zero-DOM adapter for `wx` / `tt` / `ks` / `my`
 
 ---
 
@@ -63,138 +50,68 @@ Built-in host factories (`fizzjs/host/*`):
 ```ts
 export interface AppOptions {
   host: HostAdapter;
-  designWidth: number;
-  designHeight: number;
-  maxDpr?: number; // default: 2
+  designWidth?: number;  // default: 720
+  designHeight?: number; // default: 1560
+  maxDpr?: number;       // default: 2
+  fixedStepMs?: number;  // optional fixed timestep (e.g. 16.6667); 0 = clamped variable step
+  timeScale?: number;    // default: 1 (supports slow-motion / hit-stop)
+  seed?: number | string;
   theme?: ThemeConfig;
 }
 ```
 
-Lifecycle & control methods:
-- `app.start()` / `app.stop()` / `app.pause()` / `app.resume()`
-- `app.mount(scene)` — calls `prev.onUnmount()` (and optionally disposes if requested), then `next.onMount(app)`
-- `app.afterNextRender(fn)` — runs once after the next completed render frame
-- `app.destroy()` — stops loop, unmounts & disposes active scene, unsubscribes host listeners, releases caches
-- `app.assets` — `AssetLoader`
-- `app.layout` — `SafeLayout`
+Key members:
+- Lifecycle: `start()`, `stop()`, `pause()`, `resume()`, `mount(scene)` (defers safely to frame end if called mid-frame), `afterNextRender(fn)`, `step(dtMs)`, `destroy()`.
+- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
+- Subsystems: `app.layout` (`SafeLayout`), `app.assets` (`AssetLoader`), `app.tweens` (`TweenManager`), `app.timers` (`TimerManager`), `app.rng` (`Rng`), `app.timeScale`.
 
----
-
-### `TweenManager` & `Ease` (Scene-Scoped)
-
-Each `Scene2D` owns its own `scene.tweens` manager (also available on `app.tweens` for app-wide transitions). Unmounting or disposing a scene automatically cancels its active tweens — preventing cross-scene leaks and stale callbacks.
-
-```ts
-scene.tweens.to(target, props, durationMs, ease?): TweenHandle;
-scene.tweens.fromTo(target, fromProps, toProps, durationMs, ease?): TweenHandle;
-scene.tweens.delay(durationMs): TweenHandle;
-scene.tweens.killOf(target): void;
-scene.tweens.clear(): void;
-```
-
-`TweenHandle` supports `.onComplete(fn)` and `.cancel()` (canceling does not resolve completion handlers).
-
-Built-in easings (`Ease`):
-- `linear`, `quadIn`, `quadOut`, `quadInOut`, `cubicOut`, `backOut`, `elasticOut`, `bounceOut`.
-
----
-
-### `AssetLoader` & `ThemeConfig`
-
-```ts
-export interface ThemeConfig {
-  brand?: { name?: string; logo?: string };
-  colors?: Record<string, string>;
-  textures?: Record<string, string>; // asset key -> override PNG/JPG URL
-  fonts?: Record<string, string>;
-  sounds?: Record<string, string>;
-  strings?: Record<string, string>;
-  effects?: Record<string, unknown>;
-}
-```
-
-Methods:
-- `assets.load(manifest: Record<string, string>)` — applies `theme.textures` overrides automatically
-- `assets.get(key)`
-- `assets.unload(key)` — releases a single cached asset reference
-- `assets.clear()` — releases all cached assets
-
----
-
-### `SafeLayout`
-
-Unified layout solver operating on `SafeAreaSnapshot` (`safeArea` + `avoidAreas`):
-- `layout.updateSafeArea(snapshot)`
-- `layout.getSafeRect()` — in design coordinates
-- `layout.centeredBand(y, height)` — symmetric horizontal safe band around screen center
-- `layout.isPointInteractive(x, y)` — returns `true` only inside `safeArea` and outside all `avoidAreas`
-- `layout.screenToDesign(x, y)` / `layout.designToScreen(x, y)`
+### `TimerManager`, `TweenManager`, `createRng`, `EventBus`
+- **`TimerManager`**: `after(delayMs, fn)` and `every(intervalMs, fn, maxCount?)` returning `TimerHandle` (`.cancel()`, `.active`). Auto-cleared on scene unmount.
+- **`TweenManager`**: `to(target, props, durationMs, ease)`, `fromTo(...)`, `delay(ms)`, `killOf(target)`, `clear()`.
+- **`createRng(seed)`**: Deterministic SplitMix32 generator (`next`, `range`, `int`, `chance`, `pick`, `reseed`).
+- **`EventBus`**: Lightweight `on` / `once` / `off` / `emit` / `clear`.
 
 ---
 
 ## 3. `fizzjs/2d`
 
 ### `Node2D`
-Base display node:
-- Properties: `x`, `y`, `width`, `height`, `scaleX`, `scaleY`, `rotation`, `alpha`, `visible`, `anchor: [ax, ay]`, `zIndex`
-- Hierarchy: `add(...children)`, `remove()`, `clear()`, `destroy()`
-- Input: `onTap(fn)`, `onPointerDown(fn)`, `onDrag(fn)` — math-based hit testing (no offscreen hit canvases)
+- Transform: `x`, `y`, `width`, `height`, `scale` / `scaleX` / `scaleY`, `rotation`, `alpha`, `visible`, `anchor` (`[ax, ay]` or `'center'` / `'top-left'` / ...), `zIndex`.
+- Interaction: `interactive`, `hitPadding`, `onTap(fn)`, `onPointerDown(fn)`, `onPointerUp(fn)`, `onDrag(fn)`.
+- Layout protocol: `flex`, `margin`, `alignSelf`, `minWidth`, `minHeight`, `maxWidth`, `maxHeight`, `markLayoutDirty()`, `updateLayout()`.
+- Dirty-cached `zIndex` sorting and automatic tween cancellation on `destroy()`.
 
 ### `Scene2D extends Node2D`
 - `background?: string | LinearGradientSpec`
 - `camera: Camera2D` — `shake(intensity, durationMs)`, `zoom`, `offsetX`, `offsetY`
-- `tweens: TweenManager` — auto-paused with app and auto-cleared on `dispose()`
-- Lifecycle hooks: `onMount(app)`, `onUpdate(dtMs)`, `onUnmount()`, `dispose()`
+- `hud: Node2D` — fixed screen/safe-area overlay layer (immune to `camera`, hit-tested first)
+- `tweens: TweenManager`, `timers: TimerManager`, `after()`, `every()`
+- `designToWorld(designX, designY)` — exact inverse of camera zoom and translation
 
-### `Sprite extends Node2D`
-- Draws an image or atlas sub-rect (`frame: { x, y, w, h }`)
-- Supports `tintFlash(color, durationMs)`
+### Declarative Layout Containers
+- **`SafeBox2D extends Stack2D`**: `{ mode: 'safe' | 'centeredBand' | 'viewport' | 'design', bandY?, bandHeight?, avoidPadding?, padding, gap, direction, align, justify }`. Automatically resizes and relayouts on `resize` and `safeAreaChange`.
+- **`Stack2D extends LayoutNode`**: `{ direction: 'column' | 'row' | 'overlay', gap, padding, align, justify, fill?, stroke?, radius? }`. Supports `flex` distribution, hidden child collapse, hit-transparent gaps, and anchor-aware placement.
+- **`Grid2D extends LayoutNode`**: `{ columns, gap | colGap | rowGap, padding, cellWidth?, cellHeight?, align, justify, fill?, stroke?, radius? }`.
 
-### `CustomNode2D extends Node2D`
-Escape hatch for direct Canvas 2D drawing (game boards, trajectories, connectors, progress arcs, charts, custom effects) inside the scene graph:
-
-```ts
-const board = new CustomNode2D({
-  x: 360,
-  y: 720,
-  width: 640,
-  height: 640,
-  anchor: [0.5, 0.5],
-  draw(ctx) {
-    drawBoard(ctx, gameState);
-  },
-});
-```
-
-### `NineSlice extends Node2D`
-- 9-patch PNG renderer (`slice: [top, right, bottom, left]`) for distortion-free buttons, panels, and modals
-
-### `Text2D extends Node2D`
-- `text`, `fontSize`, `fontFamily`, `fontWeight`, `fill`, `stroke`, `strokeWidth`, `shadow`
-- `align`, `maxWidth`, `lineHeight`, `autoFit` (shrinks font proportionally instead of squashing horizontally)
+### Content & UI Nodes
+- **`Rect2D`**: Pure Canvas 2D rounded rectangle/card (`fill`, `stroke`, `strokeWidth`, `radius`, `shadow*`).
+- **`Circle2D`**: Circle with exact radial hit testing (`radius`, `fill`, `stroke`, `strokeWidth`).
+- **`Text2D`**: Multiline `\n`, CJK char-wrap + Latin word-wrap (`wrap: true`), `maxLines` + `ellipsis`, single-line `autoFit`, and automatic intrinsic measurement for layouts.
+- **`Button2D`**: Composite interactive button (`Rect2D` or `NineSlice` background + auto-centered `Text2D`), with `pressedScale`, `pressedFill`, `disabled`, `disabledFill`, and `hitPadding`.
+- **`Sprite` / `NineSlice`**: Accepts either an `ImageLike` or a string asset key resolved through `app.assets`.
+- **`CustomNode2D`**: Direct Canvas 2D draw hook for boards, paths, progress rings, and custom effects.
 
 ---
 
 ## 4. `fizzjs/juice`
 
-High-level tactile feedback helpers built on `Scene2D`, `TweenManager`, `Camera2D`, and `ParticlePool`:
-
 ```ts
-const juice = createJuice(scene);
-
-juice.pop(node, { scale?: 1.15, durationMs?: 240 });
-juice.shake(targetOrCamera, intensity?, durationMs?);
-juice.burst({ x, y }, { count?, colors?, speed? });
-juice.floatText({ x, y }, '+100', { color?, fontSize? });
+const juice = createJuice(scene, { maxParticles: 120, maxTexts: 24, layer: 'world' });
+juice.pop(node, { scale: 1.14, durationMs: 240 });
+juice.shake(scene.camera, 8, 140);
+juice.burst({ x, y }, { count: 14, colors: ['#fde047', '#34d399'] });
+juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
-`ParticlePool` pre-allocates a fixed-capacity object pool (`max`) to reduce temporary object allocations on hot frames.
-
----
-
-## 5. Planned Extensions (`fizzjs/extensions/*`)
-
-- **`fizzjs/extensions/poster`** *(v0.4)*: Reuses a single offscreen canvas to compose high-DPI share/radar posters and export via `toDataURL` or host file APIs.
-- **`fizzjs/extensions/physics`** *(Future)*: Optional `matter-js` bridge syncing rigid bodies to `Node2D`.
-- **`fizzjs/extensions/three`** *(Future)*: Thin Three.js (r160+) adapter reusing `fizzjs/core` and `fizzjs/2d` HUD overlays.
+`ParticlePool` uses fixed-capacity object pooling, frame-rate-independent damping (`Math.pow(0.94, dtMs / 16.67)`), and deterministic RNG via `app.rng`.
