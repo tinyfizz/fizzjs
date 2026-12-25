@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to **FizzJS** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-25
+
+### Positioning & AI Tooling
+- Sharpened positioning around **AI-assisted creation** and **contract-safe zero-DOM restricted instant-game runtimes** (Douyin Station `dy`, WeChat/Douyin/Kuaishou/Alipay Minigames, single-file HTML cards, and H5 portals).
+- Rewrote [AGENTS.md](./AGENTS.md), bilingual `README.md` / `README.zh-CN.md`, and `docs/{en,zh-CN}/` with a 5-engine selection matrix (Kontra.js, LeaferJS, LittleJS, KAPLAY, FizzJS).
+- Added official AI delivery kit: [`skills/fizzjs/SKILL.md`](./skills/fizzjs/SKILL.md), single-file [`REFERENCE.md`](./REFERENCE.md), and [`llms.txt`](./llms.txt).
+
+### Added
+- **`fizzjs/core`**:
+  - `EventBus` and `app.on` / `once` / `off` lifecycle events (`resize`, `safeAreaChange`, `firstRender`, `pause`, `resume`, `sceneChange`, `muteChange`).
+  - Deterministic SplitMix32 PRNG `createRng(seed)` wired into `app.rng`.
+  - Scoped `TimerManager` (`scene.after` / `scene.every`) with automatic cleanup on unmount/dispose.
+  - Optional fixed timestep (`fixedStepMs`) and `app.timeScale` (slow-motion / hit-stop).
+  - Formal `HostAudioAdapter` and `onMuteChange` host contracts.
+- **`fizzjs/2d`**:
+  - World vs. fixed HUD separation via `scene.hud` (immune to camera zoom/shake, hit-tested first).
+  - Declarative safe-area layout containers: `SafeBox2D` (`safe` / `centeredBand` / `viewport` / `design`), `Stack2D` (`column` / `row` / `overlay` + `flex`), and `Grid2D`.
+  - Content & UI nodes: `Rect2D`, `Circle2D`, and `Button2D` (isolated visual press scale, `pressedFill`, `disabled`, `hitPadding`).
+  - Multiline CJK character-wrap + Latin word-wrap `Text2D` with `maxLines` ellipsis, reactive `maxWidth` setter, and intrinsic layout measurement.
+  - `Node2D.localToGlobal()` / `getGlobalPosition()`, semantic anchor presets (`'center'`, etc.), and dirty-cached `zIndex` sorting.
+- **`fizzjs/host/minigame`**:
+  - Unified zero-DOM adapter covering `wx` / `tt` / `ks` / `my` with menu-capsule safe-area inset and `createInnerAudioContext` MP3 playback.
+- **Verification & Tooling**:
+  - `scripts/check-contracts.mjs` (`npm run check`): zero-DOM static redline scan (`window`, `document`, `Path2D`, `roundRect`, `lineDashOffset`, `setTimeout`, `setInterval`, etc.) and tiered gzip bundle budget gates.
+  - Expanded headless tests (`tests/layout-architecture.test.js`, `tests/hosts.test.js`).
+
+### Changed
+- Decoupled `fizzjs/host/douyin-station` from `createWebHost` so it runs in both WebView and zero-DOM native containers with `dy.watchSafeArea()` and audio support.
+- Added standard `HostAudioAdapter` (MP3 `Audio`) to `fizzjs/host/web`.
+- Upgraded `Sprite` and `NineSlice` to accept either `ImageLike` objects or string asset keys resolved via `app.assets`.
+- Updated `ParticlePool` to use frame-rate-independent damping (`Math.pow(0.94, dtMs / 16.67)`) and deterministic `app.rng`.
+- Updated `examples/douyin-station-demo` to use `SafeBox2D`, `Button2D`, and `scene.hud`.
+
+### Fixed
+- Fixed `Scene2D._handlePointer` inverse transform for `camera.zoom`.
+- Fixed `Button2D` rapid-tap / `juice.pop()` scale drift by isolating press scale inside `_renderNode`.
+- Fixed `SafeLayout.isPointInteractive()` rejecting clicks outside design bounds when no safe-area snapshot is provided.
+- Fixed background audio suspension on `visibilitychange` while preserving explicit user mute state.
+- Fixed nested layout containers skipping dirty updates in `_syncLayout`.
+- Fixed `handlePointer` re-entrancy by scoping `inFrame` around pointer dispatch before `flushPendingMount()`.
+- Avoided full-tree layout sync on high-frequency `pointermove` events.
+
+## [0.0.1] - 2026-12-25
+
+### Added
+- Initial prototype with `fizzjs/core` (`createApp`, `Ease`, `TweenManager`, `SafeLayout`, `AssetLoader`), `fizzjs/2d` (`Node2D`, `Scene2D`, `Sprite`, `NineSlice`, `Text2D`, `CustomNode2D`, `Camera2D`), `fizzjs/juice` (`ParticlePool`, `createJuice`), and `host/{web,douyin-station,headless}`.
+- Bilingual documentation site generator (`scripts/build-site.mjs`) and Douyin Station dual-scene demo.
