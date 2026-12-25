@@ -24,7 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Declarative safe-area layout containers: `SafeBox2D` (`safe` / `centeredBand` / `viewport` / `design`), `Stack2D` (`column` / `row` / `overlay` + `flex`), and `Grid2D`.
   - Content & UI nodes: `Rect2D`, `Circle2D`, and `Button2D` (isolated visual press scale, `pressedFill`, `disabled`, `hitPadding`).
   - Multiline CJK character-wrap + Latin word-wrap `Text2D` with `maxLines` ellipsis, reactive `maxWidth` setter, and intrinsic layout measurement.
-  - `Node2D.localToGlobal()` / `getGlobalPosition()`, semantic anchor presets (`'center'`, etc.), and dirty-cached `zIndex` sorting.
+  - `Node2D.localToGlobal()` / `getGlobalPosition()`, `Node2D.onSwipe(fn, threshold?)`, semantic anchor presets (`'center'`, etc.), and dirty-cached `zIndex` sorting.
+  - Exported contract-safe drawing helpers `drawRoundedRectPath` and `drawBoxSurface`.
+  - Built-in controls & feedback widgets: `ProgressBar2D`, `VirtualJoystick2D`, and `DPad2D`.
+- **`fizzjs/input`**:
+  - Optional zero-DOM `createInput(host, options)` unifying keyboard (`WASD` / `Arrow*` / `Enter` / `Space` / `Esc`) and W3C standard gamepad (left stick, D-pad, A/B buttons) into the same `{ x, y, direction }` shape as `VirtualJoystick2D` / `DPad2D`, with `confirmJustPressed` / `cancelJustPressed` edge detection.
 - **`fizzjs/host/minigame`**:
   - Unified zero-DOM adapter covering `wx` / `tt` / `ks` / `my` with menu-capsule safe-area inset and `createInnerAudioContext` MP3 playback.
 - **Verification & Tooling**:
@@ -33,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Decoupled `fizzjs/host/douyin-station` from `createWebHost` so it runs in both WebView and zero-DOM native containers with `dy.watchSafeArea()` and audio support.
-- Added standard `HostAudioAdapter` (MP3 `Audio`) to `fizzjs/host/web`.
+- Added standard `HostAudioAdapter` (MP3 `Audio`), `onKey`, and `getGamepad` to `fizzjs/host/web`, and preferred `PointerEvent` over `ontouchstart` so touch laptops support mouse and touch together.
+- Added `simulateKey` and `setGamepad` test helpers to `fizzjs/host/headless`.
 - Upgraded `Sprite` and `NineSlice` to accept either `ImageLike` objects or string asset keys resolved via `app.assets`.
 - Updated `ParticlePool` to use frame-rate-independent damping (`Math.pow(0.94, dtMs / 16.67)`) and deterministic `app.rng`.
 - Updated `examples/douyin-station-demo` to use `SafeBox2D`, `Button2D`, and `scene.hud`.
