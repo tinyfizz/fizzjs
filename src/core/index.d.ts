@@ -43,6 +43,20 @@ export interface HostPointerEvent {
   id?: number;
 }
 
+export interface HostKeyEvent {
+  type: 'down' | 'up';
+  code: string;
+  key: string;
+  repeat?: boolean;
+}
+
+export interface HostGamepadState {
+  id: string;
+  connected: boolean;
+  axes: number[];
+  buttons: boolean[];
+}
+
 export interface HostAudioAdapter {
   playSfx(keyOrUrl: string, options?: { volume?: number }): void;
   playBgm(keyOrUrl: string, options?: { volume?: number; loop?: boolean }): void;
@@ -65,6 +79,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onKey?(callback: (event: HostKeyEvent) => void): () => void;
+  getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
 }
 

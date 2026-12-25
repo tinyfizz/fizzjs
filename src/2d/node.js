@@ -41,6 +41,8 @@ export class Node2D {
     this._downHandlers = [];
     this._upHandlers = [];
     this._dragHandlers = [];
+    this._swipeHandlers = [];
+    this._swipeThreshold = props.swipeThreshold !== undefined ? props.swipeThreshold : 24;
     this._destroyed = false;
   }
 
@@ -201,6 +203,15 @@ export class Node2D {
     if (typeof fn === 'function') {
       this.interactive = true;
       this._dragHandlers.push(fn);
+    }
+    return this;
+  }
+
+  onSwipe(fn, threshold) {
+    if (typeof fn === 'function') {
+      this.interactive = true;
+      if (threshold !== undefined) this._swipeThreshold = threshold;
+      this._swipeHandlers.push(fn);
     }
     return this;
   }
@@ -383,5 +394,6 @@ export class Node2D {
     this._downHandlers.length = 0;
     this._upHandlers.length = 0;
     this._dragHandlers.length = 0;
+    this._swipeHandlers.length = 0;
   }
 }

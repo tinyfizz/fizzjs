@@ -18,6 +18,8 @@ export interface HeadlessHost extends HostAdapter {
   setMuted(muted: boolean): void;
   simulatePointer(type: 'down' | 'move' | 'up' | 'cancel', clientX: number, clientY: number, id?: number): void;
   simulateTap(clientX: number, clientY: number, id?: number): void;
+  simulateKey(type: 'down' | 'up', code: string, key?: string, repeat?: boolean): void;
+  setGamepad(state: import('../core/index.js').HostGamepadState | null): void;
 }
 
 export declare function createHeadlessHost(options?: HeadlessHostOptions): HeadlessHost;

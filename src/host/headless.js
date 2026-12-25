@@ -91,7 +91,9 @@ export function createHeadlessHost(options = {}) {
   const resizeListeners = new Set();
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
+  const keyListeners = new Set();
   const muteListeners = new Set();
+  let gamepadState = null;
 
   return {
     canvas,
@@ -165,6 +167,13 @@ export function createHeadlessHost(options = {}) {
       pointerListeners.add(fn);
       return () => pointerListeners.delete(fn);
     },
+    onKey(fn) {
+      keyListeners.add(fn);
+      return () => keyListeners.delete(fn);
+    },
+    getGamepad() {
+      return gamepadState;
+    },
 
     // Deterministic test helpers
     advanceFrame(dtMs = 16.67) {
@@ -200,12 +209,21 @@ export function createHeadlessHost(options = {}) {
       this.simulatePointer('down', clientX, clientY, id);
       this.simulatePointer('up', clientX, clientY, id);
     },
+    simulateKey(type, code, key = code, repeat = false) {
+      const evt = { type, code, key, repeat };
+      keyListeners.forEach((fn) => fn(evt));
+    },
+    setGamepad(state) {
+      gamepadState = state || null;
+    },
     dispose() {
       pendingFrames.clear();
       resizeListeners.clear();
       visibilityListeners.clear();
       pointerListeners.clear();
+      keyListeners.clear();
       muteListeners.clear();
+      gamepadState = null;
     },
   };
 }

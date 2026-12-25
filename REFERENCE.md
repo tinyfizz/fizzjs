@@ -78,17 +78,22 @@ import {
   Rect2D,
   Circle2D,
   Button2D,
+  ProgressBar2D,
+  VirtualJoystick2D,
+  DPad2D,
   Text2D,
   Sprite,
   NineSlice,
   CustomNode2D,
   Camera2D,
+  drawRoundedRectPath,
+  drawBoxSurface,
 } from 'fizzjs/2d';
 ```
 
 ### `Node2D` (Base for all 2D nodes)
 - Transform: `x`, `y`, `width`, `height`, `scale` / `scaleX` / `scaleY`, `rotation`, `alpha`, `visible`, `anchor`, `zIndex`
-- Interaction: `interactive`, `hitPadding`, `onTap(fn)`, `onPointerDown(fn)`, `onPointerUp(fn)`, `onDrag(fn)`
+- Interaction: `interactive`, `hitPadding`, `onTap(fn)`, `onPointerDown(fn)`, `onPointerUp(fn)`, `onDrag(fn)`, `onSwipe(fn, threshold?)` (fires once per gesture with `{ direction, dx, dy, startLocalX, startLocalY }`)
 - Layout hints: `flex`, `margin`, `alignSelf` (`'auto' | 'start' | 'center' | 'end' | 'stretch'`), `minWidth`, `minHeight`, `maxWidth`, `maxHeight`
 - Tree & lifecycle: `add(...nodes)`, `remove()`, `clear()`, `markLayoutDirty()`, `updateLayout()`, `localToGlobal(lx, ly)`, `getGlobalPosition()`, `destroy()`, `onUpdate(dtMs)`
 
@@ -108,9 +113,13 @@ import {
 - **`Circle2D`**: `{ radius, fill, stroke, strokeWidth }` (true circular hit-test)
 - **`Text2D`**: `{ text, fontSize, fontFamily, fontWeight, fill, stroke, strokeWidth, align, lineHeight, wrap, maxWidth, maxLines, ellipsis, autoFit }` (supports `\n`, CJK char wrap + Latin word wrap, automatic intrinsic measurement)
 - **`Button2D`**: `{ text, width?, height?, texture?, slice?, fill, pressedFill, disabledFill, radius, padding, pressedScale, disabled, hitPadding, onTap }`
+- **`ProgressBar2D`**: `{ width, height, value (0..1), trackFill, fill, stroke?, strokeWidth?, radius? (-1 = pill) }`
+- **`VirtualJoystick2D`**: `{ radius, knobRadius?, deadZone?, baseFill?, baseStroke?, knobFill?, onChange({ x, y, angle, strength, active }) }`
+- **`DPad2D`**: `{ size, fill?, activeFill?, stroke?, onDirection('up' | 'down' | 'left' | 'right' | null) }`
 - **`Sprite`**: `{ texture: string | ImageLike, frame?: { x, y, w, h } }`, `.tintFlash(color, durationMs)`
 - **`NineSlice`**: `{ texture: string | ImageLike, slice: [t, r, b, l], fallbackFill, fallbackStroke, fallbackRadius }`
 - **`CustomNode2D`**: `{ width, height, anchor, draw(ctx, node) }`
+- **Drawing helpers**: `drawRoundedRectPath(ctx, x, y, w, h, r)` (contract-safe rounded rect path), `drawBoxSurface(ctx, x, y, w, h, opts)`
 
 ---
 
@@ -129,15 +138,30 @@ juice.combo(count, { x, y });
 
 ---
 
-## 4. `fizzjs/host/*`
-- `createWebHost({ canvas, audioMap? })` from `'fizzjs/host/web'`
-- `createDouyinStationHost({ dy, canvas?, audioMap? })` from `'fizzjs/host/douyin-station'` (works in both WebView & zero-DOM native mode)
-- `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop? })` from `'fizzjs/host/minigame'` (unified zero-DOM adapter for `wx` / `tt` / `ks` / `my` with capsule safe-area inset & `InnerAudioContext` MP3 playback)
-- `createHeadlessHost({ width, height, dpr, safeArea })` from `'fizzjs/host/headless'`
-  - Test helpers: `host.advanceFrame(dtMs)`, `host.setViewport(w, h, dpr)`, `host.setSafeArea(snapshot)`, `host.setVisible(bool)`, `host.setMuted(bool)`, `host.simulatePointer(type, x, y)`, `host.simulateTap(x, y)`.
+## 4. `fizzjs/input` (Optional Keyboard + Gamepad Mapper)
+
+```js
+import { createInput } from 'fizzjs/input';
+
+const input = createInput(app.host, { deadZone: 0.15 });
+// Inside scene.onUpdate(dtMs):
+const { x, y, direction, confirm, cancel, confirmJustPressed, cancelJustPressed, gamepadConnected } = input.read();
+// Call input.dispose() on scene teardown.
+```
+- Combines keyboard (`WASD` / `Arrow*` / `Enter` / `Space` / `Esc`) and standard W3C gamepad (left stick, D-pad, A/B buttons) into the same `{ x, y, direction }` shape as `VirtualJoystick2D` / `DPad2D`.
+- Safe zero-DOM no-op on touch-only hosts without `onKey` / `getGamepad`.
 
 ---
 
-## 5. Forbidden Canvas / DOM APIs (Zero-DOM Contract)
+## 5. `fizzjs/host/*`
+- `createWebHost({ canvas, audioMap? })` from `'fizzjs/host/web'` (supports mouse + touch via `PointerEvent`, keyboard via `onKey`, and gamepad via `getGamepad`)
+- `createDouyinStationHost({ dy, canvas?, audioMap? })` from `'fizzjs/host/douyin-station'` (works in both WebView & zero-DOM native mode)
+- `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop? })` from `'fizzjs/host/minigame'` (unified zero-DOM adapter for `wx` / `tt` / `ks` / `my` with capsule safe-area inset & `InnerAudioContext` MP3 playback)
+- `createHeadlessHost({ width, height, dpr, safeArea })` from `'fizzjs/host/headless'`
+  - Test helpers: `host.advanceFrame(dtMs)`, `host.setViewport(w, h, dpr)`, `host.setSafeArea(snapshot)`, `host.setVisible(bool)`, `host.setMuted(bool)`, `host.simulatePointer(type, x, y)`, `host.simulateTap(x, y)`, `host.simulateKey(type, code, key?)`, `host.setGamepad(state)`.
+
+---
+
+## 6. Forbidden Canvas / DOM APIs (Zero-DOM Contract)
 Never use inside game scenes or engine core:
 `window.*`, `document.*`, `new Image()`, `new Audio()`, `localStorage`, `requestAnimationFrame`, `Path2D`, `ctx.roundRect`, `ctx.lineDashOffset`, `canvas.ownerDocument`, `canvas.parentElement`, `event.canvasX/Y`, advanced `globalCompositeOperation` blend modes, or per-frame offscreen canvas allocation.

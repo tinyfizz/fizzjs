@@ -41,6 +41,16 @@ export interface PointerEventPayload {
   target: Node2D;
 }
 
+export type Direction4 = 'up' | 'down' | 'left' | 'right';
+
+export interface SwipeEventPayload extends PointerEventPayload {
+  direction: Direction4;
+  dx: number;
+  dy: number;
+  startLocalX: number;
+  startLocalY: number;
+}
+
 export interface Node2DProps {
   x?: number;
   y?: number;
@@ -103,6 +113,7 @@ export declare class Node2D {
   onPointerDown(fn: (evt: PointerEventPayload & { localX: number; localY: number }) => void): this;
   onPointerUp(fn: (evt: PointerEventPayload & { cancelled?: boolean }) => void): this;
   onDrag(fn: (evt: PointerEventPayload & { dx: number; dy: number }) => void): this;
+  onSwipe(fn: (evt: SwipeEventPayload) => void, threshold?: number): this;
   destroy(): void;
 }
 
@@ -310,3 +321,86 @@ export declare class Button2D extends Node2D {
   disabled: boolean;
   label: Text2D;
 }
+
+export declare class ProgressBar2D extends Node2D {
+  constructor(props?: Node2DProps & {
+    value?: number;
+    trackFill?: string | null;
+    fill?: string | null;
+    stroke?: string | null;
+    strokeWidth?: number;
+    radius?: number;
+  });
+  value: number;
+  trackFill: string | null;
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+  radius: number;
+}
+
+export interface JoystickEventPayload {
+  x: number;
+  y: number;
+  angle: number;
+  strength: number;
+  active: boolean;
+}
+
+export declare class VirtualJoystick2D extends Node2D {
+  constructor(props?: Node2DProps & {
+    radius?: number;
+    knobRadius?: number;
+    deadZone?: number;
+    baseFill?: string;
+    baseStroke?: string | null;
+    knobFill?: string;
+    onChange?: (evt: JoystickEventPayload) => void;
+  });
+  radius: number;
+  knobRadius: number;
+  deadZone: number;
+  baseFill: string;
+  baseStroke: string | null;
+  knobFill: string;
+  knobX: number;
+  knobY: number;
+  vectorX: number;
+  vectorY: number;
+  active: boolean;
+  onChange(fn: ((evt: JoystickEventPayload) => void) | null): this;
+}
+
+export declare class DPad2D extends Node2D {
+  constructor(props?: Node2DProps & {
+    size?: number;
+    fill?: string;
+    activeFill?: string;
+    stroke?: string | null;
+    onDirection?: (direction: Direction4 | null) => void;
+  });
+  size: number;
+  fill: string;
+  activeFill: string;
+  stroke: string | null;
+  direction: Direction4 | null;
+  onDirection(fn: ((direction: Direction4 | null) => void) | null): this;
+}
+
+export declare function drawRoundedRectPath(
+  ctx: Context2DLike,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void;
+
+export declare function drawBoxSurface(
+  ctx: Context2DLike,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  opts?: BoxSurfaceProps,
+): void;

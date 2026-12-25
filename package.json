@@ -47,6 +47,10 @@
       "types": "./src/juice/index.d.ts",
       "import": "./src/juice/index.js"
     },
+    "./input": {
+      "types": "./src/input/index.d.ts",
+      "import": "./src/input/index.js"
+    },
     "./host/web": {
       "types": "./src/host/web.d.ts",
       "import": "./src/host/web.js"

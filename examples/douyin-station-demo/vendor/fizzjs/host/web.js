@@ -105,6 +105,7 @@ export function createWebHost(options) {
   const resizeListeners = new Set();
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
+  const keyListeners = new Set();
   const muteListeners = new Set();
   const cleanups = [];
 
@@ -145,18 +146,35 @@ export function createWebHost(options) {
     cleanups.push(() => target.removeEventListener(name, handler, opts));
   };
 
-  const useTouch = 'ontouchstart' in win;
-  if (useTouch) {
+  const hasPointer = 'PointerEvent' in win;
+  const useTouch = !hasPointer && 'ontouchstart' in win;
+  if (hasPointer) {
+    bindEvent(canvas, 'pointerdown', (e) => emitPointer('down', e));
+    bindEvent(canvas, 'pointermove', (e) => emitPointer('move', e));
+    bindEvent(canvas, 'pointerup', (e) => emitPointer('up', e));
+    bindEvent(canvas, 'pointercancel', (e) => emitPointer('cancel', e));
+  } else if (useTouch) {
     bindEvent(canvas, 'touchstart', (e) => emitPointer('down', e), { passive: true });
     bindEvent(canvas, 'touchmove', (e) => emitPointer('move', e), { passive: true });
     bindEvent(canvas, 'touchend', (e) => emitPointer('up', e), { passive: true });
     bindEvent(canvas, 'touchcancel', (e) => emitPointer('cancel', e), { passive: true });
   } else {
-    bindEvent(canvas, 'pointerdown', (e) => emitPointer('down', e));
-    bindEvent(canvas, 'pointermove', (e) => emitPointer('move', e));
-    bindEvent(canvas, 'pointerup', (e) => emitPointer('up', e));
-    bindEvent(canvas, 'pointercancel', (e) => emitPointer('cancel', e));
+    bindEvent(canvas, 'mousedown', (e) => emitPointer('down', e));
+    bindEvent(canvas, 'mousemove', (e) => emitPointer('move', e));
+    bindEvent(canvas, 'mouseup', (e) => emitPointer('up', e));
   }
+
+  const emitKey = (type, e) => {
+    const payload = {
+      type,
+      code: e.code || '',
+      key: e.key || '',
+      repeat: Boolean(e.repeat),
+    };
+    keyListeners.forEach((fn) => fn(payload));
+  };
+  bindEvent(win, 'keydown', (e) => emitKey('down', e));
+  bindEvent(win, 'keyup', (e) => emitKey('up', e));
 
   return {
     canvas,
@@ -204,6 +222,23 @@ export function createWebHost(options) {
       pointerListeners.add(fn);
       return () => pointerListeners.delete(fn);
     },
+    onKey(fn) {
+      keyListeners.add(fn);
+      return () => keyListeners.delete(fn);
+    },
+    getGamepad(index = 0) {
+      const nav = win && win.navigator;
+      if (!nav || typeof nav.getGamepads !== 'function') return null;
+      const pads = nav.getGamepads();
+      const pad = pads && pads[index];
+      if (!pad || !pad.connected) return null;
+      return {
+        id: pad.id || '',
+        connected: true,
+        axes: pad.axes ? Array.from(pad.axes) : [],
+        buttons: pad.buttons ? pad.buttons.map((b) => Boolean(b && b.pressed)) : [],
+      };
+    },
     dispose() {
       for (let i = 0; i < cleanups.length; i++) {
         cleanups[i]();
@@ -212,6 +247,7 @@ export function createWebHost(options) {
       resizeListeners.clear();
       visibilityListeners.clear();
       pointerListeners.clear();
+      keyListeners.clear();
       muteListeners.clear();
       audio.dispose();
     },

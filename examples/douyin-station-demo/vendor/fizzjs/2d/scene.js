@@ -115,10 +115,13 @@ export class Scene2D extends Node2D {
         inHud,
         startX: designX,
         startY: designY,
+        startLocalX: hit ? hit.localX : 0,
+        startLocalY: hit ? hit.localY : 0,
         lastX: spaceX,
         lastY: spaceY,
         target: hit ? hit.node : null,
         moved: false,
+        swiped: false,
       };
 
       if (hit && hit.node._downHandlers.length > 0) {
@@ -156,10 +159,38 @@ export class Scene2D extends Node2D {
       ) {
         active.moved = true;
       }
-      if (active.target && !active.target._destroyed && active.target._dragHandlers.length > 0) {
-        const evt = { x: pt.x, y: pt.y, designX, designY, dx, dy, target: active.target };
-        for (let i = 0; i < active.target._dragHandlers.length; i++) {
-          active.target._dragHandlers[i](evt);
+      if (active.target && !active.target._destroyed) {
+        if (!active.swiped && active.target._swipeHandlers.length > 0) {
+          const totalDx = designX - active.startX;
+          const totalDy = designY - active.startY;
+          const thresh = active.target._swipeThreshold || TAP_MAX_MOVE;
+          if (Math.abs(totalDx) >= thresh || Math.abs(totalDy) >= thresh) {
+            active.swiped = true;
+            const direction = Math.abs(totalDx) >= Math.abs(totalDy)
+              ? (totalDx > 0 ? 'right' : 'left')
+              : (totalDy > 0 ? 'down' : 'up');
+            const sEvt = {
+              direction,
+              dx: totalDx,
+              dy: totalDy,
+              startLocalX: active.startLocalX,
+              startLocalY: active.startLocalY,
+              x: pt.x,
+              y: pt.y,
+              designX,
+              designY,
+              target: active.target,
+            };
+            for (let i = 0; i < active.target._swipeHandlers.length; i++) {
+              active.target._swipeHandlers[i](sEvt);
+            }
+          }
+        }
+        if (active.target._dragHandlers.length > 0) {
+          const evt = { x: pt.x, y: pt.y, designX, designY, dx, dy, target: active.target };
+          for (let i = 0; i < active.target._dragHandlers.length; i++) {
+            active.target._dragHandlers[i](evt);
+          }
         }
       }
       return;
