@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 108" width="280" height="108" role="img" aria-label="FizzJS Logo">
+  <defs>
+    <linearGradient id="fjlWordGrad" gradientUnits="userSpaceOnUse" x1="14" y1="26" x2="175" y2="86">
+      <stop offset="0%" stop-color="#1CD6B8"/>
+      <stop offset="52%" stop-color="#2B8CFF"/>
+      <stop offset="100%" stop-color="#6C4BFF"/>
+    </linearGradient>
+    <linearGradient id="fjlJsBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFEC70"/>
+      <stop offset="100%" stop-color="#FFD43B"/>
+    </linearGradient>
+    <filter id="fjlWordShadow" x="-15%" y="-15%" width="135%" height="145%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#2B8CFF" flood-opacity="0.2"/>
+    </filter>
+    <filter id="fjlBadgeShadow" x="-15%" y="-15%" width="135%" height="145%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#D97706" flood-opacity="0.25"/>
+    </filter>
+    <style>
+      .fizz-stroke {
+        fill: none;
+        stroke: url(#fjlWordGrad);
+        stroke-width: 11.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .js-stroke {
+        fill: none;
+        stroke: #1E1B3A;
+        stroke-width: 6.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    </style>
+  </defs>
+
+  <!-- "Fizz" Wordmark -->
+  <g filter="url(#fjlWordShadow)">
+    <!-- F -->
+    <g transform="rotate(-3 30 58)">
+      <path class="fizz-stroke" d="M 20 82 L 20 38 Q 20 32 27 31 C 35 29, 43 29, 50 32"/>
+      <path class="fizz-stroke" d="M 20 57 C 28 55, 36 55, 43 57"/>
+    </g>
+
+    <!-- i -->
+    <path class="fizz-stroke" d="M 67 51 L 67 82"/>
+    <circle cx="67" cy="33" r="6.6" fill="url(#fjlWordGrad)"/>
+
+    <!-- z -->
+    <path class="fizz-stroke" d="M 86 50 L 114 50 L 86 82 L 114 82"/>
+
+    <!-- z -->
+    <path class="fizz-stroke" d="M 131 50 L 159 50 L 131 82 L 159 82"/>
+  </g>
+
+  <!-- "JS" Yellow Pill Badge (high contrast on both light & dark themes) -->
+  <g transform="translate(177 35)" filter="url(#fjlBadgeShadow)">
+    <rect x="0" y="0" width="70" height="50" rx="14" fill="url(#fjlJsBadgeGrad)"/>
+    <rect x="1.2" y="1.2" width="67.6" height="47.6" rx="12.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.6"/>
+    <!-- J -->
+    <path class="js-stroke" d="M 27 14 L 27 30 C 27 36, 17 37, 14 32"/>
+    <!-- S -->
+    <path class="js-stroke" d="M 55 16 C 53 12, 41 12, 40 18 C 39 24, 56 23, 56 31 C 56 37, 43 38, 39 33"/>
+  </g>
+
+  <!-- Fizzy Accent Bubbles & Sparkles -->
+  <g>
+    <circle cx="77" cy="21" r="3.6" fill="#FFE45E"/>
+    <circle cx="115" cy="26" r="3.0" fill="#FF5C7C"/>
+    <circle cx="152" cy="24" r="4.3" fill="#2EE5C5"/>
+    <circle cx="256" cy="27" r="3.4" fill="#FFE45E"/>
+    <circle cx="264" cy="18" r="2.2" fill="#2B8CFF"/>
+    <circle cx="258" cy="79" r="2.6" fill="#FF5C7C"/>
+  </g>
+  <path d="M 10 21 Q 10 26 15 26 Q 10 26 10 31 Q 10 26 5 26 Q 10 26 10 21 Z" fill="#FFE45E"/>
+  <path d="M 264 44 Q 264 50 270 50 Q 264 50 264 56 Q 264 50 258 50 Q 264 50 264 44 Z" fill="#2EE5C5"/>
+</svg>

@@ -1,11 +1,23 @@
-# FizzJS
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tinyfizz/fizzjs/main/assets/fizzjs-logo.svg" alt="FizzJS" width="240" />
+</p>
 
-> **A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games — write once for Web H5, Douyin Station, Douyin & WeChat Minigames, and HTML5 portals.** *(3D planned as a future extension.)*
+<h1 align="center">FizzJS</h1>
 
-[English](./README.md) | [简体中文](./README.zh-CN.md)
+<p align="center">
+  <strong>A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games</strong><br />
+  Write once for Web H5, Douyin Station, Douyin &amp; WeChat Minigames, and HTML5 portals. <em>(3D planned as a future extension.)</em>
+</p>
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-RFC%20%2F%20Pre--v0.1-orange.svg)](#roadmap)
+<p align="center">
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.md">English</a> |
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
+  <a href="#roadmap"><img src="https://img.shields.io/badge/Status-v0.0.1%20Prototype-orange.svg" alt="Status: v0.0.1 Prototype" /></a>
+</p>
 
 ---
 

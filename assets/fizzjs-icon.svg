@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="FizzJS Icon">
+  <defs>
+    <linearGradient id="fjBgGrad" x1="12%" y1="8%" x2="92%" y2="96%">
+      <stop offset="0%" stop-color="#2EE5C5"/>
+      <stop offset="52%" stop-color="#2B8CFF"/>
+      <stop offset="100%" stop-color="#6C4BFF"/>
+    </linearGradient>
+    <linearGradient id="fjSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="fjGlow" cx="78%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#A8FFF0" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#A8FFF0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="fjSoftShadow" x="-15%" y="-15%" width="135%" height="135%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#1B226B" flood-opacity="0.3"/>
+    </filter>
+    <clipPath id="fjSquircleClip">
+      <rect x="8" y="8" width="112" height="112" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <!-- Main Squircle Badge -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#fjBgGrad)"/>
+
+  <!-- Ambient Glow & Glossy Top Highlight -->
+  <g clip-path="url(#fjSquircleClip)">
+    <rect x="8" y="8" width="112" height="112" fill="url(#fjGlow)"/>
+    <ellipse cx="46" cy="14" rx="64" ry="30" fill="url(#fjSheen)"/>
+    <rect x="9" y="9" width="110" height="110" rx="27" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="2"/>
+  </g>
+
+  <!-- Playful Fizzy "F" Mark -->
+  <g transform="rotate(-5 58 66)" filter="url(#fjSoftShadow)">
+    <!-- Vertical Stem & Bouncy Wave Top Bar -->
+    <path d="M 41 93 L 41 47 Q 41 39 50 38 C 60 36, 70 36, 78 39" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Bouncy Mid Crossbar -->
+    <path d="M 41 66 C 50 63, 60 63, 69 66" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="round"/>
+  </g>
+
+  <!-- Rising Effervescent Fizz Bubbles -->
+  <g>
+    <!-- Top-right primary fizz cluster -->
+    <circle cx="97" cy="32" r="6.2" fill="#FFFFFF" filter="url(#fjSoftShadow)"/>
+    <circle cx="95" cy="30" r="1.7" fill="#E6FFFA" opacity="0.9"/>
+
+    <circle cx="104" cy="21" r="3.8" fill="#FFE45E"/>
+    <circle cx="82" cy="21" r="3.2" fill="#FF5C7C"/>
+    <circle cx="103" cy="47" r="2.8" fill="#FFFFFF" opacity="0.78"/>
+
+    <!-- Balance bubbles -->
+    <circle cx="25" cy="84" r="3.6" fill="#FFFFFF" opacity="0.46"/>
+    <circle cx="97" cy="65" r="2.8" fill="#FF5C7C" opacity="0.92"/>
+  </g>
+
+  <!-- Crisp 4-Point Arcade Sparkles -->
+  <path d="M 88 75 Q 88 85 98 85 Q 88 85 88 95 Q 88 85 78 85 Q 88 85 88 75 Z" fill="#FFE45E" filter="url(#fjSoftShadow)"/>
+  <path d="M 27 22 Q 27 29 34 29 Q 27 29 27 36 Q 27 29 20 29 Q 27 29 27 22 Z" fill="#FFFFFF" opacity="0.9"/>
+</svg>

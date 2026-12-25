@@ -1,11 +1,23 @@
-# FizzJS
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tinyfizz/fizzjs/main/assets/fizzjs-logo.svg" alt="FizzJS" width="240" />
+</p>
 
-> **一款为即点即玩的休闲游戏而设计的超轻量、零 DOM、AI 友好型 2D 游戏引擎 —— 一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与海外 H5 门户。** *（3D 规划为后续扩展。）*
+<h1 align="center">FizzJS</h1>
 
-[English](./README.md) | [简体中文](./README.zh-CN.md)
+<p align="center">
+  <strong>一款为即点即玩的休闲游戏而设计的超轻量、零 DOM、AI 友好型 2D 游戏引擎</strong><br />
+  一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与海外 H5 门户。<em>（3D 规划为后续扩展。）</em>
+</p>
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-RFC%20%2F%20Pre--v0.1-orange.svg)](#路线图)
+<p align="center">
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.md">English</a> |
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
+  <a href="#路线图"><img src="https://img.shields.io/badge/Status-v0.0.1%20Prototype-orange.svg" alt="Status: v0.0.1 Prototype" /></a>
+</p>
 
 ---
 
