@@ -6,12 +6,13 @@
 
 <p align="center">
   <strong>一款为即点即玩的休闲游戏而设计的超轻量、零 DOM、AI 友好型 2D 游戏引擎</strong><br />
-  一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与海外 H5 门户。<em>（3D 规划为后续扩展。）</em>
+  一次编写，适配 Web H5、抖音小站、抖音/微信小游戏、单文件兴趣卡与海外 H5 门户。<em>（3D 规划为后续扩展。）</em>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.md">English</a> |
-  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.zh-CN.md">简体中文</a>
+  <a href="https://fizzjs.tinyfizz.com"><strong>中文文档与在线 Demo</strong></a> ·
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.md">English README</a> ·
+  <a href="https://tinyfizz.com">TinyFizz 官网</a>
 </p>
 
 <p align="center">
@@ -21,39 +22,47 @@
 
 ---
 
-## 为什么做 FizzJS？
+## FizzJS 适合谁？
 
-当你需要把休闲轻游戏同时发布到 **Web H5**、**抖音小站（`dy`）**、**抖音小游戏（`tt`）**、**微信小游戏（`wx`）**、**单文件 HTML 兴趣卡** 以及 **海外 H5 门户（Poki / CrazyGames / itch.io）** 时，现有前端生态存在明显断层：
+现在做一款好玩的小游戏，不一定非得是资深游戏程序员。FizzJS 从设计之初就面向三类创作者：
 
-- **裸写原生 Canvas 2D**：每款游戏都要重复造缓动、九宫格 UI、粒子、DPR 排版、安全区与资源加载轮子，直接手绘几何又容易显得“平、素”。
-- **浏览器优先的 2D 开源库**（PixiJS、Phaser、KAPLAY、LeaferJS）：常隐式依赖浏览器 DOM 或受限 Canvas API（如 `ownerDocument`、`Path2D`、`lineDashOffset`、高频离屏命中画布），容易在受限小游戏容器与静态 AST 校验中失败。
-- **重型可视化编辑器引擎**（Cocos Creator、Godot、Unity）：Web 首包和冷启动较重，场景锁死在编辑器序列化文件中，不利于 AI 直接生成代码、1～3 天换皮和单文件 HTML 交付。
-
-**FizzJS** 围绕四个核心竞争力构建：
-
-1. **宿主抽象的零 DOM 内核**：时钟、帧调度、图片创建、视口尺寸、安全区、前后台切换和指针事件统一通过 `HostAdapter` 注入，`fizzjs/core` 与 `fizzjs/2d` 彻底独立于浏览器和具体小游戏 SDK。
-2. **开箱即用的“爽感（Game Juice）”**：九宫格 PNG UI、绑定场景生命周期的弹性缓动、对象池粒子、相机震屏、飘字与高层反馈预设（`juice.pop`、`juice.shake`、`juice.burst`、`juice.floatText`）。
-3. **极低包体与按需加载**：子路径按需导出（`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice`、`fizzjs/host/*`），设定分级体积目标（最小示例 **≤ 8 KB**、标准 Core + 2D **≤ 20 KB**、完整 2D + Juice + 宿主 **≤ 35 KB**，均按 gzip 计）。
-4. **AI 友好与配置化换皮**：纯声明式 JS/TS 代码，内置 `headless` 无头测试宿主（可在 Node.js 中自动跑玩法回归），并提供标准 `ThemeConfig` 换皮协议。
-
-> **当前状态**：FizzJS 处于 RFC / Pre-v0.1 设计阶段，核心源码、性能基准与多端验证工程即将按路线图分阶段落地。
-
----
-
-## 模块架构
+### 1. 小白用户 / 用 AI 做游戏的创作者
+想用 **ChatGPT、Claude、Cursor、Antigravity** 做出能直接发给朋友玩的休闲小游戏，但不想折腾 Unity、Cocos、Godot？
+- **不需要学复杂编辑器**：游戏全部由清晰、易读的纯 JS 代码描述，AI 可以直接从头生成、修改和排错，不会被编辑器里的二进制/序列化场景文件卡住。
+- **告别“AI 画出来的塑料感”**：裸写 Canvas 很容易又平又素。FizzJS 内置开箱即用的“爽感反馈（`fizzjs/juice`）”——按钮回弹、点击爆粒子、屏幕微震、飘字 `+100`，一句话让 AI 调出来就有成品手感。
+- **直接复制给 AI 的提示词示例**：
 
 ```text
-fizzjs
-├── fizzjs/core              # App、时钟、主循环、生命周期、输入、安全区、资源/主题、场景级 TweenManager
-├── fizzjs/2d                # 零 DOM Canvas 2D 渲染器、Scene2D、Node2D、Sprite、CustomNode2D、NineSlice、Text2D、Camera2D
-├── fizzjs/juice             # 粒子池、受击闪白、飘字、高层手感反馈预设
-├── fizzjs/host/*            # web、douyin-station、douyin-minigame、wechat-minigame、headless
-└── fizzjs/extensions/*      # 后续规划：poster（海报）、physics（matter-js 桥接）、three（Three.js r160+ 3D 适配）
+请用 fizzjs 帮我做一个竖屏 2D 休闲点击小游戏（720x1560）：
+- 从 'fizzjs/core' 引入 createApp，从 'fizzjs/2d' 引入 Scene2D/NineSlice/Text2D，
+  从 'fizzjs/juice' 引入 createJuice，从 'fizzjs/host/web' 引入 createWebHost。
+- 每次点击按钮或目标时，调用 juice.pop、juice.burst 和 juice.floatText 给出爽感反馈。
+- 保持零 DOM 写法，方便我后面直接发布到抖音小站或小游戏。
 ```
+
+### 2. 产品经理 / 独立创作者 / 增长运营
+想快速验证玩法创意、做互动营销页或批量上架多渠道，又不想每个平台重写一遍？
+- **一次开发，多端发布**：同一份玩法代码可适配 **Web H5**、**抖音小站（`dy`）**、**抖音/微信小游戏（`tt` / `wx`）**、**单文件 HTML 兴趣卡** 以及 **海外 H5 门户（Poki / CrazyGames / itch.io）**。
+- **1～3 天快速换皮**：内置 `ThemeConfig` 换皮协议，换节日主题、品牌配色与素材不需要改核心玩法代码。
+- **秒开不流失**：严格控制首包体积（最小示例 **≤ 8 KB**、Core + 2D **≤ 20 KB**、完整 2D + Juice + 宿主 **≤ 35 KB**，均按 gzip 计），手机端即点即玩。
+
+### 3. 前端与游戏开发者
+受够了浏览器优先的 2D 库在小游戏容器里踩坑、报错、过不了静态检查？
+- **零 DOM 宿主抽象内核**：时钟、帧调度、图片创建、视口尺寸、安全区、前后台切换和指针事件统一通过 `HostAdapter` 注入，`fizzjs/core` 与 `fizzjs/2d` 彻底不碰浏览器 DOM 与受限 Canvas API（如 `ownerDocument`、`Path2D`、`lineDashOffset` 等）。
+- **按需导入 + 体积守卫**：支持子路径导出（`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice`、`fizzjs/host/*`），CI 自动校验 gzip 包体预算。
+- **无头自动化测试**：内置 `fizzjs/host/headless`，可直接在 Node.js 中跑玩法回归与状态测试，无需启动浏览器。
+
+> **当前状态**：`v0.0.1` 原型已落地，包含核心模块（`core`、`2d`、`juice`、`host/web`、`host/douyin-station`、`host/headless`）、单元测试与双场景 Demo。在线文档与可玩 Demo：[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)。
 
 ---
 
-## 快速预览（目标 API）
+## 安装
+
+```bash
+npm install fizzjs
+```
+
+## 快速预览
 
 ```js
 import { createApp } from 'fizzjs/core';
@@ -94,7 +103,22 @@ app.start();
 
 ---
 
+## 模块架构
+
+```text
+fizzjs
+├── fizzjs/core              # App、时钟、主循环、生命周期、输入、安全区、资源/主题、场景级 TweenManager
+├── fizzjs/2d                # 零 DOM Canvas 2D 渲染器、Scene2D、Node2D、Sprite、CustomNode2D、NineSlice、Text2D、Camera2D
+├── fizzjs/juice             # 粒子池、受击闪白、飘字、高层手感反馈预设
+├── fizzjs/host/*            # web、douyin-station、douyin-minigame、wechat-minigame、headless
+└── fizzjs/extensions/*      # 后续规划：poster（海报）、physics（matter-js 桥接）、three（Three.js r160+ 3D 适配）
+```
+
+---
+
 ## 文档目录
+
+可直接访问在线文档站 **[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)**，或在仓库内阅读：
 
 | 主题 | 简体中文 | English |
 | :--- | :--- | :--- |
@@ -123,4 +147,4 @@ app.start();
 
 ## 开源协议
 
-[Apache-2.0](./LICENSE) © 2026 TinyFizz
+[Apache-2.0](./LICENSE) © 2026 [TinyFizz](https://tinyfizz.com)

@@ -12,25 +12,29 @@ const PKG_PATH = path.join(ROOT, 'package.json');
 function printUsage() {
   console.log(`Usage: npm run release -- <version|patch|minor|major|current> [options]
 
+By default, this script tests, bumps package.json, tags vX.Y.Z, and pushes to
+origin/main so GitHub Actions (.github/workflows/publish.yml) publishes to npm
+via OIDC Trusted Publishing and creates the GitHub Release.
+
 Options:
-  --dry-run       Validate and print release commands without mutating git or publishing
-  --skip-gh       Skip creating a GitHub Release via gh CLI
-  --otp <code>    Forward a 2FA one-time password to npm publish
-  -h, --help      Show this help message
+  --dry-run         Validate and print commands without mutating git or publishing
+  --local-publish   Publish directly from this machine instead of GitHub Actions
+  --otp <code>      Forward a 2FA one-time password to local npm publish
+  -h, --help        Show this help message
 
 Examples:
-  npm run release -- 0.0.1 --dry-run
-  npm run release -- current
+  npm run release -- patch --dry-run
   npm run release -- patch
-  npm run release -- 0.1.0 --otp 123456`);
+  npm run release -- 0.1.0
+  npm run release -- 0.1.0 --local-publish --otp 123456`);
 }
 
 function parseArgs(argv) {
-  const opts = { target: '', dryRun: false, skipGh: false, otp: '', help: false };
+  const opts = { target: '', dryRun: false, localPublish: false, otp: '', help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dry-run') opts.dryRun = true;
-    else if (arg === '--skip-gh') opts.skipGh = true;
+    else if (arg === '--local-publish') opts.localPublish = true;
     else if (arg === '-h' || arg === '--help') opts.help = true;
     else if (arg === '--otp') opts.otp = argv[++i] || '';
     else if (!arg.startsWith('-') && !opts.target) opts.target = arg;
@@ -73,15 +77,6 @@ function run(cmd, args, { capture = false, dryRun = false } = {}) {
     stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     encoding: 'utf8',
   });
-}
-
-function hasCommand(cmd) {
-  try {
-    execFileSync('which', [cmd], { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function main() {
@@ -141,27 +136,22 @@ function main() {
     run('git', ['commit', '-m', `chore: release ${tag}`], { dryRun: opts.dryRun });
   }
 
-  // 6. Tag & push
+  // 6. Tag & push (triggers .github/workflows/publish.yml via OIDC)
   run('git', ['tag', '-a', tag, '-m', `Release ${tag}`], { dryRun: opts.dryRun });
   run('git', ['push', 'origin', 'main', '--follow-tags'], { dryRun: opts.dryRun });
 
-  // 7. Publish to npm
-  const publishArgs = ['publish', '--access', 'public'];
-  if (opts.otp) publishArgs.push('--otp', opts.otp);
-  run('npm', publishArgs, { dryRun: opts.dryRun });
-
-  // 8. Create GitHub Release (optional)
-  if (!opts.skipGh) {
-    if (hasCommand('gh')) {
-      run('gh', ['release', 'create', tag, '--title', `${pkg.name} ${tag}`, '--generate-notes'], {
-        dryRun: opts.dryRun,
-      });
-    } else {
-      console.log('Skipping GitHub Release: "gh" CLI not found.');
-    }
+  // 7. Optional local publish escape hatch
+  if (opts.localPublish) {
+    const publishArgs = ['publish', '--access', 'public'];
+    if (opts.otp) publishArgs.push('--otp', opts.otp);
+    run('npm', publishArgs, { dryRun: opts.dryRun });
+  } else {
+    console.log(`\nTag ${tag} pushed. GitHub Actions (publish.yml) will now publish ${pkg.name}@${nextVersion} to npm via OIDC.`);
   }
 
-  console.log(opts.dryRun ? `\nDry run complete for ${pkg.name}@${nextVersion}.` : `\nReleased ${pkg.name}@${nextVersion} successfully!`);
+  if (opts.dryRun) {
+    console.log(`\nDry run complete for ${pkg.name}@${nextVersion}.`);
+  }
 }
 
 try {

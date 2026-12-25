@@ -4,7 +4,7 @@
   "description": "A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games across Web, Douyin Station, and Minigames.",
   "author": "TinyFizz",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/tinyfizz/fizzjs#readme",
+  "homepage": "https://fizzjs.tinyfizz.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tinyfizz/fizzjs.git"
@@ -68,6 +68,7 @@
   ],
   "scripts": {
     "test": "node --test tests",
+    "build:site": "node scripts/build-site.mjs",
     "prepublishOnly": "npm test",
     "release": "node scripts/release.mjs"
   },

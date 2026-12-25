@@ -6,12 +6,14 @@
 
 <p align="center">
   <strong>A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games</strong><br />
-  Write once for Web H5, Douyin Station, Douyin &amp; WeChat Minigames, and HTML5 portals. <em>(3D planned as a future extension.)</em>
+  一款专为 Web H5、抖音小站、抖音/微信小游戏与单文件兴趣卡设计的超轻量、零 DOM、AI 友好型 2D 游戏引擎<br />
+  <em>Write once — ship to Web H5, Douyin Station, Douyin &amp; WeChat Minigames, and HTML5 portals. (3D planned later.)</em>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.md">English</a> |
-  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.zh-CN.md">简体中文</a>
+  <a href="https://fizzjs.tinyfizz.com"><strong>Docs &amp; Live Demo / 中文文档</strong></a> ·
+  <a href="https://github.com/tinyfizz/fizzjs/blob/main/README.zh-CN.md"><strong>简体中文 README</strong></a> ·
+  <a href="https://tinyfizz.com">TinyFizz</a>
 </p>
 
 <p align="center">
@@ -21,43 +23,51 @@
 
 ---
 
-## Why FizzJS?
+## Who Is FizzJS For?
 
-Shipping casual games simultaneously to **Web H5**, **Douyin Station (`dy`)**, **Douyin Minigames (`tt`)**, **WeChat Minigames (`wx`)**, **single-file HTML cards**, and **global HTML5 portals (Poki / CrazyGames / itch.io)** exposes a clear gap in the JavaScript ecosystem:
+You don't need to be a senior game engineer to ship a polished 2D casual game. FizzJS is built for three kinds of creators:
 
-- **Raw Canvas 2D** looks flat unless every game rewrites tweens, nine-slice UI, particles, DPR typography, safe-area layout, and asset pipelines.
-- **Browser-first 2D libraries** (PixiJS, Phaser, KAPLAY, LeaferJS) often rely on DOM or restricted Canvas APIs (`ownerDocument`, `Path2D`, `lineDashOffset`, frequent offscreen hit canvases) that fail strict minigame container contracts and static AST budgets.
-- **Heavy editor-driven engines** (Cocos Creator, Godot, Unity) carry heavier Web cold-start payloads, store scenes in opaque editor formats that hinder AI coding workflows and rapid reskinning, and are ill-suited for single-file HTML builds.
-
-**FizzJS** is designed around four pillars:
-
-1. **Host-Abstracted Zero-DOM Core**: All platform primitives (frame loop, clock, image creation, viewport, safe area, visibility, pointer events) flow through an explicit `HostAdapter` interface — keeping `fizzjs/core` and `fizzjs/2d` decoupled from browsers and specific minigame SDKs.
-2. **Built-in "Game Juice" (`fizzjs/juice`)**: Nine-slice PNG UI, scene-scoped spring/elastic tweens, pooled particles, camera shake, floating combo text, and high-level feedback helpers (`juice.pop`, `juice.shake`, `juice.burst`, `juice.floatText`).
-3. **Ultra-Light & Modular**: Subpath exports (`fizzjs/core`, `fizzjs/2d`, `fizzjs/juice`, `fizzjs/host/*`) with tiered gzip size targets (**≤ 8 KB** minimal, **≤ 20 KB** standard Core + 2D, **≤ 35 KB** full 2D + Juice + Host).
-4. **AI-Friendly & Theme-Ready**: Pure declarative JS/TS with a built-in `headless` host for automated Node.js testing and a structured `ThemeConfig` protocol for fast brand/seasonal reskinning.
-
-> **Current Status**: FizzJS is in its RFC / Pre-v0.1 design phase. Package code, benchmarks, and platform verification suites are under active planning and upcoming implementation.
-
----
-
-## Package Architecture
+### 1. Beginners & AI Creators (Vibe Coders)
+Want to make a playable mini-game with **ChatGPT, Claude, Cursor, or Antigravity** without installing Unity or Godot?
+- **No heavy editor lock-in**: Everything is plain, readable JavaScript — AI can generate, read, and fix the entire game in one go.
+- **Instant "good game feel"**: Instead of flat, lifeless AI-drawn shapes, FizzJS gives AI built-in bounce animations, particle bursts, screen shake, and floating `+100` popups (`fizzjs/juice`).
+- **One prompt to get started**:
 
 ```text
-fizzjs
-├── fizzjs/core              # App, Clock, Loop, Lifecycle, Input, SafeLayout, Assets/Theme, Scoped TweenManager
-├── fizzjs/2d                # Zero-DOM Canvas 2D renderer, Scene2D, Node2D, Sprite, CustomNode2D, NineSlice, Text2D, Camera2D
-├── fizzjs/juice             # ParticlePool, hit-flash, floating text, high-level feedback presets
-├── fizzjs/host/*            # web, douyin-station, douyin-minigame, wechat-minigame, headless
-└── fizzjs/extensions/*      # Planned: poster, physics (matter-js bridge), three (Three.js r160+ 3D adapter)
+Build a vertical 2D casual tap game (720x1560) using fizzjs:
+- Import createApp from 'fizzjs/core', Scene2D/NineSlice/Text2D from 'fizzjs/2d',
+  createJuice from 'fizzjs/juice', and createWebHost from 'fizzjs/host/web'.
+- Add pop, particle burst, and floating score feedback on every tap.
+- Keep all logic zero-DOM so it can later run on Douyin Station and Minigames.
 ```
+
+### 2. Product Managers, Indie Makers & Growth Teams
+Need to validate a game idea fast and launch across channels without rebuilding it 4 times?
+- **Write once, publish everywhere**: Target Web H5, Douyin Station (`dy`), Douyin/WeChat Minigames (`tt`/`wx`), single-file HTML interactive cards, and global portals (Poki / CrazyGames / itch.io).
+- **1–3 day reskinning**: Swap art, colors, and seasonal themes via a structured `ThemeConfig` without rewriting gameplay.
+- **Instant cold start**: Tiny gzipped footprint (**≤ 8 KB** minimal, **≤ 20 KB** Core + 2D, **≤ 35 KB** full) means faster opens and better player retention.
+
+### 3. Frontend & Game Developers
+Tired of browser-first Canvas libraries breaking inside strict minigame runtimes?
+- **Zero-DOM `HostAdapter` core**: Clock, frame loop, image loading, viewport, safe area, visibility, and pointer input are injected explicitly — `fizzjs/core` and `fizzjs/2d` never touch browser globals or restricted Canvas APIs (`ownerDocument`, `Path2D`, `lineDashOffset`, etc.).
+- **Modular subpath exports**: Import only what you need (`fizzjs/core`, `fizzjs/2d`, `fizzjs/juice`, `fizzjs/host/*`) with CI-enforced gzip budgets.
+- **Headless automated testing**: Run gameplay regression tests directly in Node.js with `fizzjs/host/headless` — no browser required.
+
+> **Current Status**: `v0.0.1` prototype is live with core modules (`core`, `2d`, `juice`, `host/web`, `host/douyin-station`, `host/headless`), tests, and the dual-scene demo. Explore the docs & live demo at [fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com).
 
 ---
 
-## Quick Preview (Target API)
+## Install
+
+```bash
+npm install fizzjs
+```
+
+## Quick Preview
 
 ```js
-import { createApp, Ease } from 'fizzjs/core';
-import { Scene2D, NineSlice, Sprite, Text2D } from 'fizzjs/2d';
+import { createApp } from 'fizzjs/core';
+import { Scene2D, NineSlice } from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 
@@ -94,7 +104,22 @@ app.start();
 
 ---
 
+## Package Architecture
+
+```text
+fizzjs
+├── fizzjs/core              # App, Clock, Loop, Lifecycle, Input, SafeLayout, Assets/Theme, Scoped TweenManager
+├── fizzjs/2d                # Zero-DOM Canvas 2D renderer, Scene2D, Node2D, Sprite, CustomNode2D, NineSlice, Text2D, Camera2D
+├── fizzjs/juice             # ParticlePool, hit-flash, floating text, high-level feedback presets
+├── fizzjs/host/*            # web, douyin-station, douyin-minigame, wechat-minigame, headless
+└── fizzjs/extensions/*      # Planned: poster, physics (matter-js bridge), three (Three.js r160+ 3D adapter)
+```
+
+---
+
 ## Documentation
+
+Browse online at **[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)** or read in this repo:
 
 | Topic | English | 简体中文 |
 | :--- | :--- | :--- |
@@ -123,4 +148,4 @@ app.start();
 
 ## License
 
-[Apache-2.0](./LICENSE) © 2026 TinyFizz
+[Apache-2.0](./LICENSE) © 2026 [TinyFizz](https://tinyfizz.com)

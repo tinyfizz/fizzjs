@@ -1,0 +1,731 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const OUT = path.join(ROOT, 'dist', 'site');
+const DOMAIN = 'fizzjs.tinyfizz.com';
+const SITE_URL = `https://${DOMAIN}`;
+const TINYFIZZ_URL = 'https://tinyfizz.com';
+const GITHUB_URL = 'https://github.com/tinyfizz/fizzjs';
+
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+
+const DOC_PAGES = [
+  { slug: 'index', zhTitle: '文档首页', enTitle: 'Overview' },
+  { slug: 'architecture', zhTitle: '架构设计', enTitle: 'Architecture' },
+  { slug: 'getting-started', zhTitle: '快速开始', enTitle: 'Getting Started' },
+  { slug: 'api-design', zhTitle: 'API 设计规范', enTitle: 'API Specification' },
+  { slug: 'platform-compatibility', zhTitle: '多端兼容与容器红线', enTitle: 'Platform Compatibility' },
+];
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function renderInline(text) {
+  const tokens = [];
+  const stash = (html) => {
+    const id = `\u0000${tokens.length}\u0000`;
+    tokens.push(html);
+    return id;
+  };
+
+  let out = text.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
+  out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+    let url = href.trim();
+    if (url.endsWith('.md')) {
+      url = url.replace(/\.md$/, '.html');
+    } else if (url.includes('.md#')) {
+      url = url.replace(/\.md#/, '.html#');
+    }
+    const isExternal = /^https?:\/\//.test(url);
+    const attrs = isExternal ? ' target="_blank" rel="noopener"' : '';
+    return stash(`<a href="${escapeHtml(url)}"${attrs}>${renderInline(label)}</a>`);
+  });
+
+  out = escapeHtml(out);
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+
+  return out.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+}
+
+function renderMarkdown(md) {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const html = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Fenced code block
+    if (/^```/.test(line)) {
+      const lang = line.slice(3).trim();
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) {
+        buf.push(lines[i]);
+        i++;
+      }
+      i++;
+      const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
+      html.push(`<pre><code${cls}>${escapeHtml(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+
+    // Blank line
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
+      html.push('<hr />');
+      i++;
+      continue;
+    }
+
+    // Heading
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      const level = heading[1].length;
+      const raw = heading[2].trim();
+      const id = raw
+        .toLowerCase()
+        .replace(/[`*_~]/g, '')
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .trim()
+        .replace(/\s+/g, '-');
+      html.push(`<h${level} id="${escapeHtml(id)}">${renderInline(raw)}</h${level}>`);
+      i++;
+      continue;
+    }
+
+    // Blockquote
+    if (/^>\s?/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        buf.push(lines[i].replace(/^>\s?/, ''));
+        i++;
+      }
+      html.push(`<blockquote>${renderMarkdown(buf.join('\n'))}</blockquote>`);
+      continue;
+    }
+
+    // Table
+    if (
+      line.includes('|') &&
+      i + 1 < lines.length &&
+      /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1])
+    ) {
+      const splitRow = (row) =>
+        row
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((cell) => cell.trim());
+
+      const headers = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+        rows.push(splitRow(lines[i]));
+        i++;
+      }
+      const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(h)}</th>`).join('')}</tr></thead>`;
+      const tbody = `<tbody>${rows
+        .map((r) => `<tr>${r.map((c) => `<td>${renderInline(c)}</td>`).join('')}</tr>`)
+        .join('')}</tbody>`;
+      html.push(`<div class="table-wrap"><table>${thead}${tbody}</table></div>`);
+      continue;
+    }
+
+    // Unordered list
+    if (/^\s*[-*+]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[-*+]\s+/, ''));
+        i++;
+      }
+      html.push(`<ul>${items.map((item) => `<li>${renderInline(item)}</li>`).join('')}</ul>`);
+      continue;
+    }
+
+    // Ordered list
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        let itemText = lines[i].replace(/^\s*\d+\.\s+/, '');
+        i++;
+        while (
+          i < lines.length &&
+          /^\s{2,}\S/.test(lines[i]) &&
+          !/^\s*\d+\.\s+/.test(lines[i]) &&
+          !/^\s*[-*+]\s+/.test(lines[i])
+        ) {
+          itemText += ` ${lines[i].trim()}`;
+          i++;
+        }
+        items.push(itemText);
+      }
+      html.push(`<ol>${items.map((item) => `<li>${renderInline(item)}</li>`).join('')}</ol>`);
+      continue;
+    }
+
+    // Paragraph
+    const p = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^```/.test(lines[i]) &&
+      !/^#{1,6}\s+/.test(lines[i]) &&
+      !/^>\s?/.test(lines[i]) &&
+      !/^\s*[-*+]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim())
+    ) {
+      p.push(lines[i].trim());
+      i++;
+    }
+    html.push(`<p>${renderInline(p.join(' '))}</p>`);
+  }
+
+  return html.join('\n');
+}
+
+const SHARED_CSS = `
+:root {
+  --bg: #0f1221;
+  --surface: #171b31;
+  --surface-2: #1f2440;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #eef1ff;
+  --muted: #a6b0d0;
+  --accent: #ff7b54;
+  --accent-2: #ffd166;
+  --link: #7dc4ff;
+  --code-bg: #0b0d18;
+  --radius: 14px;
+  --max-w: 1160px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 80% -10%, rgba(255, 123, 84, 0.16), transparent 42%),
+              radial-gradient(circle at 10% 10%, rgba(125, 196, 255, 0.12), transparent 36%),
+              var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.container {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(12px);
+  background: rgba(15, 18, 33, 0.82);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.brand:hover { text-decoration: none; }
+.brand img { height: 28px; width: auto; display: block; }
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 123, 84, 0.18);
+  color: #ffb299;
+  border: 1px solid rgba(255, 123, 84, 0.35);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+}
+.nav a { color: var(--muted); font-weight: 500; }
+.nav a:hover, .nav a.active { color: var(--text); text-decoration: none; }
+.nav .nav-tinyfizz {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent-2);
+}
+.nav .nav-tinyfizz:hover {
+  border-color: rgba(255, 209, 102, 0.5);
+  color: #fff;
+}
+
+/* Landing */
+.hero {
+  padding: 72px 0 48px;
+  text-align: center;
+}
+.hero-logo {
+  width: 210px;
+  max-width: 72%;
+  height: auto;
+  margin-bottom: 18px;
+}
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.15;
+  margin: 0 auto 16px;
+  max-width: 780px;
+  letter-spacing: -0.03em;
+}
+.hero p.lead {
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  color: var(--muted);
+  max-width: 680px;
+  margin: 0 auto 28px;
+}
+.cta-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.btn:hover { text-decoration: none; transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.25); }
+.btn-primary {
+  background: linear-gradient(135deg, #ff7b54, #ff9f45);
+  border-color: transparent;
+  color: #120d0a;
+}
+.btn-primary:hover { border-color: transparent; filter: brightness(1.05); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 40px 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: var(--text);
+}
+.card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.snippet-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 32px 0;
+}
+.snippet-card h2 { margin: 0 0 12px; font-size: 20px; }
+
+.tinyfizz-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(255, 123, 84, 0.14), rgba(255, 209, 102, 0.1));
+  border: 1px solid rgba(255, 209, 102, 0.28);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  margin: 40px 0 64px;
+}
+.tinyfizz-banner h2 { margin: 0 0 6px; font-size: 20px; }
+.tinyfizz-banner p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+/* Docs layout */
+.docs-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  padding: 32px 0 64px;
+}
+.sidebar {
+  position: sticky;
+  top: 84px;
+  align-self: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.sidebar-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 10px 10px;
+}
+.sidebar a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.sidebar a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.sidebar a.active { background: rgba(255, 123, 84, 0.16); color: #ffb299; font-weight: 600; }
+
+.doc-content {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 36px;
+  min-width: 0;
+}
+.doc-content h1 { margin-top: 0; font-size: 2rem; line-height: 1.2; }
+.doc-content h2 { margin-top: 2em; padding-top: 0.8em; border-top: 1px solid var(--border); font-size: 1.4rem; }
+.doc-content h3 { margin-top: 1.5em; font-size: 1.12rem; }
+.doc-content p, .doc-content li { color: #dde3fb; }
+.doc-content blockquote {
+  margin: 18px 0;
+  padding: 12px 18px;
+  border-left: 3px solid var(--accent);
+  background: rgba(255, 123, 84, 0.08);
+  border-radius: 0 10px 10px 0;
+}
+.doc-content blockquote p { margin: 0; color: var(--text); }
+.doc-content hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #ffd9a0;
+}
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  background: none;
+  padding: 0;
+  color: #e6ecff;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td {
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+}
+th { background: var(--surface-2); color: var(--text); font-weight: 600; }
+td { color: #d5dcf7; }
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 0 40px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 820px) {
+  .docs-layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+  .doc-content { padding: 22px 18px; }
+  .header-inner { padding: 10px 0; }
+}
+`;
+
+function renderHeader({ base = '', active = '', lang = 'zh-CN', altHref = '' }) {
+  const isZh = lang === 'zh-CN';
+  const navDocsZh = `${base}zh-CN/index.html`;
+  const navDocsEn = `${base}en/index.html`;
+  const navDemo = `${base}demo/`;
+  const switchLabel = isZh ? 'EN' : '中文';
+  const switchHref = altHref || (isZh ? navDocsEn : navDocsZh);
+
+  return `<header class="site-header">
+  <div class="container header-inner">
+    <a href="${base}index.html" class="brand">
+      <img src="${base}assets/fizzjs-logo.svg" alt="FizzJS" />
+      <span class="badge">v${escapeHtml(pkg.version)}</span>
+    </a>
+    <nav class="nav">
+      <a href="${navDocsZh}" class="${active === 'zh-CN' ? 'active' : ''}">中文文档</a>
+      <a href="${navDocsEn}" class="${active === 'en' ? 'active' : ''}">Docs</a>
+      <a href="${navDemo}" target="_blank" rel="noopener">Demo</a>
+      <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
+      <a href="${switchHref}">${switchLabel}</a>
+      <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener" class="nav-tinyfizz">TinyFizz ↗</a>
+    </nav>
+  </div>
+</header>`;
+}
+
+function renderFooter() {
+  return `<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>Apache-2.0 © ${new Date().getFullYear()} <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">TinyFizz</a> · FizzJS</span>
+    <span>
+      <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">TinyFizz Arcade</a> ·
+      <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="${SITE_URL}/demo/" target="_blank" rel="noopener">Live Demo</a>
+    </span>
+  </div>
+</footer>`;
+}
+
+function wrapPage({ title, description, canonical, body, base = '', active = '', lang = 'zh-CN', altHref = '' }) {
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}" />
+  <link rel="canonical" href="${escapeHtml(canonical)}" />
+  <link rel="icon" type="image/svg+xml" href="${base}assets/fizzjs-icon.svg" />
+  <meta property="og:title" content="${escapeHtml(title)}" />
+  <meta property="og:description" content="${escapeHtml(description)}" />
+  <meta property="og:url" content="${escapeHtml(canonical)}" />
+  <style>${SHARED_CSS}</style>
+</head>
+<body>
+${renderHeader({ base, active, lang, altHref })}
+${body}
+${renderFooter()}
+</body>
+</html>`;
+}
+
+function buildLanding() {
+  const body = `<main class="container">
+  <section class="hero">
+    <img src="assets/fizzjs-logo.svg" alt="FizzJS" class="hero-logo" />
+    <h1>超轻量、零 DOM、AI 友好的 2D 休闲游戏引擎</h1>
+    <p class="lead">
+      A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games.
+      一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与单文件 HTML 兴趣卡。
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="zh-CN/getting-started.html">快速开始（中文）</a>
+      <a class="btn" href="en/getting-started.html">Get Started (EN)</a>
+      <a class="btn" href="demo/" target="_blank" rel="noopener">运行在线 Demo ↗</a>
+      <a class="btn" href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h3>零 DOM 宿主抽象</h3>
+      <p>核心层与渲染层完全独立于浏览器与具体 SDK，时钟、视口、安全区与指针事件通过 <code>HostAdapter</code> 注入。</p>
+    </article>
+    <article class="card">
+      <h3>开箱即用的 Game Juice</h3>
+      <p>内置九宫格 UI、场景级弹性缓动、对象池粒子、震屏与飘字（<code>juice.pop</code> / <code>burst</code> / <code>floatText</code>）。</p>
+    </article>
+    <article class="card">
+      <h3>极低包体与按需导出</h3>
+      <p>子路径导出 <code>fizzjs/core</code>、<code>fizzjs/2d</code>、<code>fizzjs/juice</code> 与 <code>fizzjs/host/*</code>，严格控制 gzip 预算。</p>
+    </article>
+    <article class="card">
+      <h3>AI 友好与无头测试</h3>
+      <p>纯声明式 JS/TS 代码，内置 <code>headless</code> 无头宿主，可在 Node.js 中直接跑自动化玩法测试。</p>
+    </article>
+  </section>
+
+  <section class="snippet-card">
+    <h2>Quick Preview</h2>
+    <pre><code class="language-js">import { createApp } from 'fizzjs/core';
+import { Scene2D, NineSlice } from 'fizzjs/2d';
+import { createJuice } from 'fizzjs/juice';
+import { createWebHost } from 'fizzjs/host/web';
+
+const app = createApp({ host: createWebHost({ canvas }), designWidth: 720, designHeight: 1560 });
+const scene = new Scene2D({ background: '#14172b' });
+const juice = createJuice(scene);
+
+button.onTap((pt) => {
+  juice.pop(button);
+  juice.burst(pt);
+  juice.floatText(pt, '+100');
+});
+
+scene.add(button);
+app.mount(scene);
+app.start();</code></pre>
+  </section>
+
+  <section class="tinyfizz-banner">
+    <div>
+      <h2>Made by TinyFizz</h2>
+      <p>想体验 TinyFizz 工作室的原创休闲小游戏与 AI 玩梗兴趣卡？立即前往 TinyFizz 官网游乐场秒开局。</p>
+    </div>
+    <a class="btn btn-primary" href="${TINYFIZZ_URL}" target="_blank" rel="noopener">Play on TinyFizz →</a>
+  </section>
+</main>`;
+
+  const html = wrapPage({
+    title: 'FizzJS — Tiny Zero-DOM 2D Game Engine | by TinyFizz',
+    description: pkg.description,
+    canonical: `${SITE_URL}/`,
+    body,
+    base: '',
+    active: '',
+    lang: 'zh-CN',
+    altHref: 'en/index.html',
+  });
+  fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
+}
+
+function buildDocsForLocale(locale) {
+  const isZh = locale === 'zh-CN';
+  const otherLocale = isZh ? 'en' : 'zh-CN';
+  const dir = path.join(ROOT, 'docs', locale);
+  const outDir = path.join(OUT, locale);
+  fs.mkdirSync(outDir, { recursive: true });
+
+  for (const page of DOC_PAGES) {
+    const mdPath = path.join(dir, `${page.slug}.md`);
+    if (!fs.existsSync(mdPath)) continue;
+    const md = fs.readFileSync(mdPath, 'utf8');
+    const content = renderMarkdown(md);
+    const label = isZh ? page.zhTitle : page.enTitle;
+
+    const sidebarLinks = DOC_PAGES.map((p) => {
+      const title = isZh ? p.zhTitle : p.enTitle;
+      const cls = p.slug === page.slug ? ' class="active"' : '';
+      return `<a href="${p.slug}.html"${cls}>${escapeHtml(title)}</a>`;
+    }).join('\n');
+
+    const body = `<main class="container docs-layout">
+  <aside class="sidebar">
+    <p class="sidebar-title">${isZh ? '文档目录' : 'Documentation'}</p>
+    ${sidebarLinks}
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+    <a href="../demo/" target="_blank" rel="noopener">${isZh ? '在线 Demo ↗' : 'Live Demo ↗'}</a>
+    <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">${isZh ? '去 TinyFizz 玩游戏 ↗' : 'Play on TinyFizz ↗'}</a>
+  </aside>
+  <article class="doc-content">
+    ${content}
+  </article>
+</main>`;
+
+    const html = wrapPage({
+      title: `${label} · FizzJS`,
+      description: pkg.description,
+      canonical: `${SITE_URL}/${locale}/${page.slug}.html`,
+      body,
+      base: '../',
+      active: locale,
+      lang: isZh ? 'zh-CN' : 'en',
+      altHref: `../${otherLocale}/${page.slug}.html`,
+    });
+    fs.writeFileSync(path.join(outDir, `${page.slug}.html`), html, 'utf8');
+  }
+}
+
+function copyDemo() {
+  const src = path.join(ROOT, 'examples', 'douyin-station-demo');
+  const dest = path.join(OUT, 'demo');
+  if (!fs.existsSync(src)) return;
+  fs.cpSync(src, dest, {
+    recursive: true,
+    filter: (item) => {
+      const base = path.basename(item);
+      return base !== '.douyin-interact-bridge-cli' && base !== 'package.json';
+    },
+  });
+}
+
+function main() {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+
+  fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
+  copyDemo();
+  buildLanding();
+  buildDocsForLocale('zh-CN');
+  buildDocsForLocale('en');
+
+  fs.writeFileSync(path.join(OUT, 'CNAME'), `${DOMAIN}\n`, 'utf8');
+  fs.writeFileSync(path.join(OUT, '.nojekyll'), '', 'utf8');
+
+  console.log(`Built FizzJS site -> ${path.relative(ROOT, OUT)}`);
+}
+
+main();
