@@ -77,7 +77,25 @@ function renderMarkdown(md) {
       }
       i++;
       if (lang.toLowerCase() === 'mermaid') {
-        html.push(`<div class="mermaid">${escapeHtml(buf.join('\n'))}</div>`);
+        html.push(
+          `<div class="mermaid-card" data-mermaid-card>` +
+          `<div class="mermaid-toolbar">` +
+          `<span class="mermaid-zoom-readout" data-mermaid-readout>100%</span>` +
+          `<div class="mermaid-actions">` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="out" title="Zoom Out / 缩小" aria-label="Zoom out">−</button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="100" title="100% Actual Size / 100% 原尺寸">100%</button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="in" title="Zoom In / 放大" aria-label="Zoom in">+</button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="fit" title="Fit to View / 适应窗口" data-i18n-fit></button>` +
+          `<button type="button" class="mermaid-btn mermaid-btn-accent" data-mermaid-action="fullscreen" title="Fullscreen / 全屏" data-i18n-fs></button>` +
+          `</div>` +
+          `</div>` +
+          `<div class="mermaid-stage" data-mermaid-stage>` +
+          `<div class="mermaid-viewport" data-mermaid-viewport>` +
+          `<div class="mermaid">${escapeHtml(buf.join('\n'))}</div>` +
+          `</div>` +
+          `</div>` +
+          `</div>`
+        );
       } else {
         const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
         html.push(`<pre><code${cls}>${escapeHtml(buf.join('\n'))}</code></pre>`);
@@ -483,18 +501,113 @@ pre code {
 }
 
 .table-wrap { overflow-x: auto; margin: 16px 0; }
-.mermaid {
+.mermaid-card {
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 20px 16px;
+  border-radius: 12px;
   margin: 18px 0;
-  overflow-x: auto;
-  text-align: center;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.mermaid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(23, 27, 49, 0.92);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.mermaid-zoom-readout {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.mermaid-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mermaid-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+.mermaid-btn:hover {
+  background: #283057;
+  border-color: rgba(125, 196, 255, 0.45);
+}
+.mermaid-btn:active {
+  transform: scale(0.96);
+}
+.mermaid-btn-accent {
+  background: rgba(255, 123, 84, 0.16);
+  border-color: rgba(255, 123, 84, 0.4);
+  color: #ffb299;
+}
+.mermaid-btn-accent:hover {
+  background: rgba(255, 123, 84, 0.28);
+  border-color: rgba(255, 123, 84, 0.65);
+  color: #fff;
+}
+.mermaid-stage {
+  position: relative;
+  width: 100%;
+  height: 460px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: radial-gradient(circle at 50% 0%, rgba(125, 196, 255, 0.06), transparent 65%), var(--code-bg);
+}
+.mermaid-stage.is-dragging {
+  cursor: grabbing;
+}
+.mermaid-viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.mermaid {
+  margin: 0;
+  padding: 0;
+  display: inline-block;
 }
 .mermaid svg {
-  max-width: 100%;
-  height: auto;
+  display: block;
+  max-width: none !important;
+}
+.mermaid-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  width: 100vw;
+  height: 100vh;
+}
+.mermaid-card.is-fullscreen .mermaid-stage {
+  flex: 1 1 auto;
+  height: auto !important;
+}
+body.mermaid-fs-open {
+  overflow: hidden;
 }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td {
@@ -638,18 +751,182 @@ function wrapPage({
   const mermaidScript = body.includes('class="mermaid"')
     ? `\n<script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const isZh = document.documentElement.lang === 'zh-CN';
+  const LABELS = {
+    fit: isZh ? '适应' : 'Fit',
+    enterFs: isZh ? '⛶ 全屏' : '⛶ Fullscreen',
+    exitFs: isZh ? '✕ 退出全屏' : '✕ Exit',
+  };
+
   mermaid.initialize({
-    startOnLoad: true,
+    startOnLoad: false,
     theme: 'dark',
+    fontSize: 15,
     themeVariables: {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif',
       primaryColor: '#1f2440',
       primaryTextColor: '#eef1ff',
-      primaryBorderColor: '#ff7b54',
+      primaryBorderColor: '#7dc4ff',
       lineColor: '#7dc4ff',
       secondaryColor: '#171b31',
-      tertiaryColor: '#0f1221',
+      tertiaryColor: '#14182b',
+      clusterBkg: '#14192e',
+      clusterBorder: '#3b4a7a',
+      edgeLabelBackground: '#14192e',
     },
   });
+
+  function setupCard(card) {
+    const stage = card.querySelector('[data-mermaid-stage]');
+    const viewport = card.querySelector('[data-mermaid-viewport]');
+    const readout = card.querySelector('[data-mermaid-readout]');
+    const fitBtn = card.querySelector('[data-i18n-fit]');
+    const fsBtn = card.querySelector('[data-i18n-fs]');
+    const svg = viewport && viewport.querySelector('svg');
+    if (!stage || !viewport || !svg) return;
+
+    if (fitBtn) fitBtn.textContent = LABELS.fit;
+    if (fsBtn) fsBtn.textContent = LABELS.enterFs;
+
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const rect = svg.getBoundingClientRect();
+    const natW = Math.max(1, (vb && vb.width) || rect.width || 800);
+    const natH = Math.max(1, (vb && vb.height) || rect.height || 500);
+    svg.setAttribute('width', String(natW));
+    svg.setAttribute('height', String(natH));
+    svg.style.width = natW + 'px';
+    svg.style.height = natH + 'px';
+
+    const MIN_SCALE = 0.25;
+    const MAX_SCALE = 4.0;
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+
+    function clampScale(s) {
+      return Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
+    }
+
+    function apply() {
+      viewport.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
+      if (readout) readout.textContent = Math.round(scale * 100) + '%';
+    }
+
+    function centerAt(nextScale) {
+      const sw = stage.clientWidth || 720;
+      const sh = stage.clientHeight || 460;
+      scale = clampScale(nextScale);
+      tx = (sw - natW * scale) * 0.5;
+      ty = (sh - natH * scale) * 0.5;
+      apply();
+    }
+
+    function fitView() {
+      const pad = 28;
+      const sw = Math.max(120, (stage.clientWidth || 720) - pad * 2);
+      const sh = Math.max(120, (stage.clientHeight || 460) - pad * 2);
+      const fitScale = Math.min(sw / natW, sh / natH, 1.25);
+      centerAt(fitScale);
+    }
+
+    function zoomAround(nextScale, cx, cy) {
+      const clamped = clampScale(nextScale);
+      const ratio = clamped / scale;
+      tx = cx - (cx - tx) * ratio;
+      ty = cy - (cy - ty) * ratio;
+      scale = clamped;
+      apply();
+    }
+
+    function setFullscreen(on) {
+      card.classList.toggle('is-fullscreen', on);
+      document.body.classList.toggle('mermaid-fs-open', on);
+      if (fsBtn) fsBtn.textContent = on ? LABELS.exitFs : LABELS.enterFs;
+      requestAnimationFrame(() => fitView());
+    }
+
+    // Set sensible initial inline stage height based on diagram aspect ratio
+    const initW = stage.clientWidth || 720;
+    const idealH = Math.round(Math.min(560, Math.max(320, (natH / natW) * initW + 48)));
+    stage.style.height = idealH + 'px';
+    fitView();
+
+    card.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mermaid-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-mermaid-action');
+      const cx = stage.clientWidth * 0.5;
+      const cy = stage.clientHeight * 0.5;
+      if (action === 'in') zoomAround(scale * 1.25, cx, cy);
+      else if (action === 'out') zoomAround(scale / 1.25, cx, cy);
+      else if (action === '100') centerAt(1);
+      else if (action === 'fit') fitView();
+      else if (action === 'fullscreen') setFullscreen(!card.classList.contains('is-fullscreen'));
+    });
+
+    // Wheel zoom (direct in fullscreen, Ctrl/Cmd + wheel inline to avoid hijacking page scroll)
+    stage.addEventListener('wheel', (e) => {
+      const isFs = card.classList.contains('is-fullscreen');
+      if (!isFs && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const sRect = stage.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      zoomAround(scale * factor, e.clientX - sRect.left, e.clientY - sRect.top);
+    }, { passive: false });
+
+    // Double-click toggles between 100% and Fit
+    stage.addEventListener('dblclick', () => {
+      if (Math.abs(scale - 1) < 0.05) fitView();
+      else centerAt(1);
+    });
+
+    // Drag to pan (mouse & touch via Pointer Events)
+    let dragging = false;
+    let pointerId = -1;
+    let lastX = 0;
+    let lastY = 0;
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      pointerId = e.pointerId;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      stage.classList.add('is-dragging');
+      if (stage.setPointerCapture) stage.setPointerCapture(pointerId);
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      tx += e.clientX - lastX;
+      ty += e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      apply();
+    });
+
+    const endDrag = (e) => {
+      if (!dragging || (e && e.pointerId !== pointerId)) return;
+      dragging = false;
+      pointerId = -1;
+      stage.classList.remove('is-dragging');
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && card.classList.contains('is-fullscreen')) {
+        setFullscreen(false);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (card.classList.contains('is-fullscreen')) fitView();
+    });
+  }
+
+  await mermaid.run({ querySelector: '.mermaid' });
+  document.querySelectorAll('[data-mermaid-card]').forEach(setupCard);
 </script>`
     : '';
 
