@@ -25,14 +25,6 @@ jobs:
       - name: Run test suite
         run: npm test
 
-      - name: Check bundle gzip sizes
+      - name: Check contracts & bundle budgets
         if: matrix.node-version == '24'
-        run: |
-          CORE_BYTES=$(cat src/core/*.js | gzip -c | wc -c)
-          CORE_2D_BYTES=$(cat src/core/*.js src/2d/*.js | gzip -c | wc -c)
-          FULL_BYTES=$(cat src/core/*.js src/2d/*.js src/juice/*.js src/host/web.js src/host/douyin-station.js | gzip -c | wc -c)
-          echo "core gzip:               ${CORE_BYTES} bytes"
-          echo "core + 2d gzip:          ${CORE_2D_BYTES} bytes (budget <= 20480)"
-          echo "core+2d+juice+host gzip: ${FULL_BYTES} bytes (budget <= 35840)"
-          test "$CORE_2D_BYTES" -le 20480
-          test "$FULL_BYTES" -le 35840
+        run: npm run check

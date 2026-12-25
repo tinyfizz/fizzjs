@@ -3,54 +3,39 @@
 import { drawRoundedRectPath } from './draw-utils.js';
 import { Node2D } from './node.js';
 
+function centerOf(n) {
+  return [-n._width * n._anchor[0] + n._width * 0.5, -n._height * n._anchor[1] + n._height * 0.5];
+}
+
 export class VirtualJoystick2D extends Node2D {
-  constructor(props = {}) {
-    const r = props.radius || 72;
-    super({
-      width: r * 2,
-      height: r * 2,
-      anchor: 'center',
-      interactive: true,
-      hitPadding: props.hitPadding !== undefined ? props.hitPadding : 24,
-      ...props,
-    });
+  constructor(p = {}) {
+    const r = p.radius || 72;
+    super({ width: r * 2, height: r * 2, anchor: 'center', interactive: true, hitPadding: p.hitPadding ?? 24, ...p });
     this.radius = r;
-    this.knobRadius = props.knobRadius || Math.round(r * 0.42);
-    this.deadZone = props.deadZone !== undefined ? props.deadZone : 0.12;
-    this.baseFill = props.baseFill || 'rgba(15, 23, 42, 0.48)';
-    this.baseStroke = props.baseStroke || 'rgba(255, 255, 255, 0.28)';
-    this.knobFill = props.knobFill || 'rgba(255, 255, 255, 0.85)';
-    this.knobX = 0;
-    this.knobY = 0;
-    this.vectorX = 0;
-    this.vectorY = 0;
+    this.knobRadius = p.knobRadius || Math.round(r * 0.42);
+    this.deadZone = p.deadZone ?? 0.12;
+    this.baseFill = p.baseFill || 'rgba(15, 23, 42, 0.48)';
+    this.baseStroke = p.baseStroke || 'rgba(255, 255, 255, 0.28)';
+    this.knobFill = p.knobFill || 'rgba(255, 255, 255, 0.85)';
+    this.knobX = this.knobY = this.vectorX = this.vectorY = this._dx = this._dy = 0;
     this.active = false;
-    this._dragLocalX = 0;
-    this._dragLocalY = 0;
-    this._onChange = typeof props.onChange === 'function' ? props.onChange : null;
+    this._onChange = typeof p.onChange === 'function' ? p.onChange : null;
 
     this.onPointerDown((e) => {
       this.active = true;
-      this._dragLocalX = e.localX;
-      this._dragLocalY = e.localY;
+      this._dx = e.localX;
+      this._dy = e.localY;
       this._updateKnob(e.localX, e.localY);
     });
-
     this.onDrag((e) => {
       if (!this.active) return;
-      const sx = this.scaleX || 1;
-      const sy = this.scaleY || 1;
-      this._dragLocalX += e.dx / sx;
-      this._dragLocalY += e.dy / sy;
-      this._updateKnob(this._dragLocalX, this._dragLocalY);
+      this._dx += e.dx / (this.scaleX || 1);
+      this._dy += e.dy / (this.scaleY || 1);
+      this._updateKnob(this._dx, this._dy);
     });
-
     this.onPointerUp(() => {
       this.active = false;
-      this.knobX = 0;
-      this.knobY = 0;
-      this.vectorX = 0;
-      this.vectorY = 0;
+      this.knobX = this.knobY = this.vectorX = this.vectorY = 0;
       this._emit();
     });
   }
@@ -61,8 +46,7 @@ export class VirtualJoystick2D extends Node2D {
   }
 
   _updateKnob(lx, ly) {
-    const cx = -this._width * this._anchor[0] + this._width * 0.5;
-    const cy = -this._height * this._anchor[1] + this._height * 0.5;
+    const [cx, cy] = centerOf(this);
     const dx = lx - cx;
     const dy = ly - cy;
     const dist = Math.hypot(dx, dy);
@@ -70,36 +54,33 @@ export class VirtualJoystick2D extends Node2D {
     const clamped = Math.min(dist, maxR);
     const nx = dist > 0 ? dx / dist : 0;
     const ny = dist > 0 ? dy / dist : 0;
-
     this.knobX = nx * clamped;
     this.knobY = ny * clamped;
-    const rawStrength = clamped / maxR;
-    if (rawStrength < this.deadZone) {
-      this.vectorX = 0;
-      this.vectorY = 0;
+    const raw = clamped / maxR;
+    if (raw < this.deadZone) {
+      this.vectorX = this.vectorY = 0;
     } else {
-      const scaled = (rawStrength - this.deadZone) / Math.max(0.001, 1 - this.deadZone);
-      this.vectorX = nx * scaled;
-      this.vectorY = ny * scaled;
+      const s = (raw - this.deadZone) / Math.max(0.001, 1 - this.deadZone);
+      this.vectorX = nx * s;
+      this.vectorY = ny * s;
     }
     this._emit();
   }
 
   _emit() {
-    if (!this._onChange) return;
-    this._onChange({
-      x: this.vectorX,
-      y: this.vectorY,
-      angle: Math.atan2(this.vectorY, this.vectorX),
-      strength: Math.hypot(this.vectorX, this.vectorY),
-      active: this.active,
-    });
+    if (this._onChange) {
+      this._onChange({
+        x: this.vectorX,
+        y: this.vectorY,
+        angle: Math.atan2(this.vectorY, this.vectorX),
+        strength: Math.hypot(this.vectorX, this.vectorY),
+        active: this.active,
+      });
+    }
   }
 
   _drawSelf(ctx) {
-    const cx = -this._width * this._anchor[0] + this._width * 0.5;
-    const cy = -this._height * this._anchor[1] + this._height * 0.5;
-
+    const [cx, cy] = centerOf(this);
     ctx.beginPath();
     ctx.arc(cx, cy, this.radius, 0, Math.PI * 2);
     ctx.fillStyle = this.baseFill;
@@ -109,7 +90,6 @@ export class VirtualJoystick2D extends Node2D {
       ctx.lineWidth = 3;
       ctx.stroke();
     }
-
     ctx.beginPath();
     ctx.arc(cx + this.knobX, cy + this.knobY, this.knobRadius, 0, Math.PI * 2);
     ctx.fillStyle = this.knobFill;
@@ -118,29 +98,20 @@ export class VirtualJoystick2D extends Node2D {
 }
 
 export class DPad2D extends Node2D {
-  constructor(props = {}) {
-    const size = props.size || 180;
-    super({
-      width: size,
-      height: size,
-      anchor: 'center',
-      interactive: true,
-      hitPadding: props.hitPadding !== undefined ? props.hitPadding : 12,
-      ...props,
-    });
+  constructor(p = {}) {
+    const size = p.size || 180;
+    super({ width: size, height: size, anchor: 'center', interactive: true, hitPadding: p.hitPadding ?? 12, ...p });
     this.size = size;
-    this.fill = props.fill || 'rgba(15, 23, 42, 0.72)';
-    this.activeFill = props.activeFill || '#f97316';
-    this.stroke = props.stroke || 'rgba(255, 255, 255, 0.25)';
+    this.fill = p.fill || 'rgba(15, 23, 42, 0.72)';
+    this.activeFill = p.activeFill || '#f97316';
+    this.stroke = p.stroke || 'rgba(255, 255, 255, 0.25)';
     this.direction = null;
-    this._onDirection = typeof props.onDirection === 'function' ? props.onDirection : null;
+    this._onDirection = typeof p.onDirection === 'function' ? p.onDirection : null;
 
     this.onPointerDown((e) => this._pickDir(e.localX, e.localY));
     this.onDrag((e) => {
       const g = this.getGlobalPosition();
-      const sx = this.scaleX || 1;
-      const sy = this.scaleY || 1;
-      this._pickDir((e.x - g.x) / sx, (e.y - g.y) / sy);
+      this._pickDir((e.x - g.x) / (this.scaleX || 1), (e.y - g.y) / (this.scaleY || 1));
     });
     this.onPointerUp(() => {
       if (this.direction !== null) {
@@ -156,16 +127,12 @@ export class DPad2D extends Node2D {
   }
 
   _pickDir(lx, ly) {
-    const cx = -this._width * this._anchor[0] + this._width * 0.5;
-    const cy = -this._height * this._anchor[1] + this._height * 0.5;
+    const [cx, cy] = centerOf(this);
     const dx = lx - cx;
     const dy = ly - cy;
-    let next = null;
-    if (Math.hypot(dx, dy) > this.size * 0.1) {
-      next = Math.abs(dx) >= Math.abs(dy)
-        ? (dx > 0 ? 'right' : 'left')
-        : (dy > 0 ? 'down' : 'up');
-    }
+    const next = Math.hypot(dx, dy) <= this.size * 0.1
+      ? null
+      : Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     if (next !== this.direction) {
       this.direction = next;
       if (this._onDirection) this._onDirection(next);
@@ -178,18 +145,16 @@ export class DPad2D extends Node2D {
     const oy = -this._height * this._anchor[1];
     const arm = s * 0.34;
     const pad = (s - arm) * 0.5;
-
     const btns = [
-      { dir: 'up', x: ox + pad, y: oy, w: arm, h: pad },
-      { dir: 'down', x: ox + pad, y: oy + pad + arm, w: arm, h: pad },
-      { dir: 'left', x: ox, y: oy + pad, w: pad, h: arm },
-      { dir: 'right', x: ox + pad + arm, y: oy + pad, w: pad, h: arm },
+      ['up', ox + pad, oy, arm, pad],
+      ['down', ox + pad, oy + pad + arm, arm, pad],
+      ['left', ox, oy + pad, pad, arm],
+      ['right', ox + pad + arm, oy + pad, pad, arm],
     ];
-
-    for (let i = 0; i < btns.length; i++) {
-      const b = btns[i];
-      drawRoundedRectPath(ctx, b.x, b.y, b.w, b.h, 10);
-      ctx.fillStyle = this.direction === b.dir ? this.activeFill : this.fill;
+    for (let i = 0; i < 4; i++) {
+      const [dir, x, y, w, h] = btns[i];
+      drawRoundedRectPath(ctx, x, y, w, h, 10);
+      ctx.fillStyle = this.direction === dir ? this.activeFill : this.fill;
       ctx.fill();
       if (this.stroke) {
         ctx.strokeStyle = this.stroke;
@@ -197,7 +162,6 @@ export class DPad2D extends Node2D {
         ctx.stroke();
       }
     }
-
     drawRoundedRectPath(ctx, ox + pad, oy + pad, arm, arm, 6);
     ctx.fillStyle = this.fill;
     ctx.fill();
