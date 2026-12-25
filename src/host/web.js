@@ -1,0 +1,131 @@
+// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
+
+function getCanvasPoint(e, canvas) {
+  const src =
+    (e.changedTouches && e.changedTouches[0]) ||
+    (e.touches && e.touches[0]) ||
+    e;
+  const cx = typeof src.clientX === 'number' ? src.clientX : 0;
+  const cy = typeof src.clientY === 'number' ? src.clientY : 0;
+  const rect = typeof canvas.getBoundingClientRect === 'function'
+    ? canvas.getBoundingClientRect()
+    : { left: 0, top: 0 };
+  return {
+    clientX: cx - (rect.left || 0),
+    clientY: cy - (rect.top || 0),
+    id: typeof src.identifier === 'number' ? src.identifier : (typeof e.pointerId === 'number' ? e.pointerId : 0),
+  };
+}
+
+export function createWebHost(options) {
+  const canvas = options.canvas;
+  const win = options.window || (typeof window !== 'undefined' ? window : globalThis);
+  const doc = options.document || (typeof document !== 'undefined' ? document : null);
+
+  const resizeListeners = new Set();
+  const visibilityListeners = new Set();
+  const pointerListeners = new Set();
+  const cleanups = [];
+
+  const getViewport = () => ({
+    width: Math.max(1, win.innerWidth || canvas.clientWidth || canvas.width || 390),
+    height: Math.max(1, win.innerHeight || canvas.clientHeight || canvas.height || 844),
+    dpr: win.devicePixelRatio || 1,
+  });
+
+  const emitResize = () => {
+    const vp = getViewport();
+    resizeListeners.forEach((fn) => fn(vp));
+  };
+
+  if (typeof win.addEventListener === 'function') {
+    win.addEventListener('resize', emitResize);
+    cleanups.push(() => win.removeEventListener('resize', emitResize));
+  }
+
+  if (doc && typeof doc.addEventListener === 'function') {
+    const onVis = () => {
+      const visible = doc.visibilityState !== 'hidden';
+      visibilityListeners.forEach((fn) => fn(visible));
+    };
+    doc.addEventListener('visibilitychange', onVis);
+    cleanups.push(() => doc.removeEventListener('visibilitychange', onVis));
+  }
+
+  const emitPointer = (type, e) => {
+    const pt = getCanvasPoint(e, canvas);
+    const payload = { type, clientX: pt.clientX, clientY: pt.clientY, id: pt.id };
+    pointerListeners.forEach((fn) => fn(payload));
+  };
+
+  const bindEvent = (target, name, handler, opts) => {
+    if (!target || typeof target.addEventListener !== 'function') return;
+    target.addEventListener(name, handler, opts);
+    cleanups.push(() => target.removeEventListener(name, handler, opts));
+  };
+
+  const useTouch = 'ontouchstart' in win;
+  if (useTouch) {
+    bindEvent(canvas, 'touchstart', (e) => emitPointer('down', e), { passive: true });
+    bindEvent(canvas, 'touchmove', (e) => emitPointer('move', e), { passive: true });
+    bindEvent(canvas, 'touchend', (e) => emitPointer('up', e), { passive: true });
+    bindEvent(canvas, 'touchcancel', (e) => emitPointer('cancel', e), { passive: true });
+  } else {
+    bindEvent(canvas, 'pointerdown', (e) => emitPointer('down', e));
+    bindEvent(canvas, 'pointermove', (e) => emitPointer('move', e));
+    bindEvent(canvas, 'pointerup', (e) => emitPointer('up', e));
+    bindEvent(canvas, 'pointercancel', (e) => emitPointer('cancel', e));
+  }
+
+  return {
+    canvas,
+    now() {
+      return typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now()
+        : Date.now();
+    },
+    requestFrame(cb) {
+      return win.requestAnimationFrame(cb);
+    },
+    cancelFrame(id) {
+      if (typeof win.cancelAnimationFrame === 'function') {
+        win.cancelAnimationFrame(id);
+      }
+    },
+    createImage() {
+      return new win.Image();
+    },
+    createOffscreenCanvas(width, height) {
+      if (!doc) return null;
+      const off = doc.createElement('canvas');
+      off.width = width;
+      off.height = height;
+      return off;
+    },
+    getViewport,
+    getSafeArea() {
+      return null;
+    },
+    onResize(fn) {
+      resizeListeners.add(fn);
+      return () => resizeListeners.delete(fn);
+    },
+    onVisibilityChange(fn) {
+      visibilityListeners.add(fn);
+      return () => visibilityListeners.delete(fn);
+    },
+    onPointer(fn) {
+      pointerListeners.add(fn);
+      return () => pointerListeners.delete(fn);
+    },
+    dispose() {
+      for (let i = 0; i < cleanups.length; i++) {
+        cleanups[i]();
+      }
+      cleanups.length = 0;
+      resizeListeners.clear();
+      visibilityListeners.clear();
+      pointerListeners.clear();
+    },
+  };
+}

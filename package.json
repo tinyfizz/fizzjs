@@ -1,0 +1,63 @@
+{
+  "name": "fizzjs",
+  "version": "0.0.1",
+  "description": "A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games across Web, Douyin Station, and Minigames.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "fizzjs",
+    "game-engine",
+    "canvas",
+    "canvas2d",
+    "2d",
+    "zero-dom",
+    "minigame",
+    "douyin",
+    "wechat",
+    "html5",
+    "casual-game"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./core": {
+      "types": "./src/core/index.d.ts",
+      "import": "./src/core/index.js"
+    },
+    "./2d": {
+      "types": "./src/2d/index.d.ts",
+      "import": "./src/2d/index.js"
+    },
+    "./juice": {
+      "types": "./src/juice/index.d.ts",
+      "import": "./src/juice/index.js"
+    },
+    "./host/web": {
+      "types": "./src/host/web.d.ts",
+      "import": "./src/host/web.js"
+    },
+    "./host/douyin-station": {
+      "types": "./src/host/douyin-station.d.ts",
+      "import": "./src/host/douyin-station.js"
+    },
+    "./host/headless": {
+      "types": "./src/host/headless.d.ts",
+      "import": "./src/host/headless.js"
+    }
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

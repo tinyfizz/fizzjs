@@ -1,0 +1,39 @@
+// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
+
+import type { Camera2D, Node2D, Node2DProps, Scene2D } from '../2d/index.js';
+
+export declare class ParticlePool extends Node2D {
+  constructor(props?: Node2DProps & { max?: number; maxTexts?: number });
+  burst(opts: {
+    x: number;
+    y: number;
+    count?: number;
+    colors?: string[];
+    speed?: number;
+    gravity?: number;
+    lifeMs?: number;
+    size?: number;
+  }): void;
+  floatText(opts: {
+    x: number;
+    y: number;
+    text: string;
+    color?: string;
+    stroke?: string;
+    fontSize?: number;
+    vy?: number;
+    durationMs?: number;
+  }): void;
+  readonly activeCount: number;
+}
+
+export interface JuiceController {
+  readonly particles: ParticlePool;
+  pop(node: Node2D, opts?: { scale?: number; scaleX?: number; scaleY?: number; pressMs?: number; durationMs?: number }): void;
+  shake(targetOrCamera: Node2D | Camera2D, intensity?: number, durationMs?: number): void;
+  burst(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number }): void;
+  floatText(pos: { x: number; y: number }, text: string, opts?: { color?: string; fontSize?: number; durationMs?: number }): void;
+  combo(count: number, pos: { x: number; y: number }): void;
+}
+
+export declare function createJuice(scene: Scene2D, options?: { maxParticles?: number; maxTexts?: number; zIndex?: number }): JuiceController;
