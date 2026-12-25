@@ -76,8 +76,12 @@ function renderMarkdown(md) {
         i++;
       }
       i++;
-      const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
-      html.push(`<pre><code${cls}>${escapeHtml(buf.join('\n'))}</code></pre>`);
+      if (lang.toLowerCase() === 'mermaid') {
+        html.push(`<div class="mermaid">${escapeHtml(buf.join('\n'))}</div>`);
+      } else {
+        const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
+        html.push(`<pre><code${cls}>${escapeHtml(buf.join('\n'))}</code></pre>`);
+      }
       continue;
     }
 
@@ -479,6 +483,19 @@ pre code {
 }
 
 .table-wrap { overflow-x: auto; margin: 16px 0; }
+.mermaid {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 16px;
+  margin: 18px 0;
+  overflow-x: auto;
+  text-align: center;
+}
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td {
   text-align: left;
@@ -508,15 +525,24 @@ td { color: #d5dcf7; }
   .doc-content { padding: 22px 18px; }
   .header-inner { padding: 10px 0; }
 }
+
+html:not([data-lang="zh-CN"]) [data-lang-block="zh-CN"] { display: none !important; }
+html[data-lang="zh-CN"] [data-lang-block="en"] { display: none !important; }
 `;
 
-function renderHeader({ base = '', active = '', lang = 'zh-CN', altHref = '' }) {
+function renderHeader({ base = '', active = '', lang = 'en', altHref = '', isLanding = false }) {
   const isZh = lang === 'zh-CN';
   const navDocsZh = `${base}zh-CN/index.html`;
   const navDocsEn = `${base}en/index.html`;
   const navDemo = `${base}demo/`;
+  const targetLocale = isZh ? 'en' : 'zh-CN';
   const switchLabel = isZh ? 'EN' : '中文';
   const switchHref = altHref || (isZh ? navDocsEn : navDocsZh);
+
+  const switchControl = isLanding
+    ? `<a href="#lang-zh" data-lang-block="en" onclick="window.__fizzSetLang('zh-CN');return false;">中文</a>
+      <a href="#lang-en" data-lang-block="zh-CN" onclick="window.__fizzSetLang('en');return false;">EN</a>`
+    : `<a href="${switchHref}" onclick="try{localStorage.setItem('fizzjs_locale','${targetLocale}')}catch(e){}">${switchLabel}</a>`;
 
   return `<header class="site-header">
   <div class="container header-inner">
@@ -525,11 +551,11 @@ function renderHeader({ base = '', active = '', lang = 'zh-CN', altHref = '' }) 
       <span class="badge">v${escapeHtml(pkg.version)}</span>
     </a>
     <nav class="nav">
-      <a href="${navDocsZh}" class="${active === 'zh-CN' ? 'active' : ''}">中文文档</a>
-      <a href="${navDocsEn}" class="${active === 'en' ? 'active' : ''}">Docs</a>
+      <a href="${navDocsZh}" class="${active === 'zh-CN' ? 'active' : ''}" onclick="try{localStorage.setItem('fizzjs_locale','zh-CN')}catch(e){}">中文文档</a>
+      <a href="${navDocsEn}" class="${active === 'en' ? 'active' : ''}" onclick="try{localStorage.setItem('fizzjs_locale','en')}catch(e){}">Docs</a>
       <a href="${navDemo}" target="_blank" rel="noopener">Demo</a>
       <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
-      <a href="${switchHref}">${switchLabel}</a>
+      ${switchControl}
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener" class="nav-tinyfizz">TinyFizz ↗</a>
     </nav>
   </div>
@@ -549,15 +575,92 @@ function renderFooter() {
 </footer>`;
 }
 
-function wrapPage({ title, description, canonical, body, base = '', active = '', lang = 'zh-CN', altHref = '' }) {
+function wrapPage({
+  title,
+  description,
+  canonical,
+  body,
+  base = '',
+  active = '',
+  lang = 'en',
+  altHref = '',
+  isLanding = false,
+  alternates = [],
+}) {
+  const localeBootScript = isLanding
+    ? `\n  <script>
+    (function () {
+      var KEY = 'fizzjs_locale';
+      function normalize(v) {
+        if (!v) return null;
+        return String(v).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en';
+      }
+      function detect() {
+        try {
+          var q = new URLSearchParams(location.search).get('lang');
+          if (q) {
+            var ql = normalize(q);
+            localStorage.setItem(KEY, ql);
+            return ql;
+          }
+          var saved = localStorage.getItem(KEY);
+          if (saved === 'zh-CN' || saved === 'en') return saved;
+        } catch (e) {}
+        var langs = (navigator.languages && navigator.languages.length)
+          ? navigator.languages
+          : [navigator.language || 'en'];
+        for (var i = 0; i < langs.length; i++) {
+          if (String(langs[i]).toLowerCase().indexOf('zh') === 0) return 'zh-CN';
+        }
+        return 'en';
+      }
+      function apply(l) {
+        document.documentElement.dataset.lang = l;
+        document.documentElement.lang = l;
+        document.title = l === 'zh-CN'
+          ? 'FizzJS — 超轻量、零 DOM、AI 友好的 2D 游戏引擎 | TinyFizz'
+          : 'FizzJS — Tiny Zero-DOM 2D Game Engine | by TinyFizz';
+      }
+      window.__fizzSetLang = function (l) {
+        var next = l === 'zh-CN' ? 'zh-CN' : 'en';
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        apply(next);
+      };
+      apply(detect());
+    })();
+  </script>`
+    : '';
+
+  const altLinks = alternates
+    .map((a) => `\n  <link rel="alternate" hreflang="${escapeHtml(a.hreflang)}" href="${escapeHtml(a.href)}" />`)
+    .join('');
+
+  const mermaidScript = body.includes('class="mermaid"')
+    ? `\n<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1f2440',
+      primaryTextColor: '#eef1ff',
+      primaryBorderColor: '#ff7b54',
+      lineColor: '#7dc4ff',
+      secondaryColor: '#171b31',
+      tertiaryColor: '#0f1221',
+    },
+  });
+</script>`
+    : '';
+
   return `<!doctype html>
-<html lang="${lang}">
+<html lang="${lang}" data-lang="${lang}">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />${localeBootScript}
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
-  <link rel="canonical" href="${escapeHtml(canonical)}" />
+  <link rel="canonical" href="${escapeHtml(canonical)}" />${altLinks}
   <link rel="icon" type="image/svg+xml" href="${base}assets/fizzjs-icon.svg" />
   <meta property="og:title" content="${escapeHtml(title)}" />
   <meta property="og:description" content="${escapeHtml(description)}" />
@@ -565,9 +668,9 @@ function wrapPage({ title, description, canonical, body, base = '', active = '',
   <style>${SHARED_CSS}</style>
 </head>
 <body>
-${renderHeader({ base, active, lang, altHref })}
+${renderHeader({ base, active, lang, altHref, isLanding })}
 ${body}
-${renderFooter()}
+${renderFooter()}${mermaidScript}
 </body>
 </html>`;
 }
@@ -576,40 +679,75 @@ function buildLanding() {
   const body = `<main class="container">
   <section class="hero">
     <img src="assets/fizzjs-logo.svg" alt="FizzJS" class="hero-logo" />
-    <h1>超轻量、零 DOM、AI 友好的 2D 休闲游戏引擎</h1>
-    <p class="lead">
-      A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games.
-      一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与单文件 HTML 兴趣卡。
-    </p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="zh-CN/getting-started.html">快速开始（中文）</a>
-      <a class="btn" href="en/getting-started.html">Get Started (EN)</a>
-      <a class="btn" href="demo/" target="_blank" rel="noopener">运行在线 Demo ↗</a>
-      <a class="btn" href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
+    <div data-lang-block="en">
+      <h1>A tiny, zero-DOM, AI-friendly 2D game engine</h1>
+      <p class="lead">
+        Built for beginners using AI, indie product makers, and game developers.
+        Write once — ship to Web H5, Douyin Station, Douyin &amp; WeChat Minigames, and single-file HTML cards.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="en/getting-started.html">Get Started</a>
+        <a class="btn" href="demo/" target="_blank" rel="noopener">Run Live Demo ↗</a>
+        <a class="btn" href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="#lang-zh" onclick="window.__fizzSetLang('zh-CN');return false;">简体中文</a>
+      </div>
+    </div>
+    <div data-lang-block="zh-CN">
+      <h1>超轻量、零 DOM、AI 友好的 2D 休闲游戏引擎</h1>
+      <p class="lead">
+        面向用 AI 做游戏的小白创作者、产品经理与前端/游戏开发者。
+        一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与单文件 HTML 兴趣卡。
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="zh-CN/getting-started.html">快速开始</a>
+        <a class="btn" href="demo/" target="_blank" rel="noopener">运行在线 Demo ↗</a>
+        <a class="btn" href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="#lang-en" onclick="window.__fizzSetLang('en');return false;">English</a>
+      </div>
     </div>
   </section>
 
-  <section class="grid">
+  <section class="grid" data-lang-block="en">
     <article class="card">
-      <h3>零 DOM 宿主抽象</h3>
-      <p>核心层与渲染层完全独立于浏览器与具体 SDK，时钟、视口、安全区与指针事件通过 <code>HostAdapter</code> 注入。</p>
+      <h3>AI &amp; Vibe-Coder Friendly</h3>
+      <p>Plain, readable JavaScript with zero heavy editor lock-in, plus a built-in <code>headless</code> host for automated Node.js gameplay tests.</p>
+    </article>
+    <article class="card">
+      <h3>Built-in Game Juice</h3>
+      <p>Nine-slice UI, spring tweens, pooled particles, screen shake, and floating text (<code>juice.pop</code> / <code>burst</code> / <code>floatText</code>).</p>
+    </article>
+    <article class="card">
+      <h3>Zero-DOM HostAdapter Core</h3>
+      <p>Decoupled from browsers and specific SDKs — safe across Web, Douyin Station, and WeChat/Douyin Minigames.</p>
+    </article>
+    <article class="card">
+      <h3>Ultra-Light &amp; Theme-Ready</h3>
+      <p>Subpath exports (<code>fizzjs/core</code>, <code>2d</code>, <code>juice</code>, <code>host/*</code>) with strict gzip budgets and fast <code>ThemeConfig</code> reskinning.</p>
+    </article>
+  </section>
+
+  <section class="grid" data-lang-block="zh-CN">
+    <article class="card">
+      <h3>AI 友好，小白也能做游戏</h3>
+      <p>纯声明式 JS 代码、无重型编辑器锁死，内置 <code>headless</code> 无头宿主，方便 AI 生成、修改与自动测试。</p>
     </article>
     <article class="card">
       <h3>开箱即用的 Game Juice</h3>
-      <p>内置九宫格 UI、场景级弹性缓动、对象池粒子、震屏与飘字（<code>juice.pop</code> / <code>burst</code> / <code>floatText</code>）。</p>
+      <p>告别“AI 塑料感”：内置九宫格 UI、弹性缓动、对象池粒子、震屏与飘字（<code>juice.pop</code> / <code>burst</code> / <code>floatText</code>）。</p>
     </article>
     <article class="card">
-      <h3>极低包体与按需导出</h3>
-      <p>子路径导出 <code>fizzjs/core</code>、<code>fizzjs/2d</code>、<code>fizzjs/juice</code> 与 <code>fizzjs/host/*</code>，严格控制 gzip 预算。</p>
+      <h3>零 DOM 宿主抽象内核</h3>
+      <p>时钟、视口、安全区与指针事件通过 <code>HostAdapter</code> 注入，一套代码跑通 Web、抖音小站与微信/抖音小游戏。</p>
     </article>
     <article class="card">
-      <h3>AI 友好与无头测试</h3>
-      <p>纯声明式 JS/TS 代码，内置 <code>headless</code> 无头宿主，可在 Node.js 中直接跑自动化玩法测试。</p>
+      <h3>极低包体与快速换皮</h3>
+      <p>按需子路径导出，严格控制 gzip 首包体积，配合 <code>ThemeConfig</code> 支持 1～3 天快速换皮上架。</p>
     </article>
   </section>
 
   <section class="snippet-card">
-    <h2>Quick Preview</h2>
+    <h2 data-lang-block="en">Quick Preview</h2>
+    <h2 data-lang-block="zh-CN">快速预览</h2>
     <pre><code class="language-js">import { createApp } from 'fizzjs/core';
 import { Scene2D, NineSlice } from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
@@ -631,7 +769,11 @@ app.start();</code></pre>
   </section>
 
   <section class="tinyfizz-banner">
-    <div>
+    <div data-lang-block="en">
+      <h2>Made by TinyFizz</h2>
+      <p>Want to play original instant casual games and AI-meme interactive cards built by TinyFizz? Jump straight into TinyFizz Arcade.</p>
+    </div>
+    <div data-lang-block="zh-CN">
       <h2>Made by TinyFizz</h2>
       <p>想体验 TinyFizz 工作室的原创休闲小游戏与 AI 玩梗兴趣卡？立即前往 TinyFizz 官网游乐场秒开局。</p>
     </div>
@@ -646,8 +788,13 @@ app.start();</code></pre>
     body,
     base: '',
     active: '',
-    lang: 'zh-CN',
-    altHref: 'en/index.html',
+    lang: 'en',
+    isLanding: true,
+    alternates: [
+      { hreflang: 'x-default', href: `${SITE_URL}/` },
+      { hreflang: 'en', href: `${SITE_URL}/en/index.html` },
+      { hreflang: 'zh-CN', href: `${SITE_URL}/zh-CN/index.html` },
+    ],
   });
   fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 }
@@ -694,6 +841,11 @@ function buildDocsForLocale(locale) {
       active: locale,
       lang: isZh ? 'zh-CN' : 'en',
       altHref: `../${otherLocale}/${page.slug}.html`,
+      alternates: [
+        { hreflang: 'x-default', href: `${SITE_URL}/en/${page.slug}.html` },
+        { hreflang: 'en', href: `${SITE_URL}/en/${page.slug}.html` },
+        { hreflang: 'zh-CN', href: `${SITE_URL}/zh-CN/${page.slug}.html` },
+      ],
     });
     fs.writeFileSync(path.join(outDir, `${page.slug}.html`), html, 'utf8');
   }
