@@ -13,7 +13,9 @@ export class Scene2D extends Node2D {
     super(props);
     this._isScene = true;
     this.background = props.background || null;
-    this.clear = props.clear !== false;
+    this.clearBeforeRender = props.clearBeforeRender !== undefined
+      ? Boolean(props.clearBeforeRender)
+      : props.clear !== false;
     this.camera = new Camera2D();
     this.tweens = new TweenManager();
     this.timers = new TimerManager();
@@ -240,7 +242,7 @@ export class Scene2D extends Node2D {
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (this.clear) {
+    if (this.clearBeforeRender) {
       ctx.clearRect(0, 0, pw, ph);
     }
 

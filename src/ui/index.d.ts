@@ -18,6 +18,10 @@ export declare class Badge2D extends Node2D {
   });
   text: string;
   label: Text2D;
+  fill: BoxFill;
+  stroke: string | null;
+  strokeWidth: number;
+  gloss: boolean | number;
 }
 
 export declare class IconButton2D extends Node2D {
@@ -50,6 +54,13 @@ export declare class IconButton2D extends Node2D {
   subtitle: string;
   badge: string | number | null;
   disabled: boolean;
+  fill: BoxFill;
+  pressedFill: BoxFill;
+  disabledFill: BoxFill;
+  stroke: string | null;
+  strokeWidth: number;
+  radius: number;
+  gloss: boolean | number;
 }
 
 export declare class Modal2D extends Node2D {
@@ -63,6 +74,8 @@ export declare class Modal2D extends Node2D {
     cardStroke?: string | null;
   });
   card: Stack2D;
+  backdropFill: string | null;
+  closeOnBackdrop: boolean;
   addContent(...nodes: Node2D[]): this;
   open(): this;
   close(): this;
@@ -85,6 +98,10 @@ export declare class RichText2D extends Node2D {
     align?: 'left' | 'center' | 'right';
   });
   segments: RichTextSegment[];
+  fontSize: number;
+  fontFamily: string;
+  defaultColor: string;
+  align: 'left' | 'center' | 'right';
 }
 
 export declare class Toast2D extends Node2D {
@@ -94,5 +111,9 @@ export declare class Toast2D extends Node2D {
     textColor?: string;
     fontSize?: number;
   });
+  fill: string | null;
+  stroke: string | null;
+  textColor: string;
+  fontSize: number;
   show(text: string, durationMs?: number): this;
 }

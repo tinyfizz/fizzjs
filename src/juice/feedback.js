@@ -13,6 +13,7 @@ export function createJuice(scene, options = {}) {
 
   const targetLayer = options.layer === 'hud' && scene.hud ? scene.hud : scene;
   targetLayer.add(particles);
+  const shakeOrigins = new WeakMap();
 
   return {
     particles,
@@ -38,7 +39,8 @@ export function createJuice(scene, options = {}) {
         targetOrCamera.shake(intensity, durationMs);
         return;
       }
-      const originX = targetOrCamera.x || 0;
+      const originX = shakeOrigins.has(targetOrCamera) ? shakeOrigins.get(targetOrCamera) : (targetOrCamera.x || 0);
+      shakeOrigins.set(targetOrCamera, originX);
       scene.tweens.killOf(targetOrCamera);
       scene.tweens
         .to(targetOrCamera, { x: originX + intensity }, durationMs * 0.25, Ease.quadOut)
@@ -46,7 +48,9 @@ export function createJuice(scene, options = {}) {
           scene.tweens
             .to(targetOrCamera, { x: originX - intensity * 0.7 }, durationMs * 0.35, Ease.quadInOut)
             .onComplete(() => {
-              scene.tweens.to(targetOrCamera, { x: originX }, durationMs * 0.4, Ease.quadOut);
+              scene.tweens.to(targetOrCamera, { x: originX }, durationMs * 0.4, Ease.quadOut).onComplete(() => {
+                shakeOrigins.delete(targetOrCamera);
+              });
             });
         });
     },
@@ -72,14 +76,22 @@ export function createJuice(scene, options = {}) {
         onUpdate(target);
         return null;
       }
+      let last = null;
+      const emit = (v) => {
+        const rounded = Math.round(v);
+        if (rounded !== last) {
+          last = rounded;
+          onUpdate(rounded);
+        }
+      };
       const proxy = {
         get v() { return state.v; },
         set v(val) {
           state.v = val;
-          onUpdate(Math.round(val));
+          emit(val);
         },
       };
-      return scene.tweens.to(proxy, { v: target }, dur, Ease.quadOut).onComplete(() => onUpdate(target));
+      return scene.tweens.to(proxy, { v: target }, dur, Ease.quadOut).onComplete(() => emit(target));
     },
 
     pulse(node, opts = {}) {

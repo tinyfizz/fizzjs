@@ -264,7 +264,7 @@ export class Text2D extends Node2D {
     if (!this._text) {
       this._lines = [];
       this._computedFontSize = size;
-      this._lastConstraintW = limitW;
+      this._lastConstraintW = constraintW > 0 ? constraintW : 0;
       this._textDirty = false;
       if (!this._explicitWidth) this._width = 0;
       if (!this._explicitHeight) this._height = 0;
@@ -318,7 +318,7 @@ export class Text2D extends Node2D {
 
     this._lines = lines;
     this._computedFontSize = size;
-    this._lastConstraintW = limitW;
+    this._lastConstraintW = constraintW > 0 ? constraintW : 0;
     this._textDirty = false;
 
     if (!this._explicitWidth) {
@@ -330,7 +330,7 @@ export class Text2D extends Node2D {
   }
 
   _measure(ctx, maxWidth = 0) {
-    if (this._textDirty || this._layoutDirty || (maxWidth > 0 && maxWidth !== this._lastConstraintW)) {
+    if (this._textDirty || this._layoutDirty || maxWidth !== this._lastConstraintW) {
       this._computeMetrics(ctx, maxWidth);
     }
     return { width: this._width, height: this._height };

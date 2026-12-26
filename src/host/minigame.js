@@ -23,6 +23,7 @@ function createMinigameAudio(api, audioMap) {
   const sfxCache = new Map();
   let bgmCtx = null;
   let bgmSrc = '';
+  let bgmPlaying = false;
   let muted = false;
 
   const resolveSrc = (keyOrUrl) => {
@@ -62,6 +63,7 @@ function createMinigameAudio(api, audioMap) {
           bgmSrc = src;
           bgmCtx.src = src;
         }
+        bgmPlaying = true;
         bgmCtx.loop = opts.loop !== undefined ? Boolean(opts.loop) : true;
         bgmCtx.volume = opts.volume !== undefined ? opts.volume : 0.4;
         if (!muted) bgmCtx.play();
@@ -71,6 +73,7 @@ function createMinigameAudio(api, audioMap) {
     },
 
     stopBgm() {
+      bgmPlaying = false;
       if (bgmCtx && typeof bgmCtx.stop === 'function') {
         try {
           bgmCtx.stop();
@@ -91,7 +94,7 @@ function createMinigameAudio(api, audioMap) {
             bgmCtx.pause();
           } catch (_err) {}
         }
-      } else if (bgmCtx && bgmSrc && typeof bgmCtx.play === 'function') {
+      } else if (bgmCtx && bgmPlaying && typeof bgmCtx.play === 'function') {
         try {
           bgmCtx.play();
         } catch (_err) {}

@@ -33,7 +33,7 @@ export class Badge2D extends Node2D {
   _measure(ctx, maxWidth = 0) {
     const [pt, pr, pb, pl] = this.padding;
     const limit = this._explicitWidth ? Math.max(0, this._width - pl - pr) : (maxWidth > 0 ? Math.max(0, maxWidth - pl - pr) : 0);
-    if (limit > 0) this.label.maxWidth = limit;
+    this.label.maxWidth = limit;
     const m = this.label._measure(ctx, limit);
     if (!this._explicitWidth) this._width = Math.max(this.minWidth || 0, m.width + pl + pr);
     if (!this._explicitHeight) this._height = Math.max(this.minHeight || 0, m.height + pt + pb);
@@ -106,6 +106,31 @@ export class IconButton2D extends Node2D {
     if (this._disabled) this._pressed = false;
   }
 
+  _measure(ctx, maxWidth = 0) {
+    const scene = this._getScene();
+    const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+    let textW = 0;
+    if (this.title) {
+      if (ctx) ctx.font = `bold ${this.fontSize}px ${fam}`;
+      textW = Math.max(textW, ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this.title).width : this.title.length * this.fontSize * 0.65);
+    }
+    if (this.subtitle) {
+      if (ctx) ctx.font = `${this.subtitleFontSize}px ${fam}`;
+      textW = Math.max(textW, ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this.subtitle).width : this.subtitle.length * this.subtitleFontSize * 0.65);
+    }
+    const iconPad = this.icon ? this.iconSize + 14 : 0;
+    const naturalW = textW + iconPad + 32;
+    const naturalH = this.subtitle ? this.fontSize + this.subtitleFontSize + 28 : Math.max(this.icon ? this.iconSize + 20 : 0, this.fontSize + 28);
+    if (!this._explicitWidth) {
+      const clamped = maxWidth > 0 ? Math.min(maxWidth, naturalW) : naturalW;
+      this._width = Math.max(this.minWidth || 0, clamped);
+    }
+    if (!this._explicitHeight) {
+      this._height = Math.max(this.minHeight || 0, naturalH);
+    }
+    return { width: this._width, height: this._height };
+  }
+
   _hitTest(px, py) {
     if (this._disabled) return null;
     return super._hitTest(px, py);
@@ -162,28 +187,35 @@ export class IconButton2D extends Node2D {
 
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
-    if (this.title) {
-      ctx.fillStyle = this.titleColor;
-      ctx.font = `bold ${this.fontSize}px ${fam}`;
-      ctx.fillText(this.title, textX, dy + (this.subtitle ? h * 0.37 : h * 0.5));
-    }
-    if (this.subtitle) {
-      ctx.fillStyle = this.subtitleColor;
-      ctx.font = `${this.subtitleFontSize}px ${fam}`;
-      ctx.fillText(this.subtitle, textX, dy + h * 0.68);
-    }
+    const availW = Math.max(20, hasIcon ? w - padX * 2 - this.iconSize - 10 : w - padX * 2);
+    const drawFit = (str, fs, weight, color, yPos) => {
+      let size = fs;
+      ctx.font = `${weight} ${size}px ${fam}`;
+      if (typeof ctx.measureText === 'function') {
+        const tw = ctx.measureText(str).width;
+        if (tw > availW && tw > 0) {
+          size = Math.max(10, Math.floor(size * (availW / tw)));
+          ctx.font = `${weight} ${size}px ${fam}`;
+        }
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(str, textX, yPos);
+    };
+    if (this.title) drawFit(this.title, this.fontSize, 'bold', this.titleColor, dy + (this.subtitle ? h * 0.37 : h * 0.5));
+    if (this.subtitle) drawFit(this.subtitle, this.subtitleFontSize, 'normal', this.subtitleColor, dy + h * 0.68);
 
     if (this.badge !== null && this.badge !== undefined && this.badge !== '') {
       const bText = String(this.badge);
-      const br = 13;
+      ctx.font = `bold 14px ${fam}`;
+      const btw = typeof ctx.measureText === 'function' ? ctx.measureText(bText).width : bText.length * 8;
+      const bh = 26;
+      const bw = Math.max(bh, btw + 14);
       const bx = dx + w - 4;
       const by = dy + 4;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      drawRoundedRectPath(ctx, bx - bw * 0.5, by - bh * 0.5, bw, bh, bh * 0.5);
       ctx.fillStyle = this.badgeFill;
       ctx.fill();
       ctx.fillStyle = this.badgeColor;
-      ctx.font = `bold 14px ${fam}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(bText, bx, by + 1);
@@ -196,21 +228,23 @@ export class Modal2D extends Node2D {
     super({ visible: false, interactive: true, zIndex: props.zIndex !== undefined ? props.zIndex : 900, ...props });
     this.backdropFill = props.backdropFill !== undefined ? props.backdropFill : 'rgba(2, 6, 23, 0.72)';
     this.closeOnBackdrop = Boolean(props.closeOnBackdrop);
+    this._cardWidth = props.cardWidth || 560;
     this.card = new Stack2D({
       direction: 'column',
       gap: props.gap !== undefined ? props.gap : 16,
       padding: props.padding !== undefined ? props.padding : [28, 24],
       align: 'stretch',
       anchor: 'center',
-      width: props.cardWidth || 560,
-      fill: props.cardFill || {
+      interactive: true,
+      width: this._cardWidth,
+      fill: props.cardFill !== undefined ? props.cardFill : {
         type: 'linear',
         stops: [
           { offset: 0, color: 'rgba(30, 41, 88, 0.96)' },
           { offset: 1, color: 'rgba(15, 23, 42, 0.96)' },
         ],
       },
-      stroke: props.cardStroke || 'rgba(148, 163, 184, 0.35)',
+      stroke: props.cardStroke !== undefined ? props.cardStroke : 'rgba(148, 163, 184, 0.35)',
       strokeWidth: 2,
       gloss: 0.12,
       radius: 26,
@@ -249,6 +283,7 @@ export class Modal2D extends Node2D {
     this.x = rect.left;
     this.y = rect.top;
     this._setLayoutSize(rect.width, rect.height);
+    this.card.width = Math.min(this._cardWidth, Math.max(200, rect.width - 48));
     this.card.x = rect.width * 0.5;
     this.card.y = rect.height * 0.5;
     this._layoutDirty = false;
@@ -269,11 +304,15 @@ export class RichText2D extends Node2D {
     this.fontFamily = props.fontFamily || '';
     this.defaultColor = props.fill || '#ffffff';
     this.align = props.align || 'center';
+    this._segWidths = [];
+    this._totalW = 0;
+    this._textDirty = true;
   }
 
   get segments() { return this._segments; }
   set segments(v) {
     this._segments = Array.isArray(v) ? v : [];
+    this._textDirty = true;
     this.markLayoutDirty();
   }
 
@@ -282,14 +321,19 @@ export class RichText2D extends Node2D {
     const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
     let totalW = 0;
     let maxH = this.fontSize * 1.25;
+    this._segWidths.length = this._segments.length;
     for (let i = 0; i < this._segments.length; i++) {
       const seg = this._segments[i];
       const fs = seg.fontSize || this.fontSize;
       const fw = seg.bold ? 'bold' : (seg.fontWeight || 'normal');
       if (ctx) ctx.font = `${fw} ${fs}px ${fam}`;
-      totalW += ctx && typeof ctx.measureText === 'function' ? ctx.measureText(String(seg.text || '')).width : String(seg.text || '').length * fs * 0.6;
+      const w = ctx && typeof ctx.measureText === 'function' ? ctx.measureText(String(seg.text || '')).width : String(seg.text || '').length * fs * 0.6;
+      this._segWidths[i] = w;
+      totalW += w;
       if (fs * 1.25 > maxH) maxH = fs * 1.25;
     }
+    this._totalW = totalW;
+    this._textDirty = false;
     if (!this._explicitWidth) this._width = totalW;
     if (!this._explicitHeight) this._height = maxH;
     return { width: this._width, height: this._height };
@@ -297,23 +341,15 @@ export class RichText2D extends Node2D {
 
   _drawSelf(ctx) {
     if (!this._segments.length) return;
+    if (this._textDirty || this._segWidths.length !== this._segments.length) {
+      this._measure(ctx);
+    }
     const scene = this._getScene();
     const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
-    let totalW = 0;
-    const widths = [];
-    for (let i = 0; i < this._segments.length; i++) {
-      const seg = this._segments[i];
-      const fs = seg.fontSize || this.fontSize;
-      const fw = seg.bold ? 'bold' : (seg.fontWeight || 'normal');
-      ctx.font = `${fw} ${fs}px ${fam}`;
-      const w = typeof ctx.measureText === 'function' ? ctx.measureText(String(seg.text || '')).width : String(seg.text || '').length * fs * 0.6;
-      widths.push(w);
-      totalW += w;
-    }
     const left = -this._width * this._anchor[0];
     const cy = -this._height * this._anchor[1] + this._height * 0.5;
-    let curX = this.align === 'center' ? left + (this._width - totalW) * 0.5
-      : this.align === 'right' ? left + this._width - totalW
+    let curX = this.align === 'center' ? left + (this._width - this._totalW) * 0.5
+      : this.align === 'right' ? left + this._width - this._totalW
       : left;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -324,7 +360,7 @@ export class RichText2D extends Node2D {
       ctx.font = `${fw} ${fs}px ${fam}`;
       ctx.fillStyle = seg.color || this.defaultColor;
       ctx.fillText(String(seg.text || ''), curX, cy);
-      curX += widths[i];
+      curX += this._segWidths[i];
     }
   }
 }
@@ -332,8 +368,8 @@ export class RichText2D extends Node2D {
 export class Toast2D extends Node2D {
   constructor(props = {}) {
     super({ anchor: 'center', visible: false, zIndex: 950, ...props });
-    this.fill = props.fill || 'rgba(15, 23, 42, 0.92)';
-    this.stroke = props.stroke || 'rgba(148, 163, 184, 0.35)';
+    this.fill = props.fill !== undefined ? props.fill : 'rgba(15, 23, 42, 0.92)';
+    this.stroke = props.stroke !== undefined ? props.stroke : 'rgba(148, 163, 184, 0.35)';
     this.textColor = props.textColor || '#ffffff';
     this.fontSize = props.fontSize || 22;
     this._text = '';
@@ -345,7 +381,20 @@ export class Toast2D extends Node2D {
     this._remainMs = Math.max(100, durationMs);
     this.visible = true;
     this.alpha = 1;
+    this.markLayoutDirty();
     return this;
+  }
+
+  _measure(ctx) {
+    const scene = this._getScene();
+    const fam = (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+    if (ctx) ctx.font = `bold ${this.fontSize}px ${fam}`;
+    const tw = this._text
+      ? (ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this._text).width : this._text.length * this.fontSize * 0.7)
+      : 0;
+    if (!this._explicitWidth) this._width = this._text ? Math.max(140, tw + 44) : 0;
+    if (!this._explicitHeight) this._height = this._text ? this.fontSize + 28 : 0;
+    return { width: this._width, height: this._height };
   }
 
   _update(dtMs) {
@@ -362,23 +411,27 @@ export class Toast2D extends Node2D {
 
   _drawSelf(ctx) {
     if (!this._text) return;
+    if (this._width <= 0 || this._height <= 0) this._measure(ctx);
     const scene = this._getScene();
     const fam = (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
-    ctx.font = `bold ${this.fontSize}px ${fam}`;
-    const tw = typeof ctx.measureText === 'function' ? ctx.measureText(this._text).width : this._text.length * this.fontSize * 0.7;
-    const w = Math.max(140, tw + 44);
-    const h = this.fontSize + 28;
-    drawRoundedRectPath(ctx, -w * 0.5, -h * 0.5, w, h, h * 0.5);
-    ctx.fillStyle = this.fill;
-    ctx.fill();
+    const w = this._width;
+    const h = this._height;
+    const dx = -w * this._anchor[0];
+    const dy = -h * this._anchor[1];
+    drawRoundedRectPath(ctx, dx, dy, w, h, h * 0.5);
+    if (this.fill) {
+      ctx.fillStyle = this.fill;
+      ctx.fill();
+    }
     if (this.stroke) {
       ctx.strokeStyle = this.stroke;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
+    ctx.font = `bold ${this.fontSize}px ${fam}`;
     ctx.fillStyle = this.textColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(this._text, 0, 1);
+    ctx.fillText(this._text, dx + w * 0.5, dy + h * 0.5 + 1);
   }
 }

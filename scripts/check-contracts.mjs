@@ -20,6 +20,7 @@ const FORBIDDEN_PATTERNS = [
   { name: 'requestAnimationFrame', regex: /\brequestAnimationFrame\b/g },
   { name: 'Path2D', regex: /\bPath2D\b/g },
   { name: 'roundRect', regex: /\broundRect\b/g },
+  { name: 'ctx.clip()', regex: /\.\s*clip\s*\(/g },
   { name: 'lineDashOffset', regex: /\blineDashOffset\b/g },
   { name: 'setTimeout', regex: /\bsetTimeout\b/g },
   { name: 'setInterval', regex: /\bsetInterval\b/g },

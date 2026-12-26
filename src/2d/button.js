@@ -107,7 +107,7 @@ export class Button2D extends Node2D {
     const labelLimit = this._explicitWidth
       ? Math.max(0, this._width - pl - pr)
       : (maxWidth > 0 ? Math.max(0, maxWidth - pl - pr) : 0);
-    if (labelLimit > 0) this.label.maxWidth = labelLimit;
+    this.label.maxWidth = labelLimit;
     const m = this.label._measure(ctx, labelLimit);
     if (!this._explicitWidth) {
       this._width = Math.max(this.minWidth || 0, m.width + pl + pr);

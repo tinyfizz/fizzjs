@@ -92,7 +92,7 @@ fizzjs/
 Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
 1. Access `window`, `document`, `HTMLElement`, `new Image()`, `new Audio()`, `localStorage`, or `requestAnimationFrame` directly.
 2. Write to `ctx.lineDashOffset`.
-3. Use `Path2D`, `ctx.roundRect`, or mutate `CanvasRenderingContext2D.prototype`.
+3. Use `Path2D`, `ctx.roundRect`, `ctx.clip()`, or mutate `CanvasRenderingContext2D.prototype`.
 4. Read `canvas.ownerDocument`, `canvas.parentElement`, or `canvas.parentNode`.
 5. Read non-contract pointer properties such as `event.canvasX` or `event.canvasY`.
 6. Use unsupported advanced `globalCompositeOperation` blend modes (stick to `source-over` and `lighter`).
@@ -104,7 +104,7 @@ Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
 
 ### Tiered Gzip Budgets (Enforced by `scripts/check-contracts.mjs` on unminified source)
 - `fizzjs/core`: **≤ 8 KB** gzip
-- `fizzjs/core` + `fizzjs/2d`: **≤ 20 KB** gzip
+- `fizzjs/core` + `fizzjs/2d`: **≤ 21 KB** gzip
 - Full `core` + `2d` + `juice` + 1 host adapter: **≤ 35 KB** gzip
 
 ### Required Checks Before Finishing Any Change
@@ -112,3 +112,11 @@ Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
 2. Run `node --test tests/*.test.js` (`npm test`) — confirm 100% pass.
 3. Keep `src/**/*.d.ts`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/` in sync.
 4. For changes affecting `examples/douyin-station-demo`, sync `vendor/fizzjs` and verify with `douyin-interact-bridge-cli check` when available.
+
+---
+
+## 7. Release & Code Review Redlines (Mandatory)
+
+1. **NEVER tag, push a release tag, or run `npm run release` / `npm publish` without an explicit release instruction from the user.**
+2. **Updating version numbers (`package.json`) or `CHANGELOG.md` is NOT permission to publish.** Even if the user discusses a version number or asks to update `CHANGELOG.md` / bump `package.json`, you MUST NOT tag or publish unless the user explicitly says to release/publish.
+3. **Mandatory Code Review before any release:** Before requesting or executing a release, perform a thorough line-by-line review of the full diff (edge cases, `.d.ts` sync, host contracts, and real interactive regression tests), report any findings to the user, and wait for explicit release approval.

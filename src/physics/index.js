@@ -26,7 +26,8 @@ export function circleRectOverlap(circle, rect) {
 }
 
 export function stepBody(body, dtMs, options = {}) {
-  const dt = Math.max(0, dtMs) * 0.001;
+  const clampedDtMs = Math.max(0, dtMs || 0);
+  const dt = clampedDtMs * 0.001;
   const gravity = options.gravity !== undefined ? options.gravity : 1400;
   const drag = options.drag !== undefined ? options.drag : 0;
   const bounce = options.bounce !== undefined ? options.bounce : 0.35;
@@ -36,7 +37,7 @@ export function stepBody(body, dtMs, options = {}) {
 
   body.vy = (body.vy || 0) + gravity * dt;
   if (drag > 0) {
-    const damp = Math.pow(Math.max(0, 1 - drag), dtMs / 16.67);
+    const damp = Math.pow(Math.max(0, 1 - drag), clampedDtMs / 16.67);
     body.vx = (body.vx || 0) * damp;
     body.vy *= damp;
   } else {
@@ -66,7 +67,8 @@ export function stepBody(body, dtMs, options = {}) {
       bounced = true;
     } else if (bounds.bottom !== undefined && body.y + hh > bounds.bottom) {
       body.y = bounds.bottom - hh;
-      if (Math.abs(body.vy) > 40 && bounce > 0) {
+      const settleThreshold = Math.max(40, Math.abs(gravity) * dt * 1.5);
+      if (Math.abs(body.vy) > settleThreshold && bounce > 0) {
         body.vy = -Math.abs(body.vy) * bounce;
         bounced = true;
       } else {
@@ -131,9 +133,9 @@ export function resolveCircleCollision(a, b, restitution = 0.4) {
   const distSq = dx * dx + dy * dy;
   if (distSq >= minDist * minDist || minDist <= 0) return false;
 
-  const dist = Math.sqrt(distSq) || 0.0001;
-  const nx = dx / dist;
-  const ny = dy / dist;
+  const dist = Math.sqrt(distSq);
+  const nx = dist > 1e-8 ? dx / dist : 1;
+  const ny = dist > 1e-8 ? dy / dist : 0;
   const overlap = minDist - dist;
   const ma = a.mass !== undefined ? a.mass : 1;
   const mb = b.mass !== undefined ? b.mass : 1;

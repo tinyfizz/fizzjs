@@ -142,9 +142,9 @@ export type SceneBackground = string | LinearGradientSpec | ImageBackgroundSpec 
 export type BoxFill = string | LinearGradientSpec | null;
 
 export declare class Scene2D extends Node2D {
-  constructor(props?: Node2DProps & { background?: SceneBackground; clear?: boolean });
+  constructor(props?: Node2DProps & { background?: SceneBackground; clear?: boolean; clearBeforeRender?: boolean });
   background: SceneBackground;
-  clear: boolean;
+  clearBeforeRender: boolean;
   camera: Camera2D;
   tweens: TweenManager;
   timers: TimerManager;
@@ -240,6 +240,13 @@ export declare class Text2D extends Node2D {
   fontFamily: string;
   fontWeight: string;
   fill: string;
+  stroke: string | null;
+  strokeWidth: number;
+  align: 'left' | 'center' | 'right';
+  shadowColor: string | null;
+  shadowBlur: number;
+  shadowOffsetX: number;
+  shadowOffsetY: number;
   lineHeight: number;
   wrap: boolean;
   maxLines: number;
@@ -317,8 +324,8 @@ export declare class Button2D extends Node2D {
     label?: string;
     texture?: string | ImageLike | null;
     slice?: [number, number, number, number];
-    pressedFill?: string | null;
-    disabledFill?: string;
+    pressedFill?: BoxFill;
+    disabledFill?: BoxFill;
     fontSize?: number;
     fontFamily?: string;
     fontWeight?: string;
@@ -333,20 +340,31 @@ export declare class Button2D extends Node2D {
   text: string;
   disabled: boolean;
   label: Text2D;
+  fill: BoxFill;
+  pressedFill: BoxFill;
+  disabledFill: BoxFill;
+  stroke: string | null;
+  strokeWidth: number;
+  radius: number;
+  gloss: boolean | number;
+  padding: [number, number, number, number];
+  pressedScale: number;
+  texture: string | ImageLike | null;
+  slice: [number, number, number, number];
 }
 
 export declare class ProgressBar2D extends Node2D {
   constructor(props?: Node2DProps & {
     value?: number;
     trackFill?: string | null;
-    fill?: string | null;
+    fill?: BoxFill;
     stroke?: string | null;
     strokeWidth?: number;
     radius?: number;
   });
   value: number;
   trackFill: string | null;
-  fill: string | null;
+  fill: BoxFill;
   stroke: string | null;
   strokeWidth: number;
   radius: number;

@@ -92,8 +92,8 @@ export class ParticlePool extends Node2D {
 
   confetti(opts = {}) {
     this.burst({
-      x: opts.x || 360,
-      y: opts.y || 420,
+      x: opts.x !== undefined ? opts.x : 360,
+      y: opts.y !== undefined ? opts.y : 420,
       count: opts.count || 36,
       speed: opts.speed || 380,
       gravity: opts.gravity !== undefined ? opts.gravity : 520,
@@ -114,7 +114,7 @@ export class ParticlePool extends Node2D {
       t.vy = opts.vy !== undefined ? opts.vy : -110;
       t.text = String(opts.text || '');
       t.color = opts.color || '#fde047';
-      t.stroke = opts.stroke || '#0f172a';
+      t.stroke = opts.stroke !== undefined ? opts.stroke : '#0f172a';
       t.fontSize = opts.fontSize || 34;
       t.life = 0;
       t.maxLife = opts.durationMs || 680;

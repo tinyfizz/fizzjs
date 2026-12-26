@@ -8,12 +8,25 @@ export function createStateMachine(config) {
   let current = config.initial;
   let prev = null;
   let elapsedMs = 0;
+  let gen = 0;
 
   const enter = (name, payload) => {
     const def = states[name];
     if (def && typeof def.onEnter === 'function') def.onEnter(payload, prev);
   };
   enter(current, undefined);
+
+  const commit = (next, payload) => {
+    const fromState = current;
+    const cur = states[fromState];
+    const myGen = ++gen;
+    prev = fromState;
+    current = next;
+    elapsedMs = 0;
+    if (cur && typeof cur.onExit === 'function') cur.onExit(next, payload);
+    if (gen !== myGen) return;
+    enter(current, payload);
+  };
 
   return {
     get state() { return current; },
@@ -28,12 +41,7 @@ export function createStateMachine(config) {
     },
     transition(next, payload) {
       if (!this.canTransition(next)) return false;
-      const cur = states[current];
-      if (cur && typeof cur.onExit === 'function') cur.onExit(next, payload);
-      prev = current;
-      current = next;
-      elapsedMs = 0;
-      enter(current, payload);
+      commit(next, payload);
       return true;
     },
     update(dtMs) {
@@ -42,12 +50,7 @@ export function createStateMachine(config) {
       if (cur && typeof cur.onUpdate === 'function') cur.onUpdate(dtMs, elapsedMs);
     },
     reset(payload) {
-      const cur = states[current];
-      if (cur && typeof cur.onExit === 'function') cur.onExit(config.initial, payload);
-      prev = current;
-      current = config.initial;
-      elapsedMs = 0;
-      enter(current, payload);
+      commit(config.initial, payload);
     },
   };
 }

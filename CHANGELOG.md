@@ -5,6 +5,17 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-26
+
+### Fixed
+- **`fizzjs/2d` (`Scene2D`)**: Store the render-clear flag on `clearBeforeRender` instead of shadowing inherited `Node2D.clear()` (fixes runtime `scene.clear()` crash and TypeScript `TS2416`), while preserving backward-compatible `new Scene2D({ clear: false })`.
+- **`fizzjs/2d` & `fizzjs/ui` (`Text2D`, `Button2D`, `Badge2D`)**: Stop `_lastConstraintW` from latching `maxWidth`, and reset `label.maxWidth` in `Button2D`/`Badge2D` `_measure()` so dynamic text growth widens cleanly.
+- **`fizzjs/ui` (`IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D`)**: Added `IconButton2D._measure()`, proportional text auto-fit, and pill-width badges; made `Modal2D.card` interactive with viewport-clamped width so taps inside the card never close the modal; cached `RichText2D` segment widths to eliminate per-frame allocations; added `Toast2D._measure()` + anchor support; respected explicit `null` fill/stroke props.
+- **`fizzjs/core` (`createApp`)**: Only auto-resume on `onVisibilityChange(true)` when paused by visibility loss (prevents unpausing user-paused games or prematurely starting unstarted apps).
+- **`fizzjs/host/*` (`douyin-station`, `web`, `minigame`, `headless`)**: Track `bgmPlaying` across all 3 hosts so `setMuted(false)` never resurrects stopped BGM; destroy previous native `InnerAudioContext` on `playBgm` track switch; support `{ unsubscribe() }` handle from `dy.watchSafeArea`; bridge `createStationBridgeHost.storage` to `dy.getStorageSync/setStorageSync`; guard `null` storage values and flat safe-area snapshots; use `node.localToGlobal` + world camera transform in `getNodeCenterScreen` / `tapNode`.
+- **`fizzjs/fsm`, `fizzjs/juice`, `fizzjs/physics`**: Guard re-entrant `transition()`/`reset()` inside `onExit`; preserve resting `originX` across overlapping `juice.shake(node)` calls; deduplicate `juice.countUp` updates; fix `confetti` `0`-coord and `floatText` nullable `stroke` defaults; separate concentric circles in `resolveCircleCollision`; scale `stepBody` bottom settle threshold for 30fps/high-gravity and clamp negative `dtMs` in drag.
+- **Contracts & Types**: Added `ctx.clip()` check to `scripts/check-contracts.mjs`, synced `.d.ts` declarations across `core`, `2d`, `ui`, `juice`, and `host/douyin-station`, and added `AGENTS.md` Section 7 release/code-review redlines (`47/47` tests passing).
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

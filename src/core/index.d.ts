@@ -117,6 +117,7 @@ export interface AppOptions {
   designWidth?: number;
   designHeight?: number;
   maxDpr?: number;
+  fontFamily?: string;
   fixedStepMs?: number;
   timeScale?: number;
   seed?: number | string;
@@ -237,6 +238,7 @@ export interface FizzApp {
   readonly rng: Rng;
   readonly designWidth: number;
   readonly designHeight: number;
+  readonly fontFamily: string;
   readonly scene: any;
   readonly isRunning: boolean;
   readonly isPaused: boolean;

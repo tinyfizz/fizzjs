@@ -21,6 +21,7 @@ function createWebAudio(win, audioMap) {
   const sfxCache = new Map();
   let bgm = null;
   let bgmSrc = '';
+  let bgmPlaying = false;
   let muted = false;
 
   const resolveSrc = (keyOrUrl) => (audioMap && audioMap[keyOrUrl]) || keyOrUrl;
@@ -50,6 +51,7 @@ function createWebAudio(win, audioMap) {
           bgmSrc = src;
           bgm = new win.Audio(src);
         }
+        bgmPlaying = true;
         bgm.loop = opts.loop !== undefined ? Boolean(opts.loop) : true;
         bgm.volume = opts.volume !== undefined ? opts.volume : 0.4;
         if (!muted) {
@@ -59,6 +61,7 @@ function createWebAudio(win, audioMap) {
       } catch (_err) {}
     },
     stopBgm() {
+      bgmPlaying = false;
       if (bgm) {
         try {
           bgm.pause();
@@ -75,7 +78,7 @@ function createWebAudio(win, audioMap) {
         if (bgm) {
           try { bgm.pause(); } catch (_err) {}
         }
-      } else if (bgm && bgmSrc) {
+      } else if (bgm && bgmPlaying) {
         try {
           const p = bgm.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});

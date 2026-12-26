@@ -3,7 +3,7 @@
 import type { CanvasLike, HostAdapter, HostAudioAdapter } from '../core/index.js';
 
 export interface DouyinStationHostOptions {
-  dy: any;
+  dy?: any;
   canvas?: CanvasLike;
   window?: any;
   document?: any;
@@ -14,7 +14,7 @@ export interface DouyinStationHost extends HostAdapter {
   audio: HostAudioAdapter;
 }
 
-export declare function createDouyinStationHost(options: DouyinStationHostOptions): DouyinStationHost;
+export declare function createDouyinStationHost(options?: DouyinStationHostOptions): DouyinStationHost;
 
 export interface StationBridgeHost extends HostAdapter {
   audio: HostAudioAdapter;

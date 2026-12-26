@@ -159,6 +159,10 @@ test('Scene2D supports clear: false with transparent background and cover-fit im
   };
 
   const transparentScene = new Scene2D({ clear: false, background: 'transparent' });
+  assert.equal(transparentScene.clearBeforeRender, false);
+  transparentScene.add(new Button2D({ text: 'tmp' }));
+  transparentScene.clear();
+  assert.equal(transparentScene.children.length, 0, 'Scene2D.clear() must remain inherited Node2D.clear() method');
   transparentScene._render(ctx, layout);
   assert.ok(!ctx.calls.includes('clearRect'));
   assert.ok(!ctx.calls.includes('fillRect'));

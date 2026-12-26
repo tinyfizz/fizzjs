@@ -2,12 +2,11 @@
 
 function normalizeSafeSnapshot(raw, vp) {
   if (!raw) return null;
-  const sa = raw.safeArea || raw;
-  const hasNested = raw.safeArea && typeof raw.safeArea === 'object';
-  const left = Number(hasNested ? sa.left : 0) || 0;
-  const top = Number(hasNested ? sa.top : 0) || 0;
-  const right = Number(hasNested ? sa.right : vp.width) || vp.width;
-  const bottom = Number(hasNested ? sa.bottom : vp.height) || vp.height;
+  const sa = raw.safeArea && typeof raw.safeArea === 'object' ? raw.safeArea : raw;
+  const left = Number(sa.left) || 0;
+  const top = Number(sa.top) || 0;
+  const right = sa.right !== undefined ? (Number(sa.right) || vp.width) : vp.width;
+  const bottom = sa.bottom !== undefined ? (Number(sa.bottom) || vp.height) : vp.height;
 
   const avoidAreas = Array.isArray(raw.avoidAreas)
     ? raw.avoidAreas.map((a) => ({
@@ -46,6 +45,7 @@ function createStationAudio(dy, win, audioMap) {
   const cache = new Map();
   let bgm = null;
   let bgmSrc = '';
+  let bgmPlaying = false;
   let muted = false;
   const resolveSrc = (k) => (audioMap && audioMap[k]) || k;
 
@@ -89,10 +89,14 @@ function createStationAudio(dy, win, audioMap) {
       try {
         if (!bgm || bgmSrc !== src) {
           this.stopBgm();
+          if (bgm && bgm.native && typeof bgm.inst.destroy === 'function') {
+            try { bgm.inst.destroy(); } catch (_err) {}
+          }
           bgmSrc = src;
           bgm = makeAudio(src);
         }
         if (!bgm) return;
+        bgmPlaying = true;
         bgm.inst.loop = opts.loop !== undefined ? Boolean(opts.loop) : true;
         bgm.inst.volume = opts.volume !== undefined ? opts.volume : 0.4;
         if (!muted) {
@@ -103,6 +107,7 @@ function createStationAudio(dy, win, audioMap) {
     },
 
     stopBgm() {
+      bgmPlaying = false;
       if (!bgm) return;
       try {
         if (bgm.native && typeof bgm.inst.stop === 'function') bgm.inst.stop();
@@ -127,7 +132,7 @@ function createStationAudio(dy, win, audioMap) {
             if (typeof bgm.inst.pause === 'function') bgm.inst.pause();
           } catch (_err) {}
         }
-      } else if (bgm && bgmSrc) {
+      } else if (bgm && bgmPlaying) {
         try {
           const p = bgm.inst.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -207,6 +212,7 @@ export function createDouyinStationHost(options = {}) {
       emitResize();
     });
     if (typeof off === 'function') cleanups.push(off);
+    else if (off && typeof off.unsubscribe === 'function') cleanups.push(() => off.unsubscribe());
   }
 
   if (win && typeof win.addEventListener === 'function') {
@@ -358,7 +364,7 @@ export function createDouyinStationHost(options = {}) {
         try {
           if (dy && typeof dy.getStorageSync === 'function') {
             const v = dy.getStorageSync(key);
-            return v === undefined || v === '' ? null : String(v);
+            return v === undefined || v === null || v === '' ? null : String(v);
           }
           if (win && win.localStorage) return win.localStorage.getItem(key);
         } catch (_err) {}
@@ -500,10 +506,38 @@ export function createStationBridgeHost(stationApp, options = {}) {
     canvas: stationApp.canvas,
     audio,
     storage: {
-      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
-      setItem: (k, v) => storageMap.set(k, String(v)),
-      removeItem: (k) => storageMap.delete(k),
-      clear: () => storageMap.clear(),
+      getItem(k) {
+        try {
+          if (dy && typeof dy.getStorageSync === 'function') {
+            const v = dy.getStorageSync(k);
+            return v === undefined || v === null || v === '' ? null : String(v);
+          }
+          if (win && win.localStorage) return win.localStorage.getItem(k);
+        } catch (_err) {}
+        return storageMap.has(k) ? storageMap.get(k) : null;
+      },
+      setItem(k, v) {
+        const s = String(v);
+        storageMap.set(k, s);
+        try {
+          if (dy && typeof dy.setStorageSync === 'function') dy.setStorageSync(k, s);
+          else if (win && win.localStorage) win.localStorage.setItem(k, s);
+        } catch (_err) {}
+      },
+      removeItem(k) {
+        storageMap.delete(k);
+        try {
+          if (dy && typeof dy.removeStorageSync === 'function') dy.removeStorageSync(k);
+          else if (win && win.localStorage) win.localStorage.removeItem(k);
+        } catch (_err) {}
+      },
+      clear() {
+        storageMap.clear();
+        try {
+          if (dy && typeof dy.clearStorageSync === 'function') dy.clearStorageSync();
+          else if (win && win.localStorage) win.localStorage.clear();
+        } catch (_err) {}
+      },
     },
     getCanvas: () => stationApp.canvas,
     getViewport,

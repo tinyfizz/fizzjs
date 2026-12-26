@@ -38,6 +38,7 @@ export function createApp(options) {
   let destroyed = false;
   let userMuted = Boolean(host.audio && typeof host.audio.isMuted === 'function' && host.audio.isMuted());
   let suspendedByVisibility = false;
+  let pausedByVisibility = false;
   let inFrame = false;
 
   const syncAudioMute = () => {
@@ -157,11 +158,17 @@ export function createApp(options) {
         if (visible) {
           suspendedByVisibility = false;
           syncAudioMute();
-          app.resume();
+          if (pausedByVisibility) {
+            pausedByVisibility = false;
+            app.resume();
+          }
         } else {
           suspendedByVisibility = true;
           syncAudioMute();
-          app.pause();
+          if (running && !paused) {
+            pausedByVisibility = true;
+            app.pause();
+          }
         }
       }),
     );

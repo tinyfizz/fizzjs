@@ -5,12 +5,12 @@ import test from 'node:test';
 import { createApp } from '../src/core/index.js';
 import { Button2D, ProgressBar2D, SafeBox2D, Scene2D, Text2D } from '../src/2d/index.js';
 import { createJuice } from '../src/juice/index.js';
-import { createObjectPool, resolveCircleCollision } from '../src/physics/index.js';
+import { createObjectPool, resolveCircleCollision, stepBody } from '../src/physics/index.js';
 import { Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D } from '../src/ui/index.js';
 import { GridBoard } from '../src/grid/index.js';
 import { createStateMachine } from '../src/fsm/index.js';
 import { createHeadlessHost, swipeNode, tapNode } from '../src/host/headless.js';
-import { createStationBridgeHost, drawBrandFooter } from '../src/host/douyin-station.js';
+import { createDouyinStationHost, createStationBridgeHost, drawBrandFooter } from '../src/host/douyin-station.js';
 
 test('fizzjs/ui components render zero-DOM, handle taps, and Modal2D blocks underlying clicks', () => {
   const host = createHeadlessHost({ width: 720, height: 1560, dpr: 1 });
@@ -210,5 +210,173 @@ test('createStationBridgeHost maps design coords, forwards pointers, and drawBra
   assert.equal(tapped, true);
 
   drawBrandFooter(base.ctx, { cx: 360, y: 1180, text: 'Produced by' });
+  app.destroy();
+});
+
+test('v0.5.0 review regressions: IconButton2D auto-measure, Modal2D card tap isolation, station storage persistence, and world camera tapNode', () => {
+  const host = createHeadlessHost({ width: 720, height: 1560, dpr: 1 });
+  const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+  const scene = new Scene2D();
+
+  // 1. IconButton2D without explicit width auto-measures inside Stack2D
+  const hud = new SafeBox2D({ mode: 'safe', padding: 16 });
+  const autoIconBtn = new IconButton2D({ title: 'Boost', subtitle: 'x2', icon: () => {} });
+  hud.add(autoIconBtn);
+  scene.hud.add(hud);
+
+  // 2. Modal2D card click does NOT close modal when closeOnBackdrop: true, whereas outside click DOES
+  const modal = new Modal2D({ closeOnBackdrop: true });
+  modal.addContent(new Text2D({ text: 'Keep Open', fontSize: 28, align: 'center' }));
+  scene.hud.add(modal);
+
+  // 3. World node with camera offset & zoom is accurately tapped by tapNode
+  let worldTapped = 0;
+  const worldBtn = new Button2D({ x: 300, y: 600, width: 120, height: 80, text: 'World', onTap: () => { worldTapped += 1; } });
+  scene.add(worldBtn);
+  scene.camera.offsetX = 60;
+  scene.camera.offsetY = -40;
+  scene.camera.zoom = 1.25;
+
+  app.mount(scene);
+  app.step(16);
+
+  assert.ok(autoIconBtn.width > 50 && autoIconBtn.height > 40, 'IconButton2D should auto-measure width & height');
+
+  tapNode(app, worldBtn);
+  assert.equal(worldTapped, 1, 'tapNode should account for world camera offset and zoom');
+
+  modal.open();
+  app.step(16);
+  // Tapping inside modal.card must keep modal open
+  tapNode(app, modal.card);
+  assert.equal(modal.visible, true, 'tapping inside Modal2D card must not close the modal');
+  // Tapping outside modal.card (top-left backdrop) closes modal
+  host.simulateTap(10, 10);
+  assert.equal(modal.visible, false, 'tapping outside Modal2D card should close when closeOnBackdrop is true');
+
+  // 4. createStationBridgeHost persists storage via dy.setStorageSync / dy.getStorageSync
+  const nativeStore = new Map();
+  const bridge = createStationBridgeHost(
+    { canvas: host.canvas, box: { left: 24, top: 200, right: 696, bottom: 1200 } },
+    {
+      dy: {
+        getStorageSync: (k) => nativeStore.get(k),
+        setStorageSync: (k, v) => nativeStore.set(k, v),
+        removeStorageSync: (k) => nativeStore.delete(k),
+        clearStorageSync: () => nativeStore.clear(),
+      },
+    },
+  );
+  bridge.storage.setItem('best', '999');
+  assert.equal(nativeStore.get('best'), '999');
+  assert.equal(bridge.storage.getItem('best'), '999');
+
+  bridge.dispose();
+  app.destroy();
+});
+
+test('code-forge:review regressions: Text2D/Button2D/Badge2D unlatch, FSM re-entrancy, shake drift, concentric physics, 30fps settle, audio stopBgm/destroy, watchSafeArea handle', () => {
+  // 1. Text2D maxWidth widening & Button2D/Badge2D dynamic text growth
+  const host = createHeadlessHost({ width: 720, height: 1560, dpr: 1 });
+  const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+  const scene = new Scene2D();
+  const txt = new Text2D({ text: 'Hello world from FizzJS engine', maxWidth: 80, wrap: true });
+  const dynBtn = new Button2D({ x: 360, y: 400, text: 'OK' });
+  const dynBadge = new Badge2D({ x: 360, y: 500, text: 'A' });
+  scene.hud.add(txt, dynBtn, dynBadge);
+  app.mount(scene);
+  app.step(16);
+  const narrowW = dynBtn.width;
+  const narrowBadgeW = dynBadge.width;
+  txt.maxWidth = 600;
+  dynBtn.text = 'PLAY AGAIN NOW';
+  dynBadge.text = 'LONG BADGE TEXT';
+  app.step(16);
+  assert.equal(txt.lines.length, 1, 'Text2D should unwrap after maxWidth increases');
+  assert.ok(dynBtn.width > narrowW + 40, 'Button2D should widen when text grows');
+  assert.ok(dynBadge.width > narrowBadgeW + 40, 'Badge2D should widen when text grows');
+
+  // 2. Visibility resume does not unpause user-paused games
+  app.start();
+  app.pause();
+  host.setVisible(false);
+  host.setVisible(true);
+  assert.equal(app.isPaused, true, 'user-paused app must stay paused across visibility cycle');
+
+  // 3. Overlapping juice.shake(node) does not drift node.x
+  const juice = createJuice(scene);
+  const box = new Button2D({ x: 200, y: 700, width: 100, height: 60, text: 'S' });
+  scene.add(box);
+  juice.shake(box, 12, 120);
+  scene.tweens.update(30);
+  juice.shake(box, 12, 120);
+  scene.tweens.update(200);
+  scene.tweens.update(200);
+  scene.tweens.update(200);
+  assert.equal(Math.round(box.x), 200, 'overlapping shake must settle back at resting originX');
+
+  // 4. FSM re-entrant transition in onExit is not clobbered by outer transition
+  let didRedirect = false;
+  const fsm = createStateMachine({
+    initial: 'A',
+    states: {
+      A: {
+        onExit() {
+          if (!didRedirect) {
+            didRedirect = true;
+            fsm.transition('C');
+          }
+        },
+      },
+      B: {},
+      C: { allow: ['D'] },
+      D: {},
+    },
+  });
+  fsm.transition('B');
+  assert.equal(fsm.state, 'C', 're-entrant transition inside onExit must not be overwritten by outer transition');
+
+  // 5. Concentric circles separate and 30fps resting body settles
+  const c1 = { x: 50, y: 50, r: 20, vx: 0, vy: 0 };
+  const c2 = { x: 50, y: 50, r: 20, vx: 0, vy: 0 };
+  assert.equal(resolveCircleCollision(c1, c2), true);
+  assert.ok(Math.hypot(c2.x - c1.x, c2.y - c1.y) >= 39.9, 'concentric circles must separate');
+  const floorBody = { x: 0, y: 500, vx: 0, vy: 0 };
+  const res30 = stepBody(floorBody, 33.33, { bounds: { bottom: 500 } });
+  assert.equal(res30.grounded, true, 'resting body at 30fps must settle instead of bouncing forever');
+  assert.equal(res30.bounced, false);
+
+  // 6. Douyin Station host: watchSafeArea { unsubscribe() }, playBgm destroy(), stopBgm + setMuted(false), null storage
+  let unsubbed = 0;
+  let destroyedCount = 0;
+  let bgmPlayCalls = 0;
+  const mockDy = {
+    createCanvas: () => host.canvas,
+    watchSafeArea: () => ({ supportsChanges: true, unsubscribe() { unsubbed += 1; } }),
+    getStorageSync: () => null,
+    createInnerAudioContext: () => ({
+      src: '',
+      volume: 1,
+      loop: false,
+      stop() {},
+      pause() {},
+      seek() {},
+      play() { bgmPlayCalls += 1; },
+      destroy() { destroyedCount += 1; },
+    }),
+  };
+  const dyHost = createDouyinStationHost({ dy: mockDy, window: {}, document: null });
+  assert.equal(dyHost.storage.getItem('missing'), null, 'null from dy.getStorageSync must not become string "null"');
+  dyHost.audio.playBgm('a.mp3');
+  dyHost.audio.playBgm('b.mp3');
+  assert.equal(destroyedCount, 1, 'switching BGM must destroy previous native InnerAudioContext');
+  dyHost.audio.stopBgm();
+  const playsBeforeMute = bgmPlayCalls;
+  dyHost.audio.setMuted(true);
+  dyHost.audio.setMuted(false);
+  assert.equal(bgmPlayCalls, playsBeforeMute, 'setMuted(false) must not resurrect stopped BGM');
+  dyHost.dispose();
+  assert.equal(unsubbed, 1, 'dispose() must call watchSafeArea handle.unsubscribe()');
+
   app.destroy();
 });

@@ -1,6 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import type { Rng } from '../core/index.js';
+import type { Rng, TweenHandle } from '../core/index.js';
 import type { Camera2D, Node2D, Scene2D } from '../2d/index.js';
 
 export declare class ParticlePool extends Node2D {
@@ -22,7 +22,7 @@ export declare class ParticlePool extends Node2D {
     y: number;
     text: string;
     color?: string;
-    stroke?: string;
+    stroke?: string | null;
     fontSize?: number;
     vy?: number;
     durationMs?: number;
@@ -37,7 +37,7 @@ export interface JuiceController {
   burst(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number; shape?: 'circle' | 'confetti' }): void;
   confetti(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
   floatText(pos: { x: number; y: number }, text: string, opts?: { color?: string; stroke?: string; fontSize?: number; vy?: number; durationMs?: number }): void;
-  countUp(from: number, to: number, durationMs: number, onUpdate: (value: number) => void): any;
+  countUp(from: number, to: number, durationMs: number, onUpdate: (value: number) => void): TweenHandle | null;
   pulse(node: Node2D, opts?: { minScale?: number; maxScale?: number; periodMs?: number }): { cancel(): void };
   combo(count: number, pos: { x: number; y: number }): void;
 }

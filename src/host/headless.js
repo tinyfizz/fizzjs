@@ -259,13 +259,36 @@ export function getNodeCenterScreen(app, node) {
     app.scene._syncLayout(app.ctx, app.layout);
     if (app.scene.hud) app.scene.hud._syncLayout(app.ctx, app.layout);
   }
-  const g = node.getGlobalPosition();
-  const w = (node.width || 0) * (node.scaleX || 1);
-  const h = (node.height || 0) * (node.scaleY || 1);
   const ax = node.anchor ? node.anchor[0] : 0;
   const ay = node.anchor ? node.anchor[1] : 0;
-  const designX = g.x - w * ax + w * 0.5;
-  const designY = g.y - h * ay + h * 0.5;
+  const localCx = (node.width || 0) * (0.5 - ax);
+  const localCy = (node.height || 0) * (0.5 - ay);
+  const center = typeof node.localToGlobal === 'function'
+    ? node.localToGlobal(localCx, localCy)
+    : (() => {
+        const g = node.getGlobalPosition();
+        return { x: g.x + localCx * (node.scaleX || 1), y: g.y + localCy * (node.scaleY || 1) };
+      })();
+  let designX = center.x;
+  let designY = center.y;
+
+  // Apply camera transform for world-layer nodes (HUD nodes are camera-immune)
+  if (app.scene && app.scene.camera) {
+    let cur = node;
+    let inHud = false;
+    while (cur) {
+      if (cur === app.scene.hud) { inHud = true; break; }
+      cur = cur.parent;
+    }
+    if (!inHud) {
+      const cam = app.scene.camera;
+      const zoom = cam.zoom || 1;
+      const cx = app.layout.designWidth * 0.5;
+      const cy = app.layout.designHeight * 0.5;
+      designX = (designX + cam.renderX - cx) * zoom + cx;
+      designY = (designY + cam.renderY - cy) * zoom + cy;
+    }
+  }
   return app.layout.designToScreen(designX, designY);
 }
 
