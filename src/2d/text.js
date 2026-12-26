@@ -105,7 +105,7 @@ export class Text2D extends Node2D {
     super(props);
     this._text = props.text !== undefined ? String(props.text) : '';
     this._fontSize = props.fontSize || 28;
-    this._fontFamily = props.fontFamily || 'sans-serif';
+    this._fontFamily = props.fontFamily || '';
     this._fontWeight = props.fontWeight || 'normal';
     this.fill = props.fill || '#ffffff';
     this.stroke = props.stroke || null;
@@ -154,11 +154,13 @@ export class Text2D extends Node2D {
   }
 
   get fontFamily() {
-    return this._fontFamily;
+    if (this._fontFamily) return this._fontFamily;
+    const s = this._getScene();
+    return (s && s.app && s.app.fontFamily) || 'sans-serif';
   }
 
   set fontFamily(v) {
-    const next = v || 'sans-serif';
+    const next = v || '';
     if (this._fontFamily !== next) {
       this._fontFamily = next;
       this._textDirty = true;
@@ -256,7 +258,7 @@ export class Text2D extends Node2D {
 
     let size = this._fontSize;
     if (ctx) {
-      ctx.font = `${this._fontWeight} ${size}px ${this._fontFamily}`;
+      ctx.font = `${this._fontWeight} ${size}px ${this.fontFamily}`;
     }
 
     if (!this._text) {
@@ -299,7 +301,7 @@ export class Text2D extends Node2D {
         if (widest > limitW && widest > 0) {
           size = Math.max(10, Math.floor(size * (limitW / widest)));
           if (ctx) {
-            ctx.font = `${this._fontWeight} ${size}px ${this._fontFamily}`;
+            ctx.font = `${this._fontWeight} ${size}px ${this.fontFamily}`;
           }
         }
       }
@@ -347,7 +349,7 @@ export class Text2D extends Node2D {
     const boxLeft = -w * this._anchor[0];
     const boxTop = -h * this._anchor[1];
 
-    ctx.font = `${this._fontWeight} ${size}px ${this._fontFamily}`;
+    ctx.font = `${this._fontWeight} ${size}px ${this.fontFamily}`;
     ctx.textAlign = this.align;
     ctx.textBaseline = 'middle';
 

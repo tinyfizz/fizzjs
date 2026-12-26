@@ -252,3 +252,37 @@ export function createHeadlessHost(options = {}) {
     },
   };
 }
+
+export function getNodeCenterScreen(app, node) {
+  if (!app || !node) return null;
+  if (app.scene && typeof app.scene._syncLayout === 'function') {
+    app.scene._syncLayout(app.ctx, app.layout);
+    if (app.scene.hud) app.scene.hud._syncLayout(app.ctx, app.layout);
+  }
+  const g = node.getGlobalPosition();
+  const w = (node.width || 0) * (node.scaleX || 1);
+  const h = (node.height || 0) * (node.scaleY || 1);
+  const ax = node.anchor ? node.anchor[0] : 0;
+  const ay = node.anchor ? node.anchor[1] : 0;
+  const designX = g.x - w * ax + w * 0.5;
+  const designY = g.y - h * ay + h * 0.5;
+  return app.layout.designToScreen(designX, designY);
+}
+
+export function tapNode(app, node, id = 0) {
+  const pt = getNodeCenterScreen(app, node);
+  if (!pt || !app.host || typeof app.host.simulateTap !== 'function') return false;
+  app.host.simulateTap(pt.x, pt.y, id);
+  return true;
+}
+
+export function swipeNode(app, node, direction, distance = 80, id = 0) {
+  const pt = getNodeCenterScreen(app, node);
+  if (!pt || !app.host || typeof app.host.simulatePointer !== 'function') return false;
+  const dx = direction === 'right' ? distance : direction === 'left' ? -distance : 0;
+  const dy = direction === 'down' ? distance : direction === 'up' ? -distance : 0;
+  app.host.simulatePointer('down', pt.x, pt.y, id);
+  app.host.simulatePointer('move', pt.x + dx, pt.y + dy, id);
+  app.host.simulatePointer('up', pt.x + dx, pt.y + dy, id);
+  return true;
+}

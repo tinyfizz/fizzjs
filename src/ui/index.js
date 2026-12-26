@@ -1,0 +1,384 @@
+// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
+
+import { drawBoxSurface, drawRoundedRectPath, normalizeInsets, resolveTexture } from '../2d/draw-utils.js';
+import { Node2D } from '../2d/node.js';
+import { Stack2D } from '../2d/layout.js';
+import { Text2D } from '../2d/text.js';
+import { Ease } from '../core/ease.js';
+
+export class Badge2D extends Node2D {
+  constructor(props = {}) {
+    super({ anchor: 'center', ...props });
+    this.fill = props.fill !== undefined ? props.fill : 'rgba(56, 189, 248, 0.22)';
+    this.stroke = props.stroke !== undefined ? props.stroke : '#38bdf8';
+    this.strokeWidth = props.strokeWidth !== undefined ? props.strokeWidth : 2;
+    this.gloss = props.gloss !== undefined ? props.gloss : 0.14;
+    this.padding = normalizeInsets(props.padding !== undefined ? props.padding : [6, 16]);
+    this.label = new Text2D({
+      text: props.text !== undefined ? String(props.text) : '',
+      fontSize: props.fontSize || 18,
+      fontFamily: props.fontFamily || '',
+      fontWeight: props.fontWeight || 'bold',
+      fill: props.textColor || '#ffffff',
+      align: 'center',
+      anchor: 'center',
+      autoFit: true,
+    });
+    this.add(this.label);
+  }
+
+  get text() { return this.label.text; }
+  set text(v) { this.label.text = v; this.markLayoutDirty(); }
+
+  _measure(ctx, maxWidth = 0) {
+    const [pt, pr, pb, pl] = this.padding;
+    const limit = this._explicitWidth ? Math.max(0, this._width - pl - pr) : (maxWidth > 0 ? Math.max(0, maxWidth - pl - pr) : 0);
+    if (limit > 0) this.label.maxWidth = limit;
+    const m = this.label._measure(ctx, limit);
+    if (!this._explicitWidth) this._width = Math.max(this.minWidth || 0, m.width + pl + pr);
+    if (!this._explicitHeight) this._height = Math.max(this.minHeight || 0, m.height + pt + pb);
+    this._centerLabel();
+    return { width: this._width, height: this._height };
+  }
+
+  _layout(ctx) {
+    const [pt, pr, pb, pl] = this.padding;
+    const availW = Math.max(0, this._width - pl - pr);
+    if (availW > 0) this.label.maxWidth = availW;
+    this.label._measure(ctx, availW);
+    this._centerLabel();
+    this._layoutDirty = false;
+  }
+
+  _centerLabel() {
+    this.label.x = -this._width * this._anchor[0] + this._width * 0.5;
+    this.label.y = -this._height * this._anchor[1] + this._height * 0.5;
+  }
+
+  _drawSelf(ctx) {
+    const w = this._width;
+    const h = this._height;
+    if (w <= 0 || h <= 0) return;
+    drawBoxSurface(ctx, -w * this._anchor[0], -h * this._anchor[1], w, h, {
+      fill: this.fill,
+      stroke: this.stroke,
+      strokeWidth: this.strokeWidth,
+      radius: h * 0.5,
+      gloss: this.gloss,
+    });
+  }
+}
+
+export class IconButton2D extends Node2D {
+  constructor(props = {}) {
+    super({ anchor: 'center', interactive: true, hitPadding: 8, ...props });
+    this.title = props.title !== undefined ? String(props.title) : (props.text !== undefined ? String(props.text) : '');
+    this.subtitle = props.subtitle !== undefined ? String(props.subtitle) : '';
+    this.badge = props.badge !== undefined ? props.badge : null;
+    this.icon = props.icon || null; // ImageLike | texture key | (ctx, cx, cy, r) => void
+    this.iconSize = props.iconSize || 34;
+    this.fill = props.fill !== undefined ? props.fill : 'rgba(30, 41, 82, 0.88)';
+    this.pressedFill = props.pressedFill || 'rgba(51, 65, 115, 0.95)';
+    this.disabledFill = props.disabledFill || '#475569';
+    this.stroke = props.stroke !== undefined ? props.stroke : 'rgba(148, 163, 184, 0.35)';
+    this.strokeWidth = props.strokeWidth !== undefined ? props.strokeWidth : 1.5;
+    this.radius = props.radius !== undefined ? props.radius : 18;
+    this.gloss = props.gloss !== undefined ? props.gloss : 0.16;
+    this.titleColor = props.titleColor || '#ffffff';
+    this.subtitleColor = props.subtitleColor || '#cbd5e1';
+    this.badgeFill = props.badgeFill || '#3b82f6';
+    this.badgeColor = props.badgeColor || '#ffffff';
+    this.fontSize = props.fontSize || 20;
+    this.subtitleFontSize = props.subtitleFontSize || 14;
+    this.fontFamily = props.fontFamily || '';
+    this.pressedScale = props.pressedScale !== undefined ? props.pressedScale : 0.95;
+    this._disabled = Boolean(props.disabled);
+    this._pressed = false;
+
+    this.onPointerDown(() => { if (!this._disabled) this._pressed = true; });
+    this.onPointerUp(() => { this._pressed = false; });
+    if (typeof props.onTap === 'function') this.onTap(props.onTap);
+  }
+
+  get disabled() { return this._disabled; }
+  set disabled(v) {
+    this._disabled = Boolean(v);
+    if (this._disabled) this._pressed = false;
+  }
+
+  _hitTest(px, py) {
+    if (this._disabled) return null;
+    return super._hitTest(px, py);
+  }
+
+  _renderNode(ctx) {
+    if (!this._visible || this.alpha <= 0) return;
+    const ps = this._pressed && !this._disabled ? this.pressedScale : 1;
+    if (ps === 1) { super._renderNode(ctx); return; }
+    const ox = this.scaleX;
+    const oy = this.scaleY;
+    this.scaleX = ox * ps;
+    this.scaleY = oy * ps;
+    try { super._renderNode(ctx); } finally { this.scaleX = ox; this.scaleY = oy; }
+  }
+
+  _drawSelf(ctx) {
+    const w = this._width;
+    const h = this._height;
+    if (w <= 0 || h <= 0) return;
+    const dx = -w * this._anchor[0];
+    const dy = -h * this._anchor[1];
+    const scene = this._getScene();
+    const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+
+    drawBoxSurface(ctx, dx, dy, w, h, {
+      fill: this._disabled ? this.disabledFill : (this._pressed && this.pressedFill ? this.pressedFill : this.fill),
+      stroke: this.stroke,
+      strokeWidth: this.strokeWidth,
+      radius: this.radius,
+      gloss: this._disabled ? false : this.gloss,
+    });
+
+    const hasIcon = Boolean(this.icon);
+    const padX = 14;
+    let textX = dx + w * 0.5;
+    let align = 'center';
+
+    if (hasIcon) {
+      const ir = this.iconSize * 0.5;
+      const icx = dx + padX + ir;
+      const icy = dy + h * 0.5;
+      if (typeof this.icon === 'function') {
+        this.icon(ctx, icx, icy, ir);
+      } else {
+        const img = resolveTexture(this.icon, this);
+        if (img && (img.width || img.naturalWidth)) {
+          ctx.drawImage(img, icx - ir, icy - ir, this.iconSize, this.iconSize);
+        }
+      }
+      textX = dx + padX + this.iconSize + 10;
+      align = 'left';
+    }
+
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    if (this.title) {
+      ctx.fillStyle = this.titleColor;
+      ctx.font = `bold ${this.fontSize}px ${fam}`;
+      ctx.fillText(this.title, textX, dy + (this.subtitle ? h * 0.37 : h * 0.5));
+    }
+    if (this.subtitle) {
+      ctx.fillStyle = this.subtitleColor;
+      ctx.font = `${this.subtitleFontSize}px ${fam}`;
+      ctx.fillText(this.subtitle, textX, dy + h * 0.68);
+    }
+
+    if (this.badge !== null && this.badge !== undefined && this.badge !== '') {
+      const bText = String(this.badge);
+      const br = 13;
+      const bx = dx + w - 4;
+      const by = dy + 4;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = this.badgeFill;
+      ctx.fill();
+      ctx.fillStyle = this.badgeColor;
+      ctx.font = `bold 14px ${fam}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bText, bx, by + 1);
+    }
+  }
+}
+
+export class Modal2D extends Node2D {
+  constructor(props = {}) {
+    super({ visible: false, interactive: true, zIndex: props.zIndex !== undefined ? props.zIndex : 900, ...props });
+    this.backdropFill = props.backdropFill !== undefined ? props.backdropFill : 'rgba(2, 6, 23, 0.72)';
+    this.closeOnBackdrop = Boolean(props.closeOnBackdrop);
+    this.card = new Stack2D({
+      direction: 'column',
+      gap: props.gap !== undefined ? props.gap : 16,
+      padding: props.padding !== undefined ? props.padding : [28, 24],
+      align: 'stretch',
+      anchor: 'center',
+      width: props.cardWidth || 560,
+      fill: props.cardFill || {
+        type: 'linear',
+        stops: [
+          { offset: 0, color: 'rgba(30, 41, 88, 0.96)' },
+          { offset: 1, color: 'rgba(15, 23, 42, 0.96)' },
+        ],
+      },
+      stroke: props.cardStroke || 'rgba(148, 163, 184, 0.35)',
+      strokeWidth: 2,
+      gloss: 0.12,
+      radius: 26,
+    });
+    this.add(this.card);
+    this.onTap((evt) => {
+      if (this.closeOnBackdrop && evt.target === this) this.close();
+    });
+  }
+
+  addContent(...nodes) {
+    this.card.add(...nodes);
+    return this;
+  }
+
+  open() {
+    this.visible = true;
+    this.markSubtreeLayoutDirty();
+    const s = this._getScene();
+    if (s && s.tweens) {
+      this.card.scaleX = 0.88;
+      this.card.scaleY = 0.88;
+      s.tweens.killOf(this.card);
+      s.tweens.to(this.card, { scaleX: 1, scaleY: 1 }, 180, Ease.backOut || Ease.quadOut);
+    }
+    return this;
+  }
+
+  close() {
+    this.visible = false;
+    return this;
+  }
+
+  _layout(_ctx, safeLayout) {
+    const rect = safeLayout ? safeLayout.getViewportDesignRect() : { left: 0, top: 0, width: 720, height: 1560 };
+    this.x = rect.left;
+    this.y = rect.top;
+    this._setLayoutSize(rect.width, rect.height);
+    this.card.x = rect.width * 0.5;
+    this.card.y = rect.height * 0.5;
+    this._layoutDirty = false;
+  }
+
+  _drawSelf(ctx) {
+    if (!this.backdropFill) return;
+    ctx.fillStyle = this.backdropFill;
+    ctx.fillRect(0, 0, this._width, this._height);
+  }
+}
+
+export class RichText2D extends Node2D {
+  constructor(props = {}) {
+    super(props);
+    this._segments = Array.isArray(props.segments) ? props.segments : [];
+    this.fontSize = props.fontSize || 24;
+    this.fontFamily = props.fontFamily || '';
+    this.defaultColor = props.fill || '#ffffff';
+    this.align = props.align || 'center';
+  }
+
+  get segments() { return this._segments; }
+  set segments(v) {
+    this._segments = Array.isArray(v) ? v : [];
+    this.markLayoutDirty();
+  }
+
+  _measure(ctx) {
+    const scene = this._getScene();
+    const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+    let totalW = 0;
+    let maxH = this.fontSize * 1.25;
+    for (let i = 0; i < this._segments.length; i++) {
+      const seg = this._segments[i];
+      const fs = seg.fontSize || this.fontSize;
+      const fw = seg.bold ? 'bold' : (seg.fontWeight || 'normal');
+      if (ctx) ctx.font = `${fw} ${fs}px ${fam}`;
+      totalW += ctx && typeof ctx.measureText === 'function' ? ctx.measureText(String(seg.text || '')).width : String(seg.text || '').length * fs * 0.6;
+      if (fs * 1.25 > maxH) maxH = fs * 1.25;
+    }
+    if (!this._explicitWidth) this._width = totalW;
+    if (!this._explicitHeight) this._height = maxH;
+    return { width: this._width, height: this._height };
+  }
+
+  _drawSelf(ctx) {
+    if (!this._segments.length) return;
+    const scene = this._getScene();
+    const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+    let totalW = 0;
+    const widths = [];
+    for (let i = 0; i < this._segments.length; i++) {
+      const seg = this._segments[i];
+      const fs = seg.fontSize || this.fontSize;
+      const fw = seg.bold ? 'bold' : (seg.fontWeight || 'normal');
+      ctx.font = `${fw} ${fs}px ${fam}`;
+      const w = typeof ctx.measureText === 'function' ? ctx.measureText(String(seg.text || '')).width : String(seg.text || '').length * fs * 0.6;
+      widths.push(w);
+      totalW += w;
+    }
+    const left = -this._width * this._anchor[0];
+    const cy = -this._height * this._anchor[1] + this._height * 0.5;
+    let curX = this.align === 'center' ? left + (this._width - totalW) * 0.5
+      : this.align === 'right' ? left + this._width - totalW
+      : left;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < this._segments.length; i++) {
+      const seg = this._segments[i];
+      const fs = seg.fontSize || this.fontSize;
+      const fw = seg.bold ? 'bold' : (seg.fontWeight || 'normal');
+      ctx.font = `${fw} ${fs}px ${fam}`;
+      ctx.fillStyle = seg.color || this.defaultColor;
+      ctx.fillText(String(seg.text || ''), curX, cy);
+      curX += widths[i];
+    }
+  }
+}
+
+export class Toast2D extends Node2D {
+  constructor(props = {}) {
+    super({ anchor: 'center', visible: false, zIndex: 950, ...props });
+    this.fill = props.fill || 'rgba(15, 23, 42, 0.92)';
+    this.stroke = props.stroke || 'rgba(148, 163, 184, 0.35)';
+    this.textColor = props.textColor || '#ffffff';
+    this.fontSize = props.fontSize || 22;
+    this._text = '';
+    this._remainMs = 0;
+  }
+
+  show(text, durationMs = 1400) {
+    this._text = String(text || '');
+    this._remainMs = Math.max(100, durationMs);
+    this.visible = true;
+    this.alpha = 1;
+    return this;
+  }
+
+  _update(dtMs) {
+    if (this._remainMs > 0) {
+      this._remainMs -= dtMs;
+      if (this._remainMs <= 250) this.alpha = Math.max(0, this._remainMs / 250);
+      if (this._remainMs <= 0) {
+        this._remainMs = 0;
+        this.visible = false;
+      }
+    }
+    super._update(dtMs);
+  }
+
+  _drawSelf(ctx) {
+    if (!this._text) return;
+    const scene = this._getScene();
+    const fam = (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+    ctx.font = `bold ${this.fontSize}px ${fam}`;
+    const tw = typeof ctx.measureText === 'function' ? ctx.measureText(this._text).width : this._text.length * this.fontSize * 0.7;
+    const w = Math.max(140, tw + 44);
+    const h = this.fontSize + 28;
+    drawRoundedRectPath(ctx, -w * 0.5, -h * 0.5, w, h, h * 0.5);
+    ctx.fillStyle = this.fill;
+    ctx.fill();
+    if (this.stroke) {
+      ctx.strokeStyle = this.stroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.fillStyle = this.textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this._text, 0, 1);
+  }
+}

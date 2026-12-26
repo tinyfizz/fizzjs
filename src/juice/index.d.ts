@@ -14,7 +14,9 @@ export declare class ParticlePool extends Node2D {
     gravity?: number;
     lifeMs?: number;
     size?: number;
+    shape?: 'circle' | 'confetti';
   }): void;
+  confetti(opts?: { x?: number; y?: number; count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
   floatText(opts: {
     x: number;
     y: number;
@@ -32,8 +34,11 @@ export interface JuiceController {
   particles: ParticlePool;
   pop(node: Node2D, opts?: { scale?: number; scaleX?: number; scaleY?: number; pressMs?: number; durationMs?: number }): void;
   shake(targetOrCamera: Camera2D | Node2D, intensity?: number, durationMs?: number): void;
-  burst(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
+  burst(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number; shape?: 'circle' | 'confetti' }): void;
+  confetti(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
   floatText(pos: { x: number; y: number }, text: string, opts?: { color?: string; stroke?: string; fontSize?: number; vy?: number; durationMs?: number }): void;
+  countUp(from: number, to: number, durationMs: number, onUpdate: (value: number) => void): any;
+  pulse(node: Node2D, opts?: { minScale?: number; maxScale?: number; periodMs?: number }): { cancel(): void };
   combo(count: number, pos: { x: number; y: number }): void;
 }
 

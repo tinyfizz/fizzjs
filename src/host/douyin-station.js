@@ -428,3 +428,156 @@ export function createDouyinStationHost(options = {}) {
     },
   };
 }
+
+export function drawBrandFooter(ctx, options = {}) {
+  const {
+    cx = 360,
+    y = 1260,
+    wordmark = null,
+    wordmarkWidth = 82,
+    wordmarkHeight = 28,
+    text = '',
+    gap = 8,
+    font = 'bold 15px sans-serif',
+    color = 'rgba(203,213,225,0.85)',
+  } = options;
+  const hasImg = Boolean(wordmark && wordmark.complete !== false && (wordmark.naturalWidth || wordmark.width));
+  const wW = hasImg ? wordmarkWidth : 0;
+  ctx.save();
+  ctx.font = font;
+  const tW = text ? ctx.measureText(text).width : 0;
+  const totalW = wW + (hasImg && text ? gap : 0) + tW;
+  let x = cx - totalW * 0.5;
+  if (hasImg) {
+    ctx.drawImage(wordmark, x, y - wordmarkHeight * 0.5, wW, wordmarkHeight);
+    x += wW + (text ? gap : 0);
+  }
+  if (text) {
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y);
+  }
+  ctx.restore();
+}
+
+export function createStationBridgeHost(stationApp, options = {}) {
+  const designWidth = options.designWidth || 720;
+  const designHeight = options.designHeight || 1560;
+  const dy = options.dy || (typeof globalThis !== 'undefined' ? globalThis.dy : null);
+  const g = typeof globalThis !== 'undefined' ? globalThis : {};
+  const win = options.window !== undefined ? options.window : (typeof window !== 'undefined' ? window : g);
+  const audio = createStationAudio(dy, win, options.audioMap || null);
+  const pointerListeners = new Set();
+  const safeListeners = new Set();
+  const storageMap = new Map();
+  let rafCb = null;
+
+  const getViewport = () => ({
+    width: (stationApp.canvas && stationApp.canvas.width) || designWidth,
+    height: (stationApp.canvas && stationApp.canvas.height) || designHeight,
+    dpr: 1,
+  });
+
+  const getSafeArea = () => {
+    const vp = getViewport();
+    const s = Math.min(vp.width / designWidth, vp.height / designHeight);
+    const ox = (vp.width - designWidth * s) * 0.5;
+    const oy = (vp.height - designHeight * s) * 0.5;
+    const box = stationApp.box || { left: 24, top: 200, right: designWidth - 24, bottom: designHeight - 280 };
+    return {
+      safeArea: {
+        left: box.left * s + ox,
+        top: box.top * s + oy,
+        right: box.right * s + ox,
+        bottom: box.bottom * s + oy,
+      },
+      avoidAreas: [],
+    };
+  };
+
+  return {
+    canvas: stationApp.canvas,
+    audio,
+    storage: {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => storageMap.set(k, String(v)),
+      removeItem: (k) => storageMap.delete(k),
+      clear: () => storageMap.clear(),
+    },
+    getCanvas: () => stationApp.canvas,
+    getViewport,
+    getSafeArea,
+    now: () => Date.now(),
+    requestFrame(cb) { rafCb = cb; return 1; },
+    cancelFrame() { rafCb = null; },
+    createImage() {
+      if (dy && typeof dy.createImage === 'function') return dy.createImage();
+      if (win && typeof win.Image === 'function') return new win.Image();
+      throw new Error('FizzJS: no image constructor available');
+    },
+    onResize() { return () => {}; },
+    onSafeAreaChange(fn) {
+      safeListeners.add(fn);
+      return () => safeListeners.delete(fn);
+    },
+    onVisibilityChange() { return () => {}; },
+    onPointer(fn) {
+      pointerListeners.add(fn);
+      return () => pointerListeners.delete(fn);
+    },
+    onKey() { return () => {}; },
+    getGamepad() { return null; },
+
+    forwardPointer(type, designPoint, rawEvent, layout) {
+      if (!designPoint) return;
+      const mapped = type === 'pointerdown' ? 'down'
+        : type === 'pointerup' ? 'up'
+        : type === 'pointermove' ? 'move'
+        : type === 'pointercancel' ? 'cancel'
+        : type;
+      const pt = layout && typeof layout.designToScreen === 'function'
+        ? layout.designToScreen(designPoint.x, designPoint.y)
+        : (() => {
+            const vp = getViewport();
+            const s = Math.min(vp.width / designWidth, vp.height / designHeight);
+            const ox = (vp.width - designWidth * s) * 0.5;
+            const oy = (vp.height - designHeight * s) * 0.5;
+            return { x: designPoint.x * s + ox, y: designPoint.y * s + oy };
+          })();
+      const id = rawEvent && rawEvent.pointerId !== undefined ? rawEvent.pointerId : 0;
+      const payload = { type: mapped, clientX: pt.x, clientY: pt.y, x: pt.x, y: pt.y, id };
+      pointerListeners.forEach((fn) => fn(payload));
+    },
+
+    syncLayout(fizzApp) {
+      const vp = getViewport();
+      const sa = getSafeArea();
+      if (fizzApp && fizzApp.layout) {
+        fizzApp.layout.updateViewport(vp.width, vp.height, vp.dpr || 1);
+        fizzApp.layout.updateSafeArea(sa);
+        if (fizzApp.scene) {
+          fizzApp.scene.markSubtreeLayoutDirty();
+          if (fizzApp.scene.hud) fizzApp.scene.hud.markSubtreeLayoutDirty();
+        }
+      }
+      safeListeners.forEach((fn) => fn(sa));
+    },
+
+    flushFrame() {
+      if (rafCb) {
+        const cb = rafCb;
+        rafCb = null;
+        cb(Date.now());
+      }
+    },
+
+    dispose() {
+      rafCb = null;
+      pointerListeners.clear();
+      safeListeners.clear();
+      storageMap.clear();
+      audio.dispose();
+    },
+  };
+}

@@ -32,7 +32,7 @@ export class Button2D extends Node2D {
     this.label = new Text2D({
       text: props.text !== undefined ? props.text : (props.label || ''),
       fontSize: props.fontSize || 32,
-      fontFamily: props.fontFamily || 'sans-serif',
+      fontFamily: props.fontFamily || '',
       fontWeight: props.fontWeight || 'bold',
       fill: props.textColor || '#ffffff',
       stroke: props.textStroke || null,

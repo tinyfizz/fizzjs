@@ -24,3 +24,6 @@ export interface HeadlessHost extends HostAdapter {
 }
 
 export declare function createHeadlessHost(options?: HeadlessHostOptions): HeadlessHost;
+export declare function getNodeCenterScreen(app: any, node: any): { x: number; y: number } | null;
+export declare function tapNode(app: any, node: any, id?: number): boolean;
+export declare function swipeNode(app: any, node: any, direction: 'left' | 'right' | 'up' | 'down', distance?: number, id?: number): boolean;

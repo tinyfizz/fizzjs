@@ -55,8 +55,57 @@ export function createJuice(scene, options = {}) {
       particles.burst({ x: pos.x, y: pos.y, ...opts });
     },
 
+    confetti(pos, opts = {}) {
+      particles.confetti({ x: pos.x, y: pos.y, ...opts });
+    },
+
     floatText(pos, text, opts = {}) {
       particles.floatText({ x: pos.x, y: pos.y, text, ...opts });
+    },
+
+    countUp(from, to, durationMs, onUpdate) {
+      if (typeof onUpdate !== 'function') return null;
+      const state = { v: Number(from) || 0 };
+      const target = Number(to) || 0;
+      const dur = Math.max(16, durationMs || 400);
+      if (!scene.tweens) {
+        onUpdate(target);
+        return null;
+      }
+      const proxy = {
+        get v() { return state.v; },
+        set v(val) {
+          state.v = val;
+          onUpdate(Math.round(val));
+        },
+      };
+      return scene.tweens.to(proxy, { v: target }, dur, Ease.quadOut).onComplete(() => onUpdate(target));
+    },
+
+    pulse(node, opts = {}) {
+      if (!node || !scene.tweens) return { cancel() {} };
+      const minScale = opts.minScale !== undefined ? opts.minScale : 0.96;
+      const maxScale = opts.maxScale !== undefined ? opts.maxScale : 1.06;
+      const periodMs = Math.max(120, opts.periodMs || 700);
+      let cancelled = false;
+      let handle = null;
+      const loopUp = () => {
+        if (cancelled || node._destroyed) return;
+        handle = scene.tweens.to(node, { scaleX: maxScale, scaleY: maxScale }, periodMs * 0.5, Ease.quadInOut).onComplete(loopDown);
+      };
+      const loopDown = () => {
+        if (cancelled || node._destroyed) return;
+        handle = scene.tweens.to(node, { scaleX: minScale, scaleY: minScale }, periodMs * 0.5, Ease.quadInOut).onComplete(loopUp);
+      };
+      loopUp();
+      return {
+        cancel() {
+          cancelled = true;
+          if (handle) handle.cancel();
+          node.scaleX = 1;
+          node.scaleY = 1;
+        },
+      };
     },
 
     combo(count, pos) {

@@ -79,6 +79,18 @@
       "types": "./src/monetize/index.d.ts",
       "import": "./src/monetize/index.js"
     },
+    "./ui": {
+      "types": "./src/ui/index.d.ts",
+      "import": "./src/ui/index.js"
+    },
+    "./grid": {
+      "types": "./src/grid/index.d.ts",
+      "import": "./src/grid/index.js"
+    },
+    "./fsm": {
+      "types": "./src/fsm/index.d.ts",
+      "import": "./src/fsm/index.js"
+    },
     "./host/web": {
       "types": "./src/host/web.d.ts",
       "import": "./src/host/web.js"

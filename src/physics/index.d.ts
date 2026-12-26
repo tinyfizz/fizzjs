@@ -63,3 +63,17 @@ export declare function predictTrajectory(
   options?: { gravity?: number; steps?: number; stepMs?: number; drag?: number },
 ): TrajectoryPoint[];
 export declare function checkStackBalance(items: StackItem[], options?: { tolerance?: number }): StackBalanceResult;
+export declare function resolveCircleCollision(
+  a: PhysicsBody & { r: number; mass?: number; static?: boolean },
+  b: PhysicsBody & { r: number; mass?: number; static?: boolean },
+  restitution?: number,
+): boolean;
+export interface ObjectPool<T> {
+  acquire(...args: any[]): T;
+  release(item: T): void;
+  releaseAll(): void;
+  forEach(fn: (item: T) => void): void;
+  readonly activeCount: number;
+  readonly freeCount: number;
+}
+export declare function createObjectPool<T>(factory: () => T, reset?: (item: T, ...args: any[]) => void, initialSize?: number): ObjectPool<T>;

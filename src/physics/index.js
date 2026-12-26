@@ -123,3 +123,70 @@ export function checkStackBalance(items, options = {}) {
   }
   return { balanced: true, tipIndex: -1, overhang: Math.max(0, maxOverhang) };
 }
+
+export function resolveCircleCollision(a, b, restitution = 0.4) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const minDist = (a.r || 0) + (b.r || 0);
+  const distSq = dx * dx + dy * dy;
+  if (distSq >= minDist * minDist || minDist <= 0) return false;
+
+  const dist = Math.sqrt(distSq) || 0.0001;
+  const nx = dx / dist;
+  const ny = dy / dist;
+  const overlap = minDist - dist;
+  const ma = a.mass !== undefined ? a.mass : 1;
+  const mb = b.mass !== undefined ? b.mass : 1;
+  const invA = a.static ? 0 : 1 / Math.max(0.0001, ma);
+  const invB = b.static ? 0 : 1 / Math.max(0.0001, mb);
+  const invSum = invA + invB;
+  if (invSum <= 0) return false;
+
+  a.x -= nx * overlap * (invA / invSum);
+  a.y -= ny * overlap * (invA / invSum);
+  b.x += nx * overlap * (invB / invSum);
+  b.y += ny * overlap * (invB / invSum);
+
+  const rvx = (b.vx || 0) - (a.vx || 0);
+  const rvy = (b.vy || 0) - (a.vy || 0);
+  const velAlongNormal = rvx * nx + rvy * ny;
+  if (velAlongNormal < 0) {
+    const j = (-(1 + restitution) * velAlongNormal) / invSum;
+    a.vx = (a.vx || 0) - j * invA * nx;
+    a.vy = (a.vy || 0) - j * invA * ny;
+    b.vx = (b.vx || 0) + j * invB * nx;
+    b.vy = (b.vy || 0) + j * invB * ny;
+  }
+  return true;
+}
+
+export function createObjectPool(factory, reset, initialSize = 0) {
+  const free = [];
+  const active = new Set();
+  for (let i = 0; i < initialSize; i++) free.push(factory());
+  return {
+    acquire(...args) {
+      const item = free.length > 0 ? free.pop() : factory();
+      if (typeof reset === 'function') reset(item, ...args);
+      active.add(item);
+      return item;
+    },
+    release(item) {
+      if (!active.delete(item)) return;
+      free.push(item);
+    },
+    releaseAll() {
+      active.forEach((item) => free.push(item));
+      active.clear();
+    },
+    forEach(fn) {
+      active.forEach(fn);
+    },
+    get activeCount() {
+      return active.size;
+    },
+    get freeCount() {
+      return free.length;
+    },
+  };
+}

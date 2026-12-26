@@ -24,6 +24,9 @@ export class ParticlePool extends Node2D {
         gravity: 420,
         size: 8,
         color: '#ffffff',
+        shape: 'circle',
+        rot: 0,
+        vrot: 0,
         life: 0,
         maxLife: 450,
       };
@@ -78,10 +81,27 @@ export class ParticlePool extends Node2D {
       p.gravity = gravity;
       p.size = size * (0.7 + this._rand() * 0.6);
       p.color = colors[spawned % colors.length];
+      p.shape = opts.shape || 'circle';
+      p.rot = this._rand() * Math.PI * 2;
+      p.vrot = opts.shape === 'confetti' ? (this._rand() - 0.5) * 10 : 0;
       p.life = 0;
       p.maxLife = lifeMs * (0.8 + this._rand() * 0.4);
       spawned++;
     }
+  }
+
+  confetti(opts = {}) {
+    this.burst({
+      x: opts.x || 360,
+      y: opts.y || 420,
+      count: opts.count || 36,
+      speed: opts.speed || 380,
+      gravity: opts.gravity !== undefined ? opts.gravity : 520,
+      lifeMs: opts.lifeMs || 1100,
+      size: opts.size || 10,
+      shape: 'confetti',
+      colors: opts.colors,
+    });
   }
 
   floatText(opts) {
@@ -125,6 +145,7 @@ export class ParticlePool extends Node2D {
       p.vy += p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.vrot) p.rot += p.vrot * dt;
     }
 
     for (let i = 0; i < this._texts.length; i++) {
@@ -151,9 +172,17 @@ export class ParticlePool extends Node2D {
       const r = Math.max(0.5, p.size * ratio);
       ctx.globalAlpha = baseAlpha * ratio;
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.shape === 'confetti') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.35, p.size * 1.2, p.size * 0.7);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.textAlign = 'center';

@@ -20,6 +20,7 @@ export function createApp(options) {
   const designHeight = options.designHeight || 1560;
   const maxDpr = options.maxDpr || 2;
   const fixedStepMs = options.fixedStepMs > 0 ? options.fixedStepMs : 0;
+  const fontFamily = options.fontFamily || 'sans-serif';
 
   const events = new EventBus();
   const layout = new SafeLayout(designWidth, designHeight);
@@ -257,6 +258,7 @@ export function createApp(options) {
     rng,
     designWidth,
     designHeight,
+    fontFamily,
 
     get scene() {
       return activeScene;

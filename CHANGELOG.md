@@ -5,6 +5,24 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-26
+
+### Added
+- **`fizzjs/ui`** (new on-demand zero-DOM UI subpath):
+  - `Badge2D` (pill status badge with gloss/gradient), `IconButton2D` (icon + title/subtitle + badge counter), `Modal2D` (backdrop click blocker + pop-in dialog card), `RichText2D` (inline multi-color/weight segments), and `Toast2D` (auto-fading banner).
+- **`fizzjs/grid`** (new on-demand board/puzzle subpath):
+  - `GridBoard` (`get`, `set`, `swap`, `neighbors4`, `neighbors8`, `findMatches`, `collapseGravity`, `cellToDesign`, `designToCell`, `clone`, `forEach`).
+- **`fizzjs/fsm`** (new on-demand game state machine subpath):
+  - `createStateMachine` with `allow` transition guards, `onEnter` / `onExit` / `onUpdate`, `elapsedMs`, and `reset`.
+- **`fizzjs/host/douyin-station`**:
+  - `createStationBridgeHost(stationApp)` official dual-scene bridge with design↔screen coordinate mapping, pooled audio (`seek(0)`), `forwardPointer`, and `syncLayout`.
+  - `drawBrandFooter(ctx, opts)` dynamic `ctx.measureText` centered brand footer (prevents i18n text overlap).
+- **`fizzjs/host/headless`**:
+  - Interactive smoke-test helpers `getNodeCenterScreen(app, node)`, `tapNode(app, node)`, and `swipeNode(app, node, dir)` to catch real click/layout/avoidArea failures in CI.
+- **`fizzjs/juice`**: Added `confetti`, `countUp`, and cancellable `pulse` helpers.
+- **`fizzjs/physics`**: Added `resolveCircleCollision` (elastic separation + impulse) and `createObjectPool` (zero-GC object pooling).
+- **`fizzjs/core` & `fizzjs/2d`**: Added global `createApp({ fontFamily })` inheritance in `Text2D`/`Button2D` and linear gradient `fill` support in `ProgressBar2D`.
+
 ## [0.4.1] - 2026-12-26
 
 ### Fixed
