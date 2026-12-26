@@ -187,4 +187,24 @@ for (let i = 0; i < 300; i++) host.advanceFrame(16.67);
 app.destroy();
 ```
 
-For full API signatures, read `REFERENCE.md`.
+---
+
+## 5. On-Demand Subpaths (Import Only What Your Genre Needs)
+
+Keep game bundles fast by importing optional zero-DOM subpaths only when needed:
+- `fizzjs/input`: `createInput(app.host)` — unified keyboard (`WASD`/arrows) + W3C gamepad.
+- `fizzjs/storage`: `createStorage(app.host, { namespace })` — cross-host persistence (`localStorage` / `*StorageSync` / memory).
+- `fizzjs/dnd`: `createDropZone`, `makeDraggable` — drag lift, zone hover, center snap, tween return.
+- `fizzjs/physics`: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`.
+- `fizzjs/poster`: `RadarChart2D`, `exportCanvasImage(app.host)` — radar chart + shareable poster export.
+- `fizzjs/audio-synth`: `createAudioSynth`, `createMetronome`, `noteToFreq` — zero-copyright procedural audio & BPM clock.
+- `fizzjs/i18n`: `createI18n`, `SUPPORTED_LOCALES` — 7-language interpolation & fallback chain.
+- `fizzjs/monetize`: `resolveChannelConfig`, `isPartnerCtaAllowed`, `createAdsClient` — channel compliance guard & rewarded video ads.
+- Built-in `fizzjs/2d` widgets/helpers: `ProgressBar2D`, `VirtualJoystick2D`, `DPad2D`, `Node2D.onSwipe`, `drawRoundedRectPath`, `drawBoxSurface`.
+
+---
+
+## 6. How to Look Up APIs (Docs First, Types/Source Only on Edge Cases)
+
+1. **Read `SKILL.md` and `REFERENCE.md` first** — they cover 95%+ of daily game authoring without loading engine internals into context.
+2. **Never guess undocumented options or method names.** If you hit an edge case, subtle layout/physics behavior, or a runtime error, inspect the exact subpath's `src/<module>/index.d.ts` first, and only read the specific `.js` file if needed to verify behavior.

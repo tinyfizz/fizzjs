@@ -19,8 +19,8 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#路线图"><img src="https://img.shields.io/badge/Status-v0.1%20Architecture-orange.svg" alt="Status: v0.1 Architecture" /></a>
-  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C18KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 18KB gzip" /></a>
+  <a href="#路线图"><img src="https://img.shields.io/badge/Version-v0.3.0-orange.svg" alt="Version: v0.3.0" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C20KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 20KB gzip" /></a>
 </p>
 
 ---
@@ -40,7 +40,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 受够了浏览器优先的 2D 库在微信/抖音小游戏和抖音小站里反复踩红线、报静检错误？
 - **契约级零 DOM 内核**：`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 彻底不碰 `window`、`document`、`Path2D`、`lineDashOffset`、`ownerDocument` 和离屏命中画布，由 `npm run check` 自动门禁守卫。
 - **一份代码，覆盖 15+ 渠道**：同一套零 DOM Canvas 2D 代码适配 Web H5、单文件 HTML 兴趣卡、抖音小站（`dy`）、微信/抖音/快手/支付宝小游戏（`wx`/`tt`/`ks`/`my`）与海外 H5 门户（itch.io / CrazyGames / Poki / YouTube Playables / Yandex / Telegram / Discord）。
-- **极致轻量化与换皮协议**：未压缩源码 `core` 仅 **6.0 KB** gzip、`core + 2d`（含完整布局系统与多行中文排版）仅 **17.8 KB** gzip、全量 `2d + juice + web` 仅 **20.7 KB** gzip；内置 `ThemeConfig` 支持快速换皮。
+- **极致轻量化与按需拆分**：未压缩源码 `core` 仅 **6.1 KB** gzip、`core + 2d`（含完整布局、多行中文排版与触控控件）仅 **19.9 KB** gzip、`core + 2d + juice + web` 仅 **23.6 KB** gzip；所有品类扩展（`input` / `storage` / `dnd` / `physics` / `poster` / `audio-synth` / `i18n` / `monetize`）均为独立按需子路径，不用不加载。
 
 ### 与主流 2D 开源引擎选型对比
 
@@ -133,9 +133,17 @@ app.start();
 ```text
 fizzjs
 ├── fizzjs/core              # App、EventBus、Rng、Ease、TimerManager、TweenManager、SafeLayout、AssetLoader/Theme
-├── fizzjs/2d                # Scene2D（world + hud）、Node2D、SafeBox2D、Stack2D、Grid2D、Rect2D、Circle2D、Button2D、Text2D（多行中文折行）、Sprite、NineSlice、CustomNode2D、Camera2D
+├── fizzjs/2d                # Scene2D（world + hud）、Node2D（含 onSwipe）、SafeBox2D、Stack2D、Grid2D、Rect2D、Circle2D、Button2D、ProgressBar2D、VirtualJoystick2D、DPad2D、Text2D（多行中文折行）、Sprite、NineSlice、CustomNode2D、Camera2D、drawRoundedRectPath
 ├── fizzjs/juice             # 确定性、帧率无关 ParticlePool 与 createJuice 爽感预设
-├── fizzjs/host/*            # web、douyin-station、headless（下一步：统一 minigame wx/tt/ks/my）
+├── fizzjs/input             # 按需：键盘（WASD/方向键）与标准游戏手柄统一输入映射
+├── fizzjs/storage           # 按需：命名空间跨端本地存档（localStorage / *StorageSync / 内存）
+├── fizzjs/dnd               # 按需：拖拽提层、DropZone 吸附槽位与回弹
+├── fizzjs/physics           # 按需：2D 碰撞检测、重力反弹、抛物线轨迹预测与堆叠重心平衡
+├── fizzjs/poster            # 按需：RadarChart2D 雷达图与跨端海报图片导出
+├── fizzjs/audio-synth       # 按需：Web Audio 零版权程序合成音效与 BPM 节拍器
+├── fizzjs/i18n              # 按需：7 语言插值与回退链
+├── fizzjs/monetize          # 按需：channelMode 合规隔离协议与激励视频广告统一封装
+├── fizzjs/host/*            # web、douyin-station、minigame（wx/tt/ks/my）、headless
 └── skills/fizzjs/SKILL.md   # 官方 AI Agent 技能（配套 REFERENCE.md 与 llms.txt）
 ```
 
@@ -161,10 +169,10 @@ fizzjs
 | 版本 | 阶段目标 | 验收标准 |
 | :--- | :--- | :--- |
 | **v0.0.1** | 技术原型 | 同一份游戏代码跑通 Web、抖音小站与 Headless 无头测试 |
-| **v0.1** | 架构规范与布局系统 *(当前)* | World/HUD 分层、`SafeBox2D`/`Stack2D`/`Grid2D`、多行中文 `Text2D`、`Button2D`、作用域定时器、确定性 PRNG、红线自动门禁、AI Skill 与 `REFERENCE.md` |
-| **v0.2** | 小游戏宿主与实战验证 | 统一零 DOM `host/minigame`（`wx`/`tt`/`ks`/`my`）+ 音频契约落地；完成 2 款不同品类真实线上游戏迁移 |
-| **v0.3** | 玩法原语与 AI 自动验收 | `SpriteSheet`/`Animation`、通用 `ObjectPool`、`Swipe` 手势、`fizzjs/testing` 无头冒烟验收器 |
-| **v1.0** | 稳定开源版本 | API 冻结、TS 类型完整、多端线上游戏矩阵验证 |
+| **v0.1.0** | 架构、布局与小游戏宿主 | World/HUD 分层、`SafeBox2D`/`Stack2D`/`Grid2D`、多行中文 `Text2D`、`Button2D`、`ProgressBar2D`、`VirtualJoystick2D`、`DPad2D`、`onSwipe`、`fizzjs/input`、统一零 DOM `host/minigame`、红线自动门禁、AI Skill 与 `REFERENCE.md` |
+| **v0.2.0** | 全品类按需子路径 | 零 DOM 按需拆分 `fizzjs/storage`、`fizzjs/dnd`、`fizzjs/physics`、`fizzjs/poster`、`fizzjs/audio-synth`（核心 0 增长） |
+| **v0.3.0** | 出海多语言与商业化隔离 *(当前)* | `fizzjs/i18n`（7 语言插值）、`fizzjs/monetize`（`channelMode` 合规隔离 + 激励视频统一封装与小游戏/无头桥接） |
+| **v1.0** | 稳定开源版本 | API 冻结、全品类多端线上游戏矩阵验证 |
 
 ---
 

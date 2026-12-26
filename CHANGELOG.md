@@ -5,6 +5,16 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- **`fizzjs/i18n`**: On-demand zero-DOM 7-language helper (`SUPPORTED_LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'es', 'pt-BR', 'tr']`, `createI18n` with `{var}` interpolation, locale fallback chains, and runtime `setLocale()`).
+- **`fizzjs/monetize`**: On-demand channel compliance guard (`resolveChannelConfig`, `isPartnerCtaAllowed` — strictly force-disables `partnerCTA` on `douyin-minigame`, `wechat-minigame`, and `web-arcade`, enabling it only on `web-h5-partner`) and unified `createAdsClient` rewarded-video wrapper with busy lock.
+- Added `ads.showRewardedVideo` bridge to `fizzjs/host/minigame` (`createRewardedVideoAd` with single-settlement guard, listener cleanup, and `load()` retry) and `setRewardedAdResult` test helper to `fizzjs/host/headless`.
+
+### Docs & AI Tooling
+- Synced `README.md`, `README.zh-CN.md`, `REFERENCE.md`, and `skills/fizzjs/SKILL.md` with all 8 on-demand subpaths and added the Docs-First → `.d.ts` → Source lookup guideline to `SKILL.md`.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
