@@ -73,14 +73,19 @@ export class TweenManager {
   }
 
   get count() {
-    return this._items.length;
+    let n = 0;
+    for (let i = 0; i < this._items.length; i++) {
+      const it = this._items[i];
+      if (!it.cancelled && !it.done) n++;
+    }
+    return n;
   }
 
   update(dtMs) {
     if (this._items.length === 0) return;
 
-    let writeIdx = 0;
-    for (let i = 0; i < this._items.length; i++) {
+    const snapshotLen = this._items.length;
+    for (let i = 0; i < snapshotLen; i++) {
       const item = this._items[i];
       if (item.cancelled || item.done) continue;
 
@@ -99,12 +104,17 @@ export class TweenManager {
 
       if (t >= 1) {
         item.done = true;
-        const cbs = item.callbacks;
+        const cbs = item.callbacks.splice(0, item.callbacks.length);
         for (let c = 0; c < cbs.length; c++) {
           cbs[c]();
         }
-        cbs.length = 0;
-      } else {
+      }
+    }
+
+    let writeIdx = 0;
+    for (let i = 0; i < this._items.length; i++) {
+      const item = this._items[i];
+      if (!item.cancelled && !item.done) {
         this._items[writeIdx++] = item;
       }
     }

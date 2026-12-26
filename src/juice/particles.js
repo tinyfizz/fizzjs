@@ -143,12 +143,13 @@ export class ParticlePool extends Node2D {
   }
 
   _drawSelf(ctx) {
+    const baseAlpha = ctx.globalAlpha !== undefined ? ctx.globalAlpha : 1;
     for (let i = 0; i < this._particles.length; i++) {
       const p = this._particles[i];
       if (!p.active) continue;
       const ratio = 1 - p.life / p.maxLife;
       const r = Math.max(0.5, p.size * ratio);
-      ctx.globalAlpha = ratio;
+      ctx.globalAlpha = baseAlpha * ratio;
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -162,7 +163,7 @@ export class ParticlePool extends Node2D {
       if (!t.active) continue;
       const progress = t.life / t.maxLife;
       const alpha = progress < 0.7 ? 1 : (1 - progress) / 0.3;
-      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.globalAlpha = baseAlpha * Math.max(0, alpha);
       ctx.font = `bold ${t.fontSize}px sans-serif`;
       if (t.stroke) {
         ctx.lineJoin = 'round';
@@ -173,6 +174,6 @@ export class ParticlePool extends Node2D {
       ctx.fillStyle = t.color;
       ctx.fillText(t.text, t.x, t.y);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = baseAlpha;
   }
 }

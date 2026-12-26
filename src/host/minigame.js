@@ -40,8 +40,9 @@ function createMinigameAudio(api, audioMap) {
           ctx = api.createInnerAudioContext();
           ctx.src = src;
           sfxCache.set(src, ctx);
-        } else if (typeof ctx.stop === 'function') {
-          ctx.stop();
+        } else {
+          if (typeof ctx.stop === 'function') ctx.stop();
+          if (typeof ctx.seek === 'function') ctx.seek(0);
         }
         ctx.volume = opts.volume !== undefined ? opts.volume : 0.7;
         ctx.play();

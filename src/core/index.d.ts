@@ -38,8 +38,10 @@ export interface SafeAreaSnapshot {
 
 export interface HostPointerEvent {
   type: 'down' | 'move' | 'up' | 'cancel';
-  clientX: number;
-  clientY: number;
+  clientX?: number;
+  clientY?: number;
+  x?: number;
+  y?: number;
   id?: number;
 }
 
@@ -77,7 +79,8 @@ export interface HostAdsAdapter {
 }
 
 export interface HostAdapter {
-  canvas: CanvasLike;
+  canvas?: CanvasLike;
+  getCanvas?(): CanvasLike;
   audio?: HostAudioAdapter;
   storage?: HostStorageAdapter;
   ads?: HostAdsAdapter;
@@ -90,6 +93,7 @@ export interface HostAdapter {
   getSafeArea(): SafeAreaSnapshot | null;
   exportImage?(options?: { type?: string; quality?: number }): Promise<string | null> | string | null;
   onResize(callback: (viewport: Viewport) => void): () => void;
+  onSafeAreaChange?(callback: (snapshot: SafeAreaSnapshot | null) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;

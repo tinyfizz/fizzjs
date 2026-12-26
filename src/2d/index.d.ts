@@ -129,12 +129,22 @@ export declare class Camera2D {
 
 export interface LinearGradientSpec {
   type: 'linear';
+  horizontal?: boolean;
   stops: Array<{ offset: number; color: string }>;
 }
 
+export interface ImageBackgroundSpec {
+  type: 'image';
+  image: ImageLike;
+}
+
+export type SceneBackground = string | LinearGradientSpec | ImageBackgroundSpec | null;
+export type BoxFill = string | LinearGradientSpec | null;
+
 export declare class Scene2D extends Node2D {
-  constructor(props?: Node2DProps & { background?: string | LinearGradientSpec | null });
-  background: string | LinearGradientSpec | null;
+  constructor(props?: Node2DProps & { background?: SceneBackground; clear?: boolean });
+  background: SceneBackground;
+  clear: boolean;
   camera: Camera2D;
   tweens: TweenManager;
   timers: TimerManager;
@@ -149,7 +159,7 @@ export declare class Scene2D extends Node2D {
 }
 
 export interface BoxSurfaceProps {
-  fill?: string | null;
+  fill?: BoxFill;
   stroke?: string | null;
   strokeWidth?: number;
   radius?: number;
@@ -157,11 +167,12 @@ export interface BoxSurfaceProps {
   shadowBlur?: number;
   shadowOffsetX?: number;
   shadowOffsetY?: number;
+  gloss?: boolean | number;
 }
 
 export declare class Rect2D extends Node2D {
   constructor(props?: Node2DProps & BoxSurfaceProps);
-  fill: string | null;
+  fill: BoxFill;
   stroke: string | null;
   strokeWidth: number;
   radius: number;
@@ -169,6 +180,7 @@ export declare class Rect2D extends Node2D {
   shadowBlur: number;
   shadowOffsetX: number;
   shadowOffsetY: number;
+  gloss: boolean | number;
 }
 
 export declare class Circle2D extends Node2D {
@@ -239,10 +251,11 @@ export declare class Text2D extends Node2D {
 export declare class LayoutNode extends Node2D {
   constructor(props?: Node2DProps & BoxSurfaceProps & { padding?: InsetsValue });
   padding: [number, number, number, number];
-  fill: string | null;
+  fill: BoxFill;
   stroke: string | null;
   strokeWidth: number;
   radius: number;
+  gloss: boolean | number;
 }
 
 export declare class Stack2D extends LayoutNode {
@@ -395,6 +408,15 @@ export declare function drawRoundedRectPath(
   h: number,
   r: number,
 ): void;
+
+export declare function buildLinearGradient(
+  ctx: Context2DLike,
+  spec: LinearGradientSpec,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): unknown;
 
 export declare function drawBoxSurface(
   ctx: Context2DLike,

@@ -106,8 +106,11 @@ export function createApp(options) {
   };
 
   const handlePointer = (evt) => {
-    if (destroyed || paused || !activeScene) return;
-    const pt = layout.screenToDesign(evt.clientX, evt.clientY);
+    if (destroyed || paused || !activeScene || !evt) return;
+    const sx = evt.clientX !== undefined ? evt.clientX : evt.x;
+    const sy = evt.clientY !== undefined ? evt.clientY : evt.y;
+    if (!Number.isFinite(sx) || !Number.isFinite(sy)) return;
+    const pt = layout.screenToDesign(sx, sy);
     if (!layout.isPointInteractive(pt.x, pt.y) && evt.type === 'down') {
       return;
     }
@@ -134,6 +137,15 @@ export function createApp(options) {
           events.emit('safeAreaChange', layout);
         }
         events.emit('resize', layout);
+      }),
+    );
+  }
+  if (host.onSafeAreaChange) {
+    unsubs.push(
+      host.onSafeAreaChange((sa) => {
+        if (destroyed) return;
+        layout.updateSafeArea(sa);
+        events.emit('safeAreaChange', layout);
       }),
     );
   }

@@ -5,6 +5,16 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-26
+
+### Fixed
+- **`fizzjs/core` (`createApp`)**: Accept `x`/`y` fallback on `HostPointerEvent` when `clientX`/`clientY` are omitted, guard non-finite coordinates, and subscribe to `host.onSafeAreaChange` so safe-area-only updates (without resize) relayout and emit `safeAreaChange`.
+- **`fizzjs/core` (`TweenManager`)**: Snapshot active items during `update()` so chained tweens spawned inside `onComplete` are not prematurely advanced in the same frame; exclude cancelled tweens from `count`.
+- **`fizzjs/host/douyin-station`**: Prefer `PointerEvent` when available (fixes mouse clicks on touch-capable desktop simulators where `'ontouchstart' in window`), bind native `dy.onShow`/`dy.onHide` for visibility pause/resume when `document` is absent, and call `seek(0)` when replaying pooled native audio.
+- **`fizzjs/host/minigame`**: Call `seek(0)` alongside `stop()` when replaying pooled native `InnerAudioContext`.
+- **`fizzjs/juice` (`ParticlePool`)**: Preserve inherited `ctx.globalAlpha` instead of clobbering it to `1`.
+- **Exports & Types**: Re-export `buildLinearGradient` from `fizzjs/2d` and sync `src/core/index.d.ts` and `src/2d/index.d.ts` with all `0.4.0`/`0.4.1` APIs (`gloss`, `BoxFill`, `Scene2D` `clear`/`image` background, `getCanvas`, `onSafeAreaChange`, `HostPointerEvent.x/y`).
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

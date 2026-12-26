@@ -71,8 +71,9 @@ function createStationAudio(dy, win, audioMap) {
           entry = makeAudio(src);
           if (!entry) return;
           cache.set(src, entry);
-        } else if (entry.native && typeof entry.inst.stop === 'function') {
-          entry.inst.stop();
+        } else if (entry.native) {
+          if (typeof entry.inst.stop === 'function') entry.inst.stop();
+          if (typeof entry.inst.seek === 'function') entry.inst.seek(0);
         } else if (!entry.native) {
           entry.inst.currentTime = 0;
         }
@@ -225,6 +226,17 @@ export function createDouyinStationHost(options = {}) {
     };
     doc.addEventListener('visibilitychange', onVis);
     cleanups.push(() => doc.removeEventListener('visibilitychange', onVis));
+  } else if (dy) {
+    if (typeof dy.onShow === 'function') {
+      const onShow = () => visibilityListeners.forEach((fn) => fn(true));
+      dy.onShow(onShow);
+      if (typeof dy.offShow === 'function') cleanups.push(() => dy.offShow(onShow));
+    }
+    if (typeof dy.onHide === 'function') {
+      const onHide = () => visibilityListeners.forEach((fn) => fn(false));
+      dy.onHide(onHide);
+      if (typeof dy.offHide === 'function') cleanups.push(() => dy.offHide(onHide));
+    }
   }
 
   const emitPointer = (type, e) => {
@@ -241,7 +253,8 @@ export function createDouyinStationHost(options = {}) {
   };
 
   if (canvas && typeof canvas.addEventListener === 'function') {
-    const useTouch = Boolean(win && 'ontouchstart' in win);
+    const hasPointer = Boolean(win && 'PointerEvent' in win);
+    const useTouch = !hasPointer && Boolean(win && 'ontouchstart' in win);
     if (useTouch) {
       bindDomEvent(canvas, 'touchstart', (e) => emitPointer('down', e), { passive: true });
       bindDomEvent(canvas, 'touchmove', (e) => emitPointer('move', e), { passive: true });
