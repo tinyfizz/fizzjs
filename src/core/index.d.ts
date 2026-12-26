@@ -72,10 +72,15 @@ export interface HostStorageAdapter {
   clear(): void;
 }
 
+export interface HostAdsAdapter {
+  showRewardedVideo(options: { placement: string; adUnitId: string }): Promise<{ rewarded: boolean; reason?: string } | boolean>;
+}
+
 export interface HostAdapter {
   canvas: CanvasLike;
   audio?: HostAudioAdapter;
   storage?: HostStorageAdapter;
+  ads?: HostAdsAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;

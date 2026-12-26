@@ -326,6 +326,59 @@ export function createMinigameHost(options = {}) {
       return Promise.resolve(null);
     },
 
+    ads: typeof api.createRewardedVideoAd === 'function'
+      ? {
+          showRewardedVideo({ adUnitId }) {
+            return new Promise((resolve) => {
+              let ad;
+              try {
+                ad = api.createRewardedVideoAd({ adUnitId });
+              } catch (_err) {
+                resolve({ rewarded: false, reason: 'create-failed' });
+                return;
+              }
+              let settled = false;
+              const cleanup = () => {
+                if (typeof ad.offClose === 'function') ad.offClose(onClose);
+                if (typeof ad.offError === 'function') ad.offError(onError);
+              };
+              const finish = (result) => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                resolve(result);
+              };
+              const onClose = (res) => {
+                const ended = !res || res.isEnded !== false;
+                finish({ rewarded: ended, reason: ended ? undefined : 'skipped' });
+              };
+              const onError = (err) => {
+                finish({ rewarded: false, reason: (err && err.errMsg) || 'ad-error' });
+              };
+              if (typeof ad.onClose === 'function') ad.onClose(onClose);
+              if (typeof ad.onError === 'function') ad.onError(onError);
+              try {
+                const showP = ad.show();
+                if (showP && typeof showP.catch === 'function') {
+                  showP.catch(() => {
+                    if (settled) return;
+                    if (typeof ad.load === 'function') {
+                      ad.load()
+                        .then(() => (settled ? undefined : ad.show()))
+                        .catch(() => onError({ errMsg: 'load-failed' }));
+                    } else {
+                      onError({ errMsg: 'show-failed' });
+                    }
+                  });
+                }
+              } catch (_err) {
+                onError({ errMsg: 'show-threw' });
+              }
+            });
+          },
+        }
+      : undefined,
+
     storage: {
       getItem(key) {
         try {

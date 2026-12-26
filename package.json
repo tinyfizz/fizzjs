@@ -71,6 +71,14 @@
       "types": "./src/audio-synth/index.d.ts",
       "import": "./src/audio-synth/index.js"
     },
+    "./i18n": {
+      "types": "./src/i18n/index.d.ts",
+      "import": "./src/i18n/index.js"
+    },
+    "./monetize": {
+      "types": "./src/monetize/index.d.ts",
+      "import": "./src/monetize/index.js"
+    },
     "./host/web": {
       "types": "./src/host/web.d.ts",
       "import": "./src/host/web.js"

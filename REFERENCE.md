@@ -200,6 +200,28 @@ const metro = createMetronome(120, (beat) => console.log(beat));
 ```
 - Zero-copyright Web Audio oscillator synth with presets (`pop`, `click`, `coin`, `jump`, `hit`, `win`) and a deterministic `dtMs`-driven BPM metronome.
 
+### `fizzjs/i18n` (7-Language Interpolation)
+```js
+import { SUPPORTED_LOCALES, createI18n } from 'fizzjs/i18n';
+
+const i18n = createI18n({
+  locale: 'zh-CN',
+  messages: { 'zh-CN': { score: '得分 {n}' }, en: { score: 'Score {n}' } },
+});
+i18n.t('score', { n: 100 }); // '得分 100'
+```
+- Supports `zh-CN / en / ja / ko / es / pt-BR / tr` fallback chains and `{var}` interpolation.
+
+### `fizzjs/monetize` (Channel Compliance + Rewarded Video Ads)
+```js
+import { createAdsClient, isPartnerCtaAllowed, resolveChannelConfig } from 'fizzjs/monetize';
+
+const cfg = resolveChannelConfig(rawTheme, 'douyin-minigame'); // partnerCTA force-disabled!
+const ads = createAdsClient(app.host, { adUnitIds: { revive: 'adunit-xxx' } });
+const { rewarded } = await ads.showRewardedVideo('revive');
+```
+- Enforces `partnerCTA` isolation (`enabled: false` on `douyin-minigame` / `wechat-minigame` / `web-arcade`, `true` only on `web-h5-partner`).
+
 ---
 
 ## 5. `fizzjs/host/*`
