@@ -13,10 +13,12 @@ export class Badge2D extends Node2D {
     this.stroke = props.stroke !== undefined ? props.stroke : '#38bdf8';
     this.strokeWidth = props.strokeWidth !== undefined ? props.strokeWidth : 2;
     this.gloss = props.gloss !== undefined ? props.gloss : 0.14;
+    const initFs = Number(props.fontSize);
+    this._explicitFontSize = props.fontSize !== undefined && Number.isFinite(initFs) && initFs > 0;
     this.padding = normalizeInsets(props.padding !== undefined ? props.padding : [6, 16]);
     this.label = new Text2D({
       text: props.text !== undefined ? String(props.text) : '',
-      fontSize: props.fontSize || 18,
+      fontSize: this._explicitFontSize ? initFs : 18,
       fontFamily: props.fontFamily || '',
       fontWeight: props.fontWeight || 'bold',
       fill: props.textColor || '#ffffff',
@@ -24,13 +26,29 @@ export class Badge2D extends Node2D {
       anchor: 'center',
       autoFit: true,
     });
+    this._labelFontVer = this.label._fontSizeVersion;
     this.add(this.label);
   }
 
   get text() { return this.label.text; }
   set text(v) { this.label.text = v; this.markLayoutDirty(); }
 
+  _syncFontSize() {
+    if (this._explicitFontSize) return;
+    if (this.label._fontSizeVersion !== this._labelFontVer) {
+      this._explicitFontSize = true;
+      return;
+    }
+    const s = this._getScene();
+    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
+    if (metrics && this.label._fontSize !== metrics.badgeFontSize) {
+      this.label._fontSize = metrics.badgeFontSize;
+      this.label._textDirty = true;
+    }
+  }
+
   _measure(ctx, maxWidth = 0) {
+    this._syncFontSize();
     const [pt, pr, pb, pl] = this.padding;
     const limit = this._explicitWidth ? Math.max(0, this._width - pl - pr) : (maxWidth > 0 ? Math.max(0, maxWidth - pl - pr) : 0);
     this.label.maxWidth = limit;
@@ -42,6 +60,7 @@ export class Badge2D extends Node2D {
   }
 
   _layout(ctx) {
+    this._syncFontSize();
     const [pt, pr, pb, pl] = this.padding;
     const availW = Math.max(0, this._width - pl - pr);
     if (availW > 0) this.label.maxWidth = availW;
@@ -371,9 +390,24 @@ export class Toast2D extends Node2D {
     this.fill = props.fill !== undefined ? props.fill : 'rgba(15, 23, 42, 0.92)';
     this.stroke = props.stroke !== undefined ? props.stroke : 'rgba(148, 163, 184, 0.35)';
     this.textColor = props.textColor || '#ffffff';
-    this.fontSize = props.fontSize || 22;
+    const initFs = Number(props.fontSize);
+    this._explicitFontSize = props.fontSize !== undefined && Number.isFinite(initFs) && initFs > 0;
+    this._fontSize = this._explicitFontSize ? initFs : 22;
     this._text = '';
     this._remainMs = 0;
+  }
+
+  get fontSize() {
+    return this._resolveFontSize(this._getScene());
+  }
+
+  set fontSize(v) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) {
+      this._explicitFontSize = true;
+      this._fontSize = n;
+      this.markLayoutDirty();
+    }
   }
 
   show(text, durationMs = 1400) {
@@ -385,15 +419,23 @@ export class Toast2D extends Node2D {
     return this;
   }
 
+  _resolveFontSize(scene) {
+    if (!this._explicitFontSize && scene && scene.app && scene.app.metrics) {
+      return scene.app.metrics.bodySize;
+    }
+    return this._fontSize;
+  }
+
   _measure(ctx) {
     const scene = this._getScene();
     const fam = (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
-    if (ctx) ctx.font = `bold ${this.fontSize}px ${fam}`;
+    const fs = this._resolveFontSize(scene);
+    if (ctx) ctx.font = `bold ${fs}px ${fam}`;
     const tw = this._text
-      ? (ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this._text).width : this._text.length * this.fontSize * 0.7)
+      ? (ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this._text).width : this._text.length * fs * 0.7)
       : 0;
     if (!this._explicitWidth) this._width = this._text ? Math.max(140, tw + 44) : 0;
-    if (!this._explicitHeight) this._height = this._text ? this.fontSize + 28 : 0;
+    if (!this._explicitHeight) this._height = this._text ? fs + 28 : 0;
     return { width: this._width, height: this._height };
   }
 
@@ -411,7 +453,7 @@ export class Toast2D extends Node2D {
 
   _drawSelf(ctx) {
     if (!this._text) return;
-    if (this._width <= 0 || this._height <= 0) this._measure(ctx);
+    if (this._layoutDirty || this._width <= 0 || this._height <= 0) this._measure(ctx);
     const scene = this._getScene();
     const fam = (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
     const w = this._width;
@@ -428,7 +470,7 @@ export class Toast2D extends Node2D {
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-    ctx.font = `bold ${this.fontSize}px ${fam}`;
+    ctx.font = `bold ${this._resolveFontSize(scene)}px ${fam}`;
     ctx.fillStyle = this.textColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

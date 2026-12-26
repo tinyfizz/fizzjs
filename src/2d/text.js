@@ -104,7 +104,11 @@ export class Text2D extends Node2D {
   constructor(props = {}) {
     super(props);
     this._text = props.text !== undefined ? String(props.text) : '';
-    this._fontSize = props.fontSize || 28;
+    const initFs = Number(props.fontSize);
+    this._explicitFontSize = props.fontSize !== undefined && Number.isFinite(initFs) && initFs > 0;
+    this._fontSize = this._explicitFontSize ? initFs : 28;
+    const initMinFs = Number(props.minFontSize);
+    this._minFontSize = props.minFontSize !== undefined && Number.isFinite(initMinFs) && initMinFs > 0 ? initMinFs : 0;
     this._fontFamily = props.fontFamily || '';
     this._fontWeight = props.fontWeight || 'normal';
     this.fill = props.fill || '#ffffff';
@@ -123,6 +127,8 @@ export class Text2D extends Node2D {
 
     this._lines = [];
     this._computedFontSize = this._fontSize;
+    this._lastBaseSize = this._fontSize;
+    this._fontSizeVersion = 0;
     this._lastConstraintW = 0;
     this._textDirty = true;
   }
@@ -141,12 +147,17 @@ export class Text2D extends Node2D {
   }
 
   get fontSize() {
-    return this._fontSize;
+    if (this._explicitFontSize) return this._fontSize;
+    const s = this._getScene();
+    return (s && s.app && s.app.metrics) ? s.app.metrics.bodySize : this._fontSize;
   }
 
   set fontSize(v) {
     const next = Number(v) || 16;
-    if (this._fontSize !== next) {
+    const wasExplicit = this._explicitFontSize;
+    this._explicitFontSize = true;
+    this._fontSizeVersion += 1;
+    if (!wasExplicit || this._fontSize !== next) {
       this._fontSize = next;
       this._textDirty = true;
       this.markLayoutDirty();
@@ -256,7 +267,14 @@ export class Text2D extends Node2D {
       ? (effW > 0 ? Math.min(this.maxWidth, effW) : this.maxWidth)
       : (this._explicitWidth ? this._width : effW);
 
-    let size = this._fontSize;
+    const s = this._getScene();
+    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
+    let size = this._explicitFontSize ? this._fontSize : (metrics ? metrics.bodySize : this._fontSize);
+    const baseSize = size;
+    const minFloor = Math.min(
+      size,
+      this._minFontSize > 0 ? this._minFontSize : (metrics ? metrics.minFontSize : 10),
+    );
     if (ctx) {
       ctx.font = `${this._fontWeight} ${size}px ${this.fontFamily}`;
     }
@@ -264,6 +282,7 @@ export class Text2D extends Node2D {
     if (!this._text) {
       this._lines = [];
       this._computedFontSize = size;
+      this._lastBaseSize = baseSize;
       this._lastConstraintW = constraintW > 0 ? constraintW : 0;
       this._textDirty = false;
       if (!this._explicitWidth) this._width = 0;
@@ -299,7 +318,7 @@ export class Text2D extends Node2D {
           if (w > widest) widest = w;
         }
         if (widest > limitW && widest > 0) {
-          size = Math.max(10, Math.floor(size * (limitW / widest)));
+          size = Math.max(minFloor, Math.floor(size * (limitW / widest)));
           if (ctx) {
             ctx.font = `${this._fontWeight} ${size}px ${this.fontFamily}`;
           }
@@ -318,6 +337,7 @@ export class Text2D extends Node2D {
 
     this._lines = lines;
     this._computedFontSize = size;
+    this._lastBaseSize = baseSize;
     this._lastConstraintW = constraintW > 0 ? constraintW : 0;
     this._textDirty = false;
 
@@ -330,7 +350,8 @@ export class Text2D extends Node2D {
   }
 
   _measure(ctx, maxWidth = 0) {
-    if (this._textDirty || this._layoutDirty || maxWidth !== this._lastConstraintW) {
+    const curBase = this.fontSize;
+    if (this._textDirty || this._layoutDirty || maxWidth !== this._lastConstraintW || curBase !== this._lastBaseSize) {
       this._computeMetrics(ctx, maxWidth);
     }
     return { width: this._width, height: this._height };
@@ -338,7 +359,7 @@ export class Text2D extends Node2D {
 
   _drawSelf(ctx) {
     if (!this._text) return;
-    if (this._textDirty || this._lines.length === 0) {
+    if (this._textDirty || this._lines.length === 0 || this.fontSize !== this._lastBaseSize) {
       this._computeMetrics(ctx, this._lastConstraintW);
     }
 

@@ -8,6 +8,8 @@ export class SafeLayout {
   constructor(designWidth, designHeight) {
     this.designWidth = designWidth;
     this.designHeight = designHeight;
+    this.logicalWidth = designWidth;
+    this.logicalHeight = designHeight;
     this.dpr = 1;
     this.physicalWidth = designWidth;
     this.physicalHeight = designHeight;
@@ -17,10 +19,39 @@ export class SafeLayout {
     this._snapshot = null;
   }
 
+  get designScale() {
+    return this.designWidth / 390;
+  }
+
+  get sizeClass() {
+    const sa = this._snapshot && this._snapshot.safeArea;
+    const saW = sa ? sa.right - sa.left : 0;
+    const saH = sa ? sa.bottom - sa.top : 0;
+    const safeW = saW > 0 ? saW : this.logicalWidth;
+    const safeH = saH > 0 ? saH : this.logicalHeight;
+    if (safeW >= 600 || (safeW > safeH && safeW >= 480)) return 'wide';
+    if (safeH < 560 || safeW < 340) return 'compact';
+    return 'regular';
+  }
+
+  dp(pt) {
+    const n = Number(pt);
+    if (!Number.isFinite(n)) return 0;
+    const ls = this.scale / (this.dpr || 1);
+    return ls > 0 ? n / ls : n;
+  }
+
   updateViewport(logicalWidth, logicalHeight, dpr) {
-    const safeDpr = Math.max(1, dpr || 1);
-    const pw = Math.max(1, Math.round(logicalWidth * safeDpr));
-    const ph = Math.max(1, Math.round(logicalHeight * safeDpr));
+    const rawDpr = Number(dpr);
+    const safeDpr = Number.isFinite(rawDpr) && rawDpr >= 1 ? rawDpr : 1;
+    const rawW = Number(logicalWidth);
+    const rawH = Number(logicalHeight);
+    const lw = Number.isFinite(rawW) && rawW > 0 ? rawW : this.designWidth;
+    const lh = Number.isFinite(rawH) && rawH > 0 ? rawH : this.designHeight;
+    const pw = Math.max(1, Math.round(lw * safeDpr));
+    const ph = Math.max(1, Math.round(lh * safeDpr));
+    this.logicalWidth = lw;
+    this.logicalHeight = lh;
     this.dpr = safeDpr;
     this.physicalWidth = pw;
     this.physicalHeight = ph;

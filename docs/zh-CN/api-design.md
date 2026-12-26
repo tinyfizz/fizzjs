@@ -53,6 +53,8 @@ export interface AppOptions {
   designWidth?: number;  // 默认 720
   designHeight?: number; // 默认 1560
   maxDpr?: number;       // 默认 2
+  fontFamily?: string;   // 默认 'sans-serif'
+  uiScale?: number;      // 默认 1（自适应排版与热区全局倍率）
   fixedStepMs?: number;  // 可选固定步长（如 16.6667）；0 为限幅变步长
   timeScale?: number;    // 默认 1（支持顿帧 / 慢动作）
   seed?: number | string;
@@ -62,8 +64,8 @@ export interface AppOptions {
 
 核心方法与属性：
 - 生命周期：`start()`、`stop()`、`pause()`、`resume()`、`mount(scene)`（帧中调用自动延迟至帧末安全切换）、`afterNextRender(fn)`、`step(dtMs)`、`destroy()`。
-- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`。
-- 子系统：`app.layout`（`SafeLayout`）、`app.assets`（`AssetLoader`）、`app.tweens`（`TweenManager`）、`app.timers`（`TimerManager`）、`app.rng`（`Rng`）、`app.timeScale`。
+- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'metricsChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`。
+- 子系统：`app.layout`（`SafeLayout`，含 `dp(pt)` 与 `sizeClass`）、`app.metrics`（`ResponsiveMetrics`）、`app.dp(pt)`、`app.assets`（`AssetLoader`）、`app.tweens`（`TweenManager`）、`app.timers`（`TimerManager`）、`app.rng`（`Rng`）、`app.timeScale`。
 
 ### `TimerManager`、`TweenManager`、`createRng`、`EventBus`
 - **`TimerManager`**：`after(delayMs, fn)` 与 `every(intervalMs, fn, maxCount?)`，返回 `TimerHandle`（`.cancel()`、`.active`），场景卸载自动清理（取代原生 `setTimeout`）。

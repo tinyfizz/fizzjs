@@ -44,6 +44,7 @@ export class Scene2D extends Node2D {
       };
       this._appUnsubs.push(app.on('resize', relayout));
       this._appUnsubs.push(app.on('safeAreaChange', relayout));
+      this._appUnsubs.push(app.on('metricsChange', relayout));
     }
     this.markSubtreeLayoutDirty();
     this.hud.markSubtreeLayoutDirty();

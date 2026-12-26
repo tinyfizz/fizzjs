@@ -5,6 +5,21 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-26
+
+### Added
+- **`fizzjs/core` (`SafeLayout`, `createResponsiveMetrics`, `createApp`)**:
+  - Added hardware-independent logical sizing `layout.dp(pt)` & `app.dp(pt)` so typography, touch targets, and spacing render at consistent physical comfort across any `designWidth` (`390` vs `720`) and device DPR (`1×`/`2×`/`3×`).
+  - Added `layout.sizeClass` (`'compact' | 'regular' | 'wide'`), `logicalWidth`, `logicalHeight`, and `designScale` computed from active safe area / viewport dimensions.
+  - Added `createResponsiveMetrics(layout, overrides, onChange)` exposed as `app.metrics` (`titleSize`, `headingSize`, `bodySize`, `captionSize`, `minFontSize`, `buttonHeight`, `buttonFontSize`, `badgeFontSize`, `gap`, `padding`, `radius`, plus mutable `uiScale` emitting `'metricsChange'` for automatic scene relayout).
+- **`fizzjs/2d` & `fizzjs/ui` (`Text2D`, `Button2D`, `Badge2D`, `Toast2D`)**:
+  - Components now automatically adopt `app.metrics` defaults when `fontSize` / `height` are omitted, while strictly preserving explicit constructor props or post-construction mutations (including same-value pins via `Text2D._fontSizeVersion`).
+  - Added `Text2D` `minFontSize` floor for `autoFit` and `Toast2D` `fontSize` getter/setter.
+
+### Fixed
+- **`fizzjs/host/douyin-station` (`createStationBridgeHost`)**: Derive logical viewport dimensions and `dpr` from `stationApp.dpr` / `stationApp.w` instead of reporting physical canvas size at `dpr: 1`, ensuring accurate `sizeClass` and `dp()` on 2×/3× devices.
+- **Validation & Docs**: Guarded non-finite/`Infinity` viewport, `dp`, and `fontSize` inputs; synced `README.md`, `README.zh-CN.md`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/*/api-design.md` (`54/54` tests passing).
+
 ## [0.5.1] - 2026-12-26
 
 ### Fixed

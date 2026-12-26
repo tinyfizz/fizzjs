@@ -479,11 +479,23 @@ export function createStationBridgeHost(stationApp, options = {}) {
   const storageMap = new Map();
   let rafCb = null;
 
-  const getViewport = () => ({
-    width: (stationApp.canvas && stationApp.canvas.width) || designWidth,
-    height: (stationApp.canvas && stationApp.canvas.height) || designHeight,
-    dpr: 1,
-  });
+  const getViewport = () => {
+    const pw = (stationApp.canvas && stationApp.canvas.width) || designWidth;
+    const ph = (stationApp.canvas && stationApp.canvas.height) || designHeight;
+    const rawDpr = Number(stationApp.dpr);
+    const logicalW = Number(stationApp.w || stationApp.logicalW);
+    let dpr = 1;
+    if (Number.isFinite(rawDpr) && rawDpr >= 1) {
+      dpr = rawDpr;
+    } else if (Number.isFinite(logicalW) && logicalW > 0 && pw > logicalW) {
+      dpr = Math.max(1, Math.round((pw / logicalW) * 100) / 100);
+    }
+    return {
+      width: pw / dpr,
+      height: ph / dpr,
+      dpr,
+    };
+  };
 
   const getSafeArea = () => {
     const vp = getViewport();

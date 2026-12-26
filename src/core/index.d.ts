@@ -102,6 +102,46 @@ export interface HostAdapter {
   dispose?(): void;
 }
 
+export type LayoutSizeClass = 'compact' | 'regular' | 'wide';
+
+export interface ResponsiveMetricsOverrides {
+  uiScale?: number;
+  titlePt?: number;
+  headingPt?: number;
+  bodyPt?: number;
+  captionPt?: number;
+  minFontPt?: number;
+  buttonHeightPt?: number;
+  buttonFontPt?: number;
+  badgeFontPt?: number;
+  gapPt?: number;
+  paddingPt?: number;
+  radiusPt?: number;
+}
+
+export interface ResponsiveMetrics {
+  readonly sizeClass: LayoutSizeClass;
+  uiScale: number;
+  dp(pt: number): number;
+  readonly titleSize: number;
+  readonly headingSize: number;
+  readonly bodySize: number;
+  readonly captionSize: number;
+  readonly minFontSize: number;
+  readonly buttonHeight: number;
+  readonly buttonFontSize: number;
+  readonly badgeFontSize: number;
+  readonly gap: number;
+  readonly padding: number;
+  readonly radius: number;
+}
+
+export declare function createResponsiveMetrics(
+  layout?: SafeLayout | null,
+  overrides?: ResponsiveMetricsOverrides,
+  onChange?: () => void,
+): ResponsiveMetrics;
+
 export interface ThemeConfig {
   brand?: { name?: string; logo?: string };
   colors?: Record<string, string>;
@@ -110,6 +150,7 @@ export interface ThemeConfig {
   sounds?: Record<string, string>;
   strings?: Record<string, string>;
   effects?: Record<string, unknown>;
+  metrics?: ResponsiveMetricsOverrides;
 }
 
 export interface AppOptions {
@@ -118,6 +159,7 @@ export interface AppOptions {
   designHeight?: number;
   maxDpr?: number;
   fontFamily?: string;
+  uiScale?: number;
   fixedStepMs?: number;
   timeScale?: number;
   seed?: number | string;
@@ -127,6 +169,7 @@ export interface AppOptions {
 export type AppEventName =
   | 'resize'
   | 'safeAreaChange'
+  | 'metricsChange'
   | 'firstRender'
   | 'pause'
   | 'resume'
@@ -210,12 +253,17 @@ export declare class SafeLayout {
   constructor(designWidth: number, designHeight: number);
   designWidth: number;
   designHeight: number;
+  logicalWidth: number;
+  logicalHeight: number;
   dpr: number;
   physicalWidth: number;
   physicalHeight: number;
   scale: number;
   offsetX: number;
   offsetY: number;
+  readonly designScale: number;
+  readonly sizeClass: LayoutSizeClass;
+  dp(pt: number): number;
   updateViewport(logicalWidth: number, logicalHeight: number, dpr: number): void;
   updateSafeArea(snapshot: SafeAreaSnapshot | null): void;
   screenToDesign(screenX: number, screenY: number): { x: number; y: number };
@@ -232,6 +280,7 @@ export interface FizzApp {
   readonly host: HostAdapter;
   readonly ctx: Context2DLike;
   readonly layout: SafeLayout;
+  readonly metrics: ResponsiveMetrics;
   readonly assets: AssetLoader;
   readonly tweens: TweenManager;
   readonly timers: TimerManager;
@@ -239,6 +288,7 @@ export interface FizzApp {
   readonly designWidth: number;
   readonly designHeight: number;
   readonly fontFamily: string;
+  dp(pt: number): number;
   readonly scene: any;
   readonly isRunning: boolean;
   readonly isPaused: boolean;

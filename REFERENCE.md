@@ -20,6 +20,7 @@ A single-file API, coordinate, layout, and contract reference for developers and
 ```js
 import {
   createApp,
+  createResponsiveMetrics,
   createRng,
   Ease,
   EventBus,
@@ -31,13 +32,14 @@ import {
 ```
 
 ### `createApp(options)`
-- Options: `{ host, designWidth = 720, designHeight = 1560, maxDpr = 2, fixedStepMs = 0, timeScale = 1, seed, theme }`
-- Properties: `app.host`, `app.ctx`, `app.layout`, `app.assets`, `app.tweens`, `app.timers`, `app.rng`, `app.scene`, `app.isRunning`, `app.isPaused`, `app.timeScale`
+- Options: `{ host, designWidth = 720, designHeight = 1560, maxDpr = 2, fontFamily = 'sans-serif', uiScale = 1, fixedStepMs = 0, timeScale = 1, seed, theme }`
+- Properties: `app.host`, `app.ctx`, `app.layout`, `app.metrics`, `app.assets`, `app.tweens`, `app.timers`, `app.rng`, `app.fontFamily`, `app.scene`, `app.isRunning`, `app.isPaused`, `app.timeScale`
 - Methods:
+  - `app.dp(pt)` — Shorthand for `app.metrics.dp(pt)`; converts logical pt into design pixels consistent across devices and DPRs.
   - `app.mount(scene)` — Safe scene switch (defers to frame end if called mid-frame); clears old scene's `tweens` and `timers`.
   - `app.start()` / `app.stop()` / `app.pause()` / `app.resume()` / `app.step(dtMs)` / `app.destroy()`
   - `app.afterNextRender(fn)` — Fires once after the next rendered frame (use for `dy.deferFeedReady()` / `firstFrameReady`).
-  - `app.on(event, fn)` / `app.once(event, fn)` / `app.off(event, fn)` — Events: `'resize'`, `'safeAreaChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
+  - `app.on(event, fn)` / `app.once(event, fn)` / `app.off(event, fn)` — Events: `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
 
 ### `TweenManager` & `Ease`
 - `scene.tweens.to(target, props, durationMs, ease)` → `TweenHandle` (`.onComplete(fn)`, `.cancel()`, `.active`)
@@ -52,7 +54,11 @@ import {
 ### `createRng(seed)` (Deterministic SplitMix32)
 - `rng.next()` (`[0, 1)`), `rng.range(min, max)`, `rng.int(min, max)`, `rng.chance(p)`, `rng.pick(arr)`, `rng.reseed(seed)`
 
-### `SafeLayout` (`app.layout`)
+### `SafeLayout` (`app.layout`) & `ResponsiveMetrics` (`app.metrics`)
+- `dp(pt)` — Converts device-independent logical pt into design-space pixels (invariant across `designWidth` and DPR).
+- `sizeClass` — `'compact'` (short Feed / small phone), `'regular'` (portrait mobile), or `'wide'` (tablet / landscape), computed from active safe area / viewport logical dimensions.
+- `logicalWidth` / `logicalHeight` / `designScale` — Current logical screen dimensions and `designWidth / 390` ratio.
+- `app.metrics` (`createResponsiveMetrics(layout, overrides, onChange)`): adaptive `titleSize`, `headingSize`, `bodySize`, `captionSize`, `minFontSize`, `buttonHeight`, `buttonFontSize`, `badgeFontSize`, `gap`, `padding`, `radius`, plus mutable `uiScale` (emits `'metricsChange'` and re-layouts mounted scenes).
 - `getSafeRect()` — Safe area in design coordinates.
 - `getAvoidRects()` — Obstruction boxes (notches, Douyin right bar, capsules) in design coordinates.
 - `getViewportDesignRect()` — Full visible screen in design coordinates.
@@ -111,8 +117,8 @@ import {
 ### Visual & UI Nodes
 - **`Rect2D`**: `{ width, height, fill, stroke, strokeWidth, radius, shadowColor, shadowBlur, shadowOffsetY }`
 - **`Circle2D`**: `{ radius, fill, stroke, strokeWidth }` (true circular hit-test)
-- **`Text2D`**: `{ text, fontSize, fontFamily, fontWeight, fill, stroke, strokeWidth, align, lineHeight, wrap, maxWidth, maxLines, ellipsis, autoFit }` (supports `\n`, CJK char wrap + Latin word wrap, automatic intrinsic measurement)
-- **`Button2D`**: `{ text, width?, height?, texture?, slice?, fill, pressedFill, disabledFill, radius, padding, pressedScale, disabled, hitPadding, onTap }`
+- **`Text2D`**: `{ text, fontSize?, minFontSize?, fontFamily, fontWeight, fill, stroke, strokeWidth, align, lineHeight, wrap, maxWidth, maxLines, ellipsis, autoFit }` (auto-adopts `app.metrics.bodySize` & `minFontSize` when omitted; supports `\n`, CJK char wrap + Latin word wrap, automatic intrinsic measurement)
+- **`Button2D`**: `{ text, width?, height?, fontSize?, texture?, slice?, fill, pressedFill, disabledFill, radius, padding, pressedScale, disabled, hitPadding, onTap }` (auto-adopts `app.metrics.buttonHeight` & `buttonFontSize` when omitted)
 - **`ProgressBar2D`**: `{ width, height, value (0..1), trackFill, fill, stroke?, strokeWidth?, radius? (-1 = pill) }`
 - **`VirtualJoystick2D`**: `{ radius, knobRadius?, deadZone?, baseFill?, baseStroke?, knobFill?, onChange({ x, y, angle, strength, active }) }`
 - **`DPad2D`**: `{ size, fill?, activeFill?, stroke?, onDirection('up' | 'down' | 'left' | 'right' | null) }`

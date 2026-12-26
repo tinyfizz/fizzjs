@@ -53,6 +53,8 @@ export interface AppOptions {
   designWidth?: number;  // default: 720
   designHeight?: number; // default: 1560
   maxDpr?: number;       // default: 2
+  fontFamily?: string;   // default: 'sans-serif'
+  uiScale?: number;      // default: 1 (global multiplier for responsive metrics)
   fixedStepMs?: number;  // optional fixed timestep (e.g. 16.6667); 0 = clamped variable step
   timeScale?: number;    // default: 1 (supports slow-motion / hit-stop)
   seed?: number | string;
@@ -62,8 +64,8 @@ export interface AppOptions {
 
 Key members:
 - Lifecycle: `start()`, `stop()`, `pause()`, `resume()`, `mount(scene)` (defers safely to frame end if called mid-frame), `afterNextRender(fn)`, `step(dtMs)`, `destroy()`.
-- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
-- Subsystems: `app.layout` (`SafeLayout`), `app.assets` (`AssetLoader`), `app.tweens` (`TweenManager`), `app.timers` (`TimerManager`), `app.rng` (`Rng`), `app.timeScale`.
+- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
+- Subsystems: `app.layout` (`SafeLayout`, with `dp(pt)` & `sizeClass`), `app.metrics` (`ResponsiveMetrics`), `app.dp(pt)`, `app.assets` (`AssetLoader`), `app.tweens` (`TweenManager`), `app.timers` (`TimerManager`), `app.rng` (`Rng`), `app.timeScale`.
 
 ### `TimerManager`, `TweenManager`, `createRng`, `EventBus`
 - **`TimerManager`**: `after(delayMs, fn)` and `every(intervalMs, fn, maxCount?)` returning `TimerHandle` (`.cancel()`, `.active`). Auto-cleared on scene unmount.

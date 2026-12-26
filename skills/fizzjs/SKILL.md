@@ -27,6 +27,11 @@ Use this skill whenever creating, modifying, porting, or testing a 2D casual gam
 5. **CJK-Safe Multiline Text**:
    - Use `Text2D` with `wrap: true` (and optional `maxLines`) inside `Stack2D` / `SafeBox2D` — it automatically wraps Chinese by character and English by word to the container width.
    - For single-line HUD badges/buttons, use `autoFit: true` + `maxWidth` so long localized strings shrink proportionally instead of overflowing or squashing.
+6. **Hardware-Adaptive Sizing (`dp`, `sizeClass`, `app.metrics`)**:
+   - Never guess raw design pixels for typography or touch targets across different design widths (`390` vs `720`) or screen sizes (compact Douyin Feed vs full Detail vs Tablet).
+   - Use **`app.dp(pt)`** (or `layout.dp(pt)`) to convert comfortable logical pt (e.g. `app.dp(16)` body text, `app.dp(52)` button height) into exact design coordinates regardless of `designWidth` or device DPR.
+   - Read **`app.layout.sizeClass`** (`'compact' | 'regular' | 'wide'`) instead of hardcoding `isDetail` ternaries.
+   - Use **`app.metrics`** (`titleSize`, `headingSize`, `bodySize`, `captionSize`, `minFontSize`, `buttonHeight`, `buttonFontSize`, `badgeFontSize`, `gap`, `padding`, `radius`, mutable `uiScale`) — `Text2D`, `Button2D`, `Badge2D`, and `Toast2D` automatically adopt `app.metrics` whenever `fontSize`/`height` is omitted.
 
 ---
 

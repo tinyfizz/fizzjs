@@ -19,8 +19,8 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#路线图"><img src="https://img.shields.io/badge/Version-v0.5.1-orange.svg" alt="Version: v0.5.1" /></a>
-  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C21KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 21KB gzip" /></a>
+  <a href="#路线图"><img src="https://img.shields.io/badge/Version-v0.6.0-orange.svg" alt="Version: v0.6.0" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C22KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 22KB gzip" /></a>
 </p>
 
 ---
@@ -31,7 +31,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 
 ### 1. AI Coding Agent 与 AI 驱动的游戏创作者（第一优先级）
 用 **Claude、Cursor、Antigravity、ChatGPT** 生成休闲游戏时，最容易翻车的是「手算坐标重叠」「刘海/避让区遮挡」「画面干瘪塑料」「`setTimeout` 切场景泄漏」：
-- **安全区声明式布局（`SafeBox2D`、`Stack2D`、`Grid2D`）**：不用手算绝对像素坐标，自动适配异形屏、小游戏胶囊区和抖音小站右侧避让区（`avoidAreas`），隐藏节点自动塌陷、空白区域自动点击穿透。
+- **安全区声明式布局（`SafeBox2D`、`Stack2D`、`Grid2D`）+ 硬件自适应尺度（`app.dp`、`sizeClass`、`app.metrics`）**：不用手算绝对像素坐标，也不会在不同设计稿或高低清屏下把字号/按钮算偏小，自动适配异形屏、胶囊区、抖音小站 `avoidAreas` 及 Feed 紧凑屏 / 详情页 / 平板宽屏。
 - **世界层与固定 HUD 分离（`Scene2D` + `scene.hud`）**：震屏与镜头缩放只作用在玩法世界，顶部计分与底部按钮纹丝不动。
 - **开箱即用 Game Juice（`fizzjs/juice`）**：内置 `pop`、`shake`、`burst`、`floatText`、`combo`，一键告别“AI 画出来的塑料感”。
 - **AI 原生交付套件**：仓库内置 `skills/fizzjs/SKILL.md`、单页速查 `REFERENCE.md`、`llms.txt` 与确定性 Node.js 无头宿主 `fizzjs/host/headless`，让 AI 写完代码即可在命令行自动模拟游玩和验收。
@@ -40,7 +40,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 受够了浏览器优先的 2D 库在微信/抖音小游戏和抖音小站里反复踩红线、报静检错误？
 - **契约级零 DOM 内核**：`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 彻底不碰 `window`、`document`、`Path2D`、`lineDashOffset`、`ownerDocument` 和离屏命中画布，由 `npm run check` 自动门禁守卫。
 - **一份代码，覆盖 15+ 渠道**：同一套零 DOM Canvas 2D 代码适配 Web H5、单文件 HTML 兴趣卡、抖音小站（`dy`）、微信/抖音/快手/支付宝小游戏（`wx`/`tt`/`ks`/`my`）与海外 H5 门户（itch.io / CrazyGames / Poki / YouTube Playables / Yandex / Telegram / Discord）。
-- **极致轻量化与按需拆分**：未压缩源码 `core` 仅 **6.3 KB** gzip、`core + 2d`（含完整布局、多行中文排版与触控控件）仅 **20.6 KB** gzip、`core + 2d + juice + web` 仅 **25.1 KB** gzip；所有品类扩展（`ui` / `grid` / `fsm` / `input` / `storage` / `dnd` / `physics` / `poster` / `audio-synth` / `i18n` / `monetize`）均为独立按需子路径，不用不加载。
+- **极致轻量化与按需拆分**：未压缩源码 `core` 仅 **7.3 KB** gzip、`core + 2d`（含完整布局、硬件自适应尺度、多行中文排版与触控控件）仅 **22.0 KB** gzip、`core + 2d + juice + web` 仅 **26.5 KB** gzip；所有品类扩展（`ui` / `grid` / `fsm` / `input` / `storage` / `dnd` / `physics` / `poster` / `audio-synth` / `i18n` / `monetize`）均为独立按需子路径，不用不加载。
 
 ### 与主流 2D 开源引擎选型对比
 

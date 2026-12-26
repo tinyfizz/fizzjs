@@ -219,6 +219,7 @@ export declare class Text2D extends Node2D {
   constructor(props?: Node2DProps & {
     text?: string;
     fontSize?: number;
+    minFontSize?: number;
     fontFamily?: string;
     fontWeight?: string;
     fill?: string;

@@ -2,6 +2,7 @@
 
 import { AssetLoader } from './assets.js';
 import { EventBus } from './events.js';
+import { createResponsiveMetrics } from './metrics.js';
 import { createRng } from './rng.js';
 import { SafeLayout } from './safe-layout.js';
 import { TimerManager } from './timer.js';
@@ -24,6 +25,13 @@ export function createApp(options) {
 
   const events = new EventBus();
   const layout = new SafeLayout(designWidth, designHeight);
+  const metricOverrides = {
+    ...(options.theme && options.theme.metrics ? options.theme.metrics : null),
+    ...(options.uiScale !== undefined ? { uiScale: options.uiScale } : null),
+  };
+  const metrics = createResponsiveMetrics(layout, metricOverrides, () => {
+    events.emit('metricsChange', metrics);
+  });
   const assets = new AssetLoader(host, options.theme || null);
   const tweens = new TweenManager();
   const timers = new TimerManager();
@@ -259,6 +267,7 @@ export function createApp(options) {
     host,
     ctx,
     layout,
+    metrics,
     assets,
     tweens,
     timers,
@@ -266,6 +275,9 @@ export function createApp(options) {
     designWidth,
     designHeight,
     fontFamily,
+    dp(pt) {
+      return metrics.dp(pt);
+    },
 
     get scene() {
       return activeScene;

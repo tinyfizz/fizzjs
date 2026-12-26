@@ -34,7 +34,7 @@ const FORBIDDEN_PATTERNS = [
 
 const BUDGETS_GZIP = [
   { name: 'core (unminified source)', dirs: ['src/core'], maxBytes: 8 * 1024 },
-  { name: 'core + 2d (unminified source)', dirs: ['src/core', 'src/2d'], maxBytes: 21 * 1024 },
+  { name: 'core + 2d (unminified source)', dirs: ['src/core', 'src/2d'], maxBytes: 22 * 1024 },
   {
     name: 'core + 2d + juice + web host (unminified source)',
     dirs: ['src/core', 'src/2d', 'src/juice'],

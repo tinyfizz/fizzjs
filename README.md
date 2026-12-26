@@ -19,8 +19,8 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#roadmap"><img src="https://img.shields.io/badge/Version-v0.5.1-orange.svg" alt="Version: v0.5.1" /></a>
-  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C21KB%20gzip%20source-brightgreen.svg" alt="Core+2D < 21KB gzip" /></a>
+  <a href="#roadmap"><img src="https://img.shields.io/badge/Version-v0.6.0-orange.svg" alt="Version: v0.6.0" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C22KB%20gzip%20source-brightgreen.svg" alt="Core+2D < 22KB gzip" /></a>
 </p>
 
 ---
@@ -30,7 +30,7 @@
 FizzJS is built for **two specific audiences** underserved by existing 2D engines:
 
 1. **AI Coding Agents & AI-Driven Creators (Claude, Cursor, Antigravity, ChatGPT)**
-   - **Safe-area declarative layouts (`SafeBox2D`, `Stack2D`, `Grid2D`)**: No fragile hand-calculated pixel coordinates — HUDs automatically adapt to notches, capsules, Douyin Station `avoidAreas`, and landscape/portrait flips.
+   - **Safe-area declarative layouts (`SafeBox2D`, `Stack2D`, `Grid2D`) + hardware-adaptive sizing (`app.dp`, `sizeClass`, `app.metrics`)**: No fragile hand-calculated pixel coordinates or tiny mobile fonts — HUDs automatically adapt to notches, capsules, Douyin Station `avoidAreas`, compact Feed vs full Detail vs Tablet screens, and device DPR.
    - **World vs. Fixed HUD separation (`Scene2D` + `scene.hud`)**: Camera shake and zoom move gameplay naturally while HUD overlays stay rock-steady.
    - **Built-in Game Juice (`fizzjs/juice`)**: `pop`, `shake`, `burst`, `floatText`, and `combo` eliminate "flat AI Canvas" feel in one call.
    - **Zero-browser Node.js verification (`fizzjs/host/headless`) + AI Skill**: Deterministic RNG, scoped timers/tweens, `REFERENCE.md`, `llms.txt`, and `skills/fizzjs/SKILL.md` let AI write, simulate, and verify games in milliseconds.
@@ -38,7 +38,7 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 2. **Multi-Channel Casual Game Teams**
    - **Contract-safe zero-DOM core**: `fizzjs/core`, `fizzjs/2d`, and `fizzjs/juice` never touch `window`, `document`, `Path2D`, `lineDashOffset`, `ownerDocument`, or offscreen hit-test canvases — passing strict minigame and Douyin Station probes cleanly.
    - **One codebase, 15+ channels**: Target Web H5, single-file HTML cards, Douyin Station (`dy`), WeChat/Douyin/Kuaishou/Alipay Minigames (`wx`/`tt`/`ks`/`my`), and global H5 portals (itch.io, CrazyGames, Poki, YouTube Playables, Yandex, Telegram, Discord).
-   - **Tiny, guarded footprint**: Core `6.3 KB` gzip, Core + 2D + Layout `20.6 KB` gzip, Core + 2D + Juice + Web Host `25.1 KB` gzip *(measured on unminified source; even smaller when bundled/minified)*. All genre extensions (`ui`, `grid`, `fsm`, `input`, `storage`, `dnd`, `physics`, `poster`, `audio-synth`, `i18n`, `monetize`) are tree-shaken on-demand subpaths.
+   - **Tiny, guarded footprint**: Core `7.3 KB` gzip, Core + 2D + Layout `22.0 KB` gzip, Core + 2D + Juice + Web Host `26.5 KB` gzip *(measured on unminified source; even smaller when bundled/minified)*. All genre extensions (`ui`, `grid`, `fsm`, `input`, `storage`, `dnd`, `physics`, `poster`, `audio-synth`, `i18n`, `monetize`) are tree-shaken on-demand subpaths.
 
 ### Engine Selection Matrix
 

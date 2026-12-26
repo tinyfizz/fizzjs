@@ -26,12 +26,14 @@ export class Button2D extends Node2D {
     this.gloss = props.gloss !== undefined ? props.gloss : false;
     this.padding = normalizeInsets(props.padding !== undefined ? props.padding : [18, 32]);
     this.pressedScale = props.pressedScale !== undefined ? props.pressedScale : 0.95;
+    const initFs = Number(props.fontSize);
+    this._explicitFontSize = props.fontSize !== undefined && Number.isFinite(initFs) && initFs > 0;
     this._disabled = Boolean(props.disabled);
     this._pressed = false;
 
     this.label = new Text2D({
       text: props.text !== undefined ? props.text : (props.label || ''),
-      fontSize: props.fontSize || 32,
+      fontSize: this._explicitFontSize ? initFs : 32,
       fontFamily: props.fontFamily || '',
       fontWeight: props.fontWeight || 'bold',
       fill: props.textColor || '#ffffff',
@@ -41,6 +43,7 @@ export class Button2D extends Node2D {
       anchor: 'center',
       autoFit: true,
     });
+    this._labelFontVer = this.label._fontSizeVersion;
     this.add(this.label);
 
     this.onPointerDown(() => {
@@ -102,7 +105,24 @@ export class Button2D extends Node2D {
     }
   }
 
+  _syncFontSize() {
+    if (this._explicitFontSize) return;
+    if (this.label._fontSizeVersion !== this._labelFontVer) {
+      this._explicitFontSize = true;
+      return;
+    }
+    const s = this._getScene();
+    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
+    if (metrics && this.label._fontSize !== metrics.buttonFontSize) {
+      this.label._fontSize = metrics.buttonFontSize;
+      this.label._textDirty = true;
+    }
+  }
+
   _measure(ctx, maxWidth = 0) {
+    this._syncFontSize();
+    const s = this._getScene();
+    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
     const [pt, pr, pb, pl] = this.padding;
     const labelLimit = this._explicitWidth
       ? Math.max(0, this._width - pl - pr)
@@ -113,13 +133,15 @@ export class Button2D extends Node2D {
       this._width = Math.max(this.minWidth || 0, m.width + pl + pr);
     }
     if (!this._explicitHeight) {
-      this._height = Math.max(this.minHeight || 0, m.height + pt + pb);
+      const floorH = !this.minHeight && metrics ? metrics.buttonHeight : (this.minHeight || 0);
+      this._height = Math.max(floorH, m.height + pt + pb);
     }
     this._centerLabel();
     return { width: this._width, height: this._height };
   }
 
   _layout(ctx) {
+    this._syncFontSize();
     const [pt, pr, pb, pl] = this.padding;
     const availW = Math.max(0, this._width - pl - pr);
     if (availW > 0) this.label.maxWidth = availW;
