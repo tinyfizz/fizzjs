@@ -179,6 +179,13 @@ export function createWebHost(options) {
   return {
     canvas,
     audio,
+    storage: (() => {
+      try {
+        return win && win.localStorage ? win.localStorage : undefined;
+      } catch (_err) {
+        return undefined;
+      }
+    })(),
     now() {
       return typeof performance !== 'undefined' && typeof performance.now === 'function'
         ? performance.now()
@@ -205,6 +212,10 @@ export function createWebHost(options) {
     getViewport,
     getSafeArea() {
       return null;
+    },
+    exportImage(opts = {}) {
+      if (!canvas || typeof canvas.toDataURL !== 'function') return null;
+      return canvas.toDataURL(opts.type || 'image/png', opts.quality !== undefined ? opts.quality : 0.92);
     },
     onResize(fn) {
       resizeListeners.add(fn);

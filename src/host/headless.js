@@ -93,6 +93,7 @@ export function createHeadlessHost(options = {}) {
   const pointerListeners = new Set();
   const keyListeners = new Set();
   const muteListeners = new Set();
+  const storageMap = new Map();
   let gamepadState = null;
 
   return {
@@ -107,6 +108,20 @@ export function createHeadlessHost(options = {}) {
       },
       isMuted() {
         return muted;
+      },
+    },
+    storage: {
+      getItem(key) {
+        return storageMap.has(key) ? storageMap.get(key) : null;
+      },
+      setItem(key, value) {
+        storageMap.set(key, String(value));
+      },
+      removeItem(key) {
+        storageMap.delete(key);
+      },
+      clear() {
+        storageMap.clear();
       },
     },
     now() {
@@ -223,6 +238,7 @@ export function createHeadlessHost(options = {}) {
       pointerListeners.clear();
       keyListeners.clear();
       muteListeners.clear();
+      storageMap.clear();
       gamepadState = null;
     },
   };

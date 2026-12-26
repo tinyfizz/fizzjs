@@ -138,7 +138,9 @@ juice.combo(count, { x, y });
 
 ---
 
-## 4. `fizzjs/input` (Optional Keyboard + Gamepad Mapper)
+## 4. On-Demand Modular Subpaths (Zero-DOM, Tree-Shaken)
+
+### `fizzjs/input` (Keyboard + Gamepad Mapper)
 
 ```js
 import { createInput } from 'fizzjs/input';
@@ -150,6 +152,53 @@ const { x, y, direction, confirm, cancel, confirmJustPressed, cancelJustPressed,
 ```
 - Combines keyboard (`WASD` / `Arrow*` / `Enter` / `Space` / `Esc`) and standard W3C gamepad (left stick, D-pad, A/B buttons) into the same `{ x, y, direction }` shape as `VirtualJoystick2D` / `DPad2D`.
 - Safe zero-DOM no-op on touch-only hosts without `onKey` / `getGamepad`.
+
+### `fizzjs/storage` (Cross-Host Persistence)
+```js
+import { createStorage } from 'fizzjs/storage';
+
+const storage = createStorage(app.host, { namespace: 'my-game' });
+storage.set('best', 120);
+storage.setJSON('unlocks', ['cat']);
+const best = storage.get('best', '0');
+const unlocks = storage.getJSON('unlocks', []);
+```
+- Bridges `localStorage` (Web), `*StorageSync` (WeChat / Douyin / Kuaishou / Alipay / Douyin Station), and in-memory `Map` (Headless) behind one namespaced API.
+
+### `fizzjs/dnd` (Drag-and-Drop / Snap Zones)
+```js
+import { createDropZone, makeDraggable } from 'fizzjs/dnd';
+
+const zone = createDropZone(slotNode, { id: 'cup', accept: (d) => d.kind === 'tea', onDrop });
+makeDraggable(itemNode, { data: { kind: 'tea' }, zones: [zone], tweens: scene.tweens });
+```
+- Handles drag lift (`zIndex`), drop-zone hover/enter/leave, center snap, and tween return on invalid drop.
+
+### `fizzjs/physics` (Lightweight 2D Arcade Physics)
+```js
+import { aabbOverlap, circleOverlap, circleRectOverlap, stepBody, predictTrajectory, checkStackBalance } from 'fizzjs/physics';
+```
+- Zero-dependency collision helpers, gravity/drag/bounce integration, parabolic aiming dots, and vertical stack balance checks.
+
+### `fizzjs/poster` (Radar Chart + Share Poster Export)
+```js
+import { RadarChart2D, exportCanvasImage } from 'fizzjs/poster';
+
+const radar = new RadarChart2D({ size: 320, labels: ['反应', '色彩', '乐感', '专注'], values: [0.9, 0.7, 0.8, 0.85] });
+const imgUrlOrPath = await exportCanvasImage(app.host, { type: 'image/png' });
+```
+- Zero-DOM multi-axis polygon radar chart plus cross-host export (`toDataURL` on Web, `canvasToTempFilePath` on minigames).
+
+### `fizzjs/audio-synth` (Zero-Copyright Procedural Audio + Metronome)
+```js
+import { createAudioSynth, createMetronome, noteToFreq } from 'fizzjs/audio-synth';
+
+const synth = createAudioSynth();
+synth.playEffect('coin');
+synth.tone('A4', { type: 'triangle', durationMs: 180 });
+const metro = createMetronome(120, (beat) => console.log(beat));
+```
+- Zero-copyright Web Audio oscillator synth with presets (`pop`, `click`, `coin`, `jump`, `hit`, `win`) and a deterministic `dtMs`-driven BPM metronome.
 
 ---
 

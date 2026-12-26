@@ -5,6 +5,20 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-26
+
+### Added
+- **On-demand zero-DOM subpaths** (keep `core + 2d` at `19.86 KB` gzip with zero bloat):
+  - **`fizzjs/storage`**: Namespaced cross-host persistence (`get`, `set`, `remove`, `getJSON`, `setJSON`, `clear`) backed by `localStorage` (Web), `*StorageSync` (WeChat / Douyin / Kuaishou / Alipay / Douyin Station), and in-memory `Map` (Headless). Supports clearing pre-existing namespaced keys when `length`/`key(i)` is available.
+  - **`fizzjs/dnd`**: `getNodeGlobalBounds`, `createDropZone`, and `makeDraggable` with drag lift (`dragZIndex`), hover enter/leave hooks, type filtering, center snap, and tween return on invalid drop (preserving home origin if re-dragged mid-return).
+  - **`fizzjs/physics`**: Zero-dependency arcade physics (`aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`).
+  - **`fizzjs/poster`**: `RadarChart2D` multi-axis polygon chart and cross-host `exportCanvasImage` (`toDataURL` on Web, `canvasToTempFilePath` on minigames).
+  - **`fizzjs/audio-synth`**: Zero-copyright procedural Web Audio synth (`createAudioSynth`, `noteToFreq`, presets `'pop' | 'click' | 'coin' | 'jump' | 'hit' | 'win'`) and deterministic `dtMs`-driven `createMetronome`.
+- Added optional `storage` adapters to `web`, `minigame`, `douyin-station`, and `headless` hosts, plus optional `exportImage` to `web` and `minigame` hosts and `HostAdapter` types.
+
+### Fixed
+- **CI**: Aligned `.github/workflows/ci.yml` to run `npm run check` and trimmed `src/2d/controls.js` so `core + 2d` passes both gzip level 6 (`20417 B <= 20480 B`) and level 9 (`19.86 KB`).
+
 ## [0.1.0] - 2026-12-25
 
 ### Positioning & AI Tooling

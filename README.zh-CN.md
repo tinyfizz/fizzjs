@@ -40,7 +40,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 受够了浏览器优先的 2D 库在微信/抖音小游戏和抖音小站里反复踩红线、报静检错误？
 - **契约级零 DOM 内核**：`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 彻底不碰 `window`、`document`、`Path2D`、`lineDashOffset`、`ownerDocument` 和离屏命中画布，由 `npm run check` 自动门禁守卫。
 - **一份代码，覆盖 15+ 渠道**：同一套零 DOM Canvas 2D 代码适配 Web H5、单文件 HTML 兴趣卡、抖音小站（`dy`）、微信/抖音/快手/支付宝小游戏（`wx`/`tt`/`ks`/`my`）与海外 H5 门户（itch.io / CrazyGames / Poki / YouTube Playables / Yandex / Telegram / Discord）。
-- **极致轻量化与换皮协议**：未压缩源码 `core` 仅 **6.0 KB** gzip、`core + 2d`（含完整布局系统与多行中文排版）仅 **17.8 KB** gzip、全量 `2d + juice + web` 仅 **20.7 KB** gzip；内置 `ThemeConfig` 支持 1～3 天快速换皮。
+- **极致轻量化与换皮协议**：未压缩源码 `core` 仅 **6.0 KB** gzip、`core + 2d`（含完整布局系统与多行中文排版）仅 **17.8 KB** gzip、全量 `2d + juice + web` 仅 **20.7 KB** gzip；内置 `ThemeConfig` 支持快速换皮。
 
 ### 与主流 2D 开源引擎选型对比
 

@@ -308,6 +308,51 @@ export function createMinigameHost(options = {}) {
     getViewport,
     getSafeArea,
 
+    exportImage(opts = {}) {
+      if (typeof api.canvasToTempFilePath === 'function') {
+        return new Promise((resolve) => {
+          api.canvasToTempFilePath({
+            canvas,
+            fileType: opts.type === 'image/jpeg' ? 'jpg' : 'png',
+            quality: opts.quality !== undefined ? opts.quality : 0.92,
+            success: (res) => resolve(res && res.tempFilePath ? res.tempFilePath : null),
+            fail: () => resolve(null),
+          });
+        });
+      }
+      if (canvas && typeof canvas.toDataURL === 'function') {
+        return Promise.resolve(canvas.toDataURL(opts.type || 'image/png', opts.quality !== undefined ? opts.quality : 0.92));
+      }
+      return Promise.resolve(null);
+    },
+
+    storage: {
+      getItem(key) {
+        try {
+          if (typeof api.getStorageSync === 'function') {
+            const v = api.getStorageSync(key);
+            return v === undefined || v === '' ? null : String(v);
+          }
+        } catch (_err) {}
+        return null;
+      },
+      setItem(key, value) {
+        try {
+          if (typeof api.setStorageSync === 'function') api.setStorageSync(key, String(value));
+        } catch (_err) {}
+      },
+      removeItem(key) {
+        try {
+          if (typeof api.removeStorageSync === 'function') api.removeStorageSync(key);
+        } catch (_err) {}
+      },
+      clear() {
+        try {
+          if (typeof api.clearStorageSync === 'function') api.clearStorageSync();
+        } catch (_err) {}
+      },
+    },
+
     onResize(fn) {
       resizeListeners.add(fn);
       return () => resizeListeners.delete(fn);

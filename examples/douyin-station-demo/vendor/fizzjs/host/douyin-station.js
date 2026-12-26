@@ -340,6 +340,46 @@ export function createDouyinStationHost(options = {}) {
       return latestSafeArea;
     },
 
+    storage: {
+      getItem(key) {
+        try {
+          if (dy && typeof dy.getStorageSync === 'function') {
+            const v = dy.getStorageSync(key);
+            return v === undefined || v === '' ? null : String(v);
+          }
+          if (win && win.localStorage) return win.localStorage.getItem(key);
+        } catch (_err) {}
+        return null;
+      },
+      setItem(key, value) {
+        try {
+          if (dy && typeof dy.setStorageSync === 'function') {
+            dy.setStorageSync(key, String(value));
+          } else if (win && win.localStorage) {
+            win.localStorage.setItem(key, String(value));
+          }
+        } catch (_err) {}
+      },
+      removeItem(key) {
+        try {
+          if (dy && typeof dy.removeStorageSync === 'function') {
+            dy.removeStorageSync(key);
+          } else if (win && win.localStorage) {
+            win.localStorage.removeItem(key);
+          }
+        } catch (_err) {}
+      },
+      clear() {
+        try {
+          if (dy && typeof dy.clearStorageSync === 'function') {
+            dy.clearStorageSync();
+          } else if (win && win.localStorage) {
+            win.localStorage.clear();
+          }
+        } catch (_err) {}
+      },
+    },
+
     onResize(fn) {
       resizeListeners.add(fn);
       return () => resizeListeners.delete(fn);

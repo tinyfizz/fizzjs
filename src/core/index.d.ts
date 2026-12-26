@@ -65,9 +65,17 @@ export interface HostAudioAdapter {
   isMuted(): boolean;
 }
 
+export interface HostStorageAdapter {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  clear(): void;
+}
+
 export interface HostAdapter {
   canvas: CanvasLike;
   audio?: HostAudioAdapter;
+  storage?: HostStorageAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
@@ -75,6 +83,7 @@ export interface HostAdapter {
   createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
   getViewport(): Viewport;
   getSafeArea(): SafeAreaSnapshot | null;
+  exportImage?(options?: { type?: string; quality?: number }): Promise<string | null> | string | null;
   onResize(callback: (viewport: Viewport) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;

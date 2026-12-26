@@ -12,7 +12,7 @@ This file defines the sharpened positioning, non-negotiable architectural pillar
 
 ### Target Audience Priority
 1. **P0 — AI Coding Agents & AI-Driven Game Creators** (Claude, Cursor, Antigravity, ChatGPT): Need concise, declarative JS APIs, safe-area layout containers (no fragile absolute-pixel math), built-in game feel (`fizzjs/juice`), scoped automatic cleanup, and deterministic Node.js headless testing.
-2. **P1 — Multi-Platform Casual Game Teams**: Need a single zero-DOM Canvas 2D codebase that clears strict minigame static/container probes with 0 errors and reskins in 1–3 days via `ThemeConfig`.
+2. **P1 — Multi-Platform Casual Game Teams**: Need a single zero-DOM Canvas 2D codebase that clears strict minigame static/container probes with 0 errors and supports fast reskinning via `ThemeConfig`.
 
 ### Anti-Positioning (What FizzJS Deliberately Does NOT Try to Be)
 - **Not a Figma-grade infinite-canvas editor or million-shape vector renderer** (use LeaferJS for that).

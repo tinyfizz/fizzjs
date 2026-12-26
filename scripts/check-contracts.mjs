@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const ZERO_DOM_DIRS = ['src/core', 'src/2d', 'src/juice', 'src/input'];
+const ZERO_DOM_DIRS = ['src/core', 'src/2d', 'src/juice', 'src/input', 'src/storage', 'src/dnd', 'src/physics', 'src/poster', 'src/audio-synth'];
 const ZERO_DOM_FILES = ['src/host/minigame.js'];
 
 const FORBIDDEN_PATTERNS = [

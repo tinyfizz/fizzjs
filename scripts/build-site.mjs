@@ -1018,7 +1018,7 @@ function buildLanding() {
     </article>
     <article class="card">
       <h3>极低包体与快速换皮</h3>
-      <p>按需子路径导出，严格控制 gzip 首包体积，配合 <code>ThemeConfig</code> 支持 1～3 天快速换皮上架。</p>
+      <p>按需子路径导出，严格控制 gzip 首包体积，配合 <code>ThemeConfig</code> 支持快速换皮上架。</p>
     </article>
   </section>
 
