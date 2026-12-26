@@ -115,3 +115,18 @@ juice.combo(count, { x, y });
 ```
 
 `ParticlePool` 采用固定容量对象池、时间无关阻尼（`Math.pow(0.94, dtMs / 16.67)`）与基于 `app.rng` 的确定性随机数。
+
+---
+
+## 5. 全品类按需子路径（`v0.2` – `v0.5.1`）
+
+按游戏品类按需引入（全部零 DOM、零 `ctx.clip()`）：
+
+- **`fizzjs/ui`**：`Badge2D`、`IconButton2D`、`Modal2D`、`RichText2D`、`Toast2D`（零 DOM 休闲游戏 UI 套件，支持渐变/高光、自动测量与弹窗底层点击拦截）。
+- **`fizzjs/grid`**：`GridBoard`（`get`/`set`/`swap`/`inBounds`、`neighbors4`/`neighbors8`、`findMatches`、`collapseGravity`、`cellToDesign`/`designToCell`）。
+- **`fizzjs/fsm`**：`createStateMachine`（带 `allow` 守卫、防重入保护、`elapsedMs` 与 `reset()` 的确定性状态机）。
+- **`fizzjs/physics`**：`aabbOverlap`、`circleOverlap`、`circleRectOverlap`、`stepBody`、`predictTrajectory`、`checkStackBalance`、`resolveCircleCollision`、`createObjectPool`。
+- **`fizzjs/juice` 扩展**：`confetti`（全屏彩带）、`countUp`（数字滚动跳变）、可取消 `pulse`（呼吸引导）。
+- **`fizzjs/host/douyin-station` 扩展**：`createStationBridgeHost(stationApp)`（设计坐标↔屏幕坐标映射、池化音效、`forwardPointer`、`syncLayout`）与 `drawBrandFooter(ctx, opts)`（基于 `measureText` 动态居中页脚）。
+- **`fizzjs/host/headless` 扩展**：`tapNode(app, node)`、`swipeNode(app, node, dir)`、`getNodeCenterScreen(app, node)`（自动计入锚点、旋转、父级缩放与世界相机）。
+- **`fizzjs/input`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/poster`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**、**`fizzjs/monetize`**。

@@ -138,7 +138,7 @@ export function createGameScene(app) {
 ## 3. Canvas 2D & Restricted Container Redlines (Never Violate)
 
 - **No DOM/BOM** in game scenes: no `window`, `document`, `Image`, `Audio`, `localStorage`, `requestAnimationFrame`.
-- **No forbidden Canvas APIs**: no `Path2D`, no `ctx.roundRect`, no `ctx.lineDashOffset`, no `canvas.ownerDocument`, no advanced `globalCompositeOperation` blend modes, no per-frame offscreen canvases.
+- **No forbidden Canvas APIs**: no `Path2D`, no `ctx.roundRect`, no `ctx.clip()`, no `ctx.lineDashOffset`, no `canvas.ownerDocument`, no advanced `globalCompositeOperation` blend modes, no per-frame offscreen canvases.
 - **Portable asset formats** (intersection of Web + Douyin Station + WeChat/Douyin Minigames):
   - Images: `.png` / `.jpg` only (no `.webp`).
   - Audio: `44.1 kHz .mp3` only (no `.ogg`, no runtime Web Audio synthesis).
@@ -175,9 +175,9 @@ app.start();
 host.advanceFrame(16.67);
 assert.ok(host.ctx.ops.length > 0);
 
-// 2. Simulate tap on gameplay target and confirm state + feedback
-const pt = app.layout.designToScreen(360, 760);
-host.simulateTap(pt.x, pt.y);
+// 2. Simulate tap on gameplay target or HUD buttons via tapNode / swipeNode
+import { tapNode, swipeNode } from 'fizzjs/host/headless';
+tapNode(app, target);
 host.advanceFrame(32);
 
 // 3. Simulate 300 frames (~5s) to ensure zero crashes or runaway leaks
@@ -192,15 +192,20 @@ app.destroy();
 ## 5. On-Demand Subpaths (Import Only What Your Genre Needs)
 
 Keep game bundles fast by importing optional zero-DOM subpaths only when needed:
+- `fizzjs/ui`: `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D` — zero-DOM casual UI kit (pill badges, icon+subtitle+badge buttons, click-blocking modals, inline multi-color text, auto-fading toasts).
+- `fizzjs/grid`: `GridBoard` — 2D board model (`swap`, `neighbors4`/`neighbors8`, `findMatches`, `collapseGravity`, `cellToDesign`/`designToCell`) for match-3, Gomoku, 2048, Minesweeper, puzzles.
+- `fizzjs/fsm`: `createStateMachine` — deterministic game-loop FSM (`title` → `playing` → `gameover`) with `allow` guards and `elapsedMs`.
 - `fizzjs/input`: `createInput(app.host)` — unified keyboard (`WASD`/arrows) + W3C gamepad.
 - `fizzjs/storage`: `createStorage(app.host, { namespace })` — cross-host persistence (`localStorage` / `*StorageSync` / memory).
 - `fizzjs/dnd`: `createDropZone`, `makeDraggable` — drag lift, zone hover, center snap, tween return.
-- `fizzjs/physics`: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`.
+- `fizzjs/physics`: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`.
 - `fizzjs/poster`: `RadarChart2D`, `exportCanvasImage(app.host)` — radar chart + shareable poster export.
 - `fizzjs/audio-synth`: `createAudioSynth`, `createMetronome`, `noteToFreq` — zero-copyright procedural audio & BPM clock.
 - `fizzjs/i18n`: `createI18n`, `SUPPORTED_LOCALES` — 7-language interpolation & fallback chain.
 - `fizzjs/monetize`: `resolveChannelConfig`, `isPartnerCtaAllowed`, `createAdsClient` — channel compliance guard & rewarded video ads.
-- Built-in `fizzjs/2d` widgets/helpers: `ProgressBar2D`, `VirtualJoystick2D`, `DPad2D`, `Node2D.onSwipe`, `drawRoundedRectPath`, `drawBoxSurface`.
+- `fizzjs/host/douyin-station`: `createDouyinStationHost`, `createStationBridgeHost(stationApp)` (dual-scene bridge with design↔screen mapping & pooled audio), `drawBrandFooter(ctx, opts)` (dynamic `measureText` centering).
+- `fizzjs/host/headless`: `createHeadlessHost`, `tapNode`, `swipeNode`, `getNodeCenterScreen`.
+- Built-in `fizzjs/2d` & `fizzjs/juice`: `ProgressBar2D` (gradient fill), `VirtualJoystick2D`, `DPad2D`, `Node2D.onSwipe`, `buildLinearGradient`, `drawRoundedRectPath`, `drawBoxSurface` (`gloss` + gradient `fill`), `Scene2D({ clear: false, background: 'transparent' | { type: 'image', image } })`, global `createApp({ fontFamily })`, plus `juice.confetti`, `juice.countUp`, `juice.pulse`.
 
 ---
 

@@ -115,3 +115,18 @@ juice.combo(count, { x, y });
 ```
 
 `ParticlePool` uses fixed-capacity object pooling, frame-rate-independent damping (`Math.pow(0.94, dtMs / 16.67)`), and deterministic RNG via `app.rng`.
+
+---
+
+## 5. On-Demand Genre Subpaths (`v0.2` – `v0.5.1`)
+
+Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
+
+- **`fizzjs/ui`**: `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D` (auto-measuring zero-DOM casual UI kit with gradient/gloss surfaces and click-blocking modal backdrops).
+- **`fizzjs/grid`**: `GridBoard` (`get`/`set`/`swap`/`inBounds`, `neighbors4`/`neighbors8`, `findMatches`, `collapseGravity`, `cellToDesign`/`designToCell`).
+- **`fizzjs/fsm`**: `createStateMachine` (deterministic game-loop FSM with `allow` transition guards, re-entrancy protection, `elapsedMs`, and `reset()`).
+- **`fizzjs/physics`**: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`.
+- **`fizzjs/juice` additions**: `confetti`, `countUp`, and cancellable `pulse`.
+- **`fizzjs/host/douyin-station` additions**: `createStationBridgeHost(stationApp)` (design↔screen mapping, pooled audio, `forwardPointer`, `syncLayout`) and `drawBrandFooter(ctx, opts)` (dynamic `measureText` centering).
+- **`fizzjs/host/headless` additions**: `tapNode(app, node)`, `swipeNode(app, node, dir)`, and `getNodeCenterScreen(app, node)` (accounts for anchor, rotation, parent transforms, and world camera).
+- **`fizzjs/input`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/poster`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**, **`fizzjs/monetize`**.

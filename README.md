@@ -19,8 +19,8 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#roadmap"><img src="https://img.shields.io/badge/Version-v0.3.0-orange.svg" alt="Version: v0.3.0" /></a>
-  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C20KB%20gzip%20source-brightgreen.svg" alt="Core+2D < 20KB gzip" /></a>
+  <a href="#roadmap"><img src="https://img.shields.io/badge/Version-v0.5.1-orange.svg" alt="Version: v0.5.1" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C21KB%20gzip%20source-brightgreen.svg" alt="Core+2D < 21KB gzip" /></a>
 </p>
 
 ---
@@ -38,7 +38,7 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 2. **Multi-Channel Casual Game Teams**
    - **Contract-safe zero-DOM core**: `fizzjs/core`, `fizzjs/2d`, and `fizzjs/juice` never touch `window`, `document`, `Path2D`, `lineDashOffset`, `ownerDocument`, or offscreen hit-test canvases — passing strict minigame and Douyin Station probes cleanly.
    - **One codebase, 15+ channels**: Target Web H5, single-file HTML cards, Douyin Station (`dy`), WeChat/Douyin/Kuaishou/Alipay Minigames (`wx`/`tt`/`ks`/`my`), and global H5 portals (itch.io, CrazyGames, Poki, YouTube Playables, Yandex, Telegram, Discord).
-   - **Tiny, guarded footprint**: Core `6.1 KB` gzip, Core + 2D + Layout `19.9 KB` gzip, Core + 2D + Juice + Web Host `23.6 KB` gzip *(measured on unminified source; even smaller when bundled/minified)*. All genre extensions (`input`, `storage`, `dnd`, `physics`, `poster`, `audio-synth`, `i18n`, `monetize`) are tree-shaken on-demand subpaths.
+   - **Tiny, guarded footprint**: Core `6.3 KB` gzip, Core + 2D + Layout `20.6 KB` gzip, Core + 2D + Juice + Web Host `25.1 KB` gzip *(measured on unminified source; even smaller when bundled/minified)*. All genre extensions (`ui`, `grid`, `fsm`, `input`, `storage`, `dnd`, `physics`, `poster`, `audio-synth`, `i18n`, `monetize`) are tree-shaken on-demand subpaths.
 
 ### Engine Selection Matrix
 
@@ -141,7 +141,10 @@ fizzjs
 ├── fizzjs/audio-synth       # On-demand zero-copyright Web Audio synth & deterministic BPM metronome
 ├── fizzjs/i18n              # On-demand 7-language interpolation & fallback chain
 ├── fizzjs/monetize          # On-demand channelMode partnerCTA compliance guard & rewarded video ads client
-├── fizzjs/host/*            # web, douyin-station, minigame (wx/tt/ks/my), headless
+├── fizzjs/ui                # On-demand zero-DOM UI kit: Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D
+├── fizzjs/grid              # On-demand 2D GridBoard (match-3, gravity collapse, neighbors, cell↔design coords)
+├── fizzjs/fsm               # On-demand game-loop finite state machine (createStateMachine)
+├── fizzjs/host/*            # web, douyin-station (+ createStationBridgeHost & drawBrandFooter), minigame, headless (+ tapNode/swipeNode)
 └── skills/fizzjs/SKILL.md   # Official AI Agent skill (+ REFERENCE.md & llms.txt)
 ```
 
@@ -169,7 +172,9 @@ fizzjs
 | **v0.0.1** | Prototype | Core loop, Web/Douyin Station/Headless hosts, dual-scene demo |
 | **v0.1.0** | Architecture, Layout & Minigame Host | World/HUD split, `SafeBox2D`/`Stack2D`/`Grid2D`, CJK multiline `Text2D`, `Button2D`, `ProgressBar2D`, `VirtualJoystick2D`, `DPad2D`, `onSwipe`, `fizzjs/input`, unified zero-DOM `host/minigame`, contract gate, AI Skill & `REFERENCE.md` |
 | **v0.2.0** | On-Demand Genre Subpaths | Tree-shaken zero-DOM `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/physics`, `fizzjs/poster`, `fizzjs/audio-synth` (0 B added to `core + 2d`) |
-| **v0.3.0** | Global i18n & Channel Monetization *(Current)* | `fizzjs/i18n` (7-locale interpolation), `fizzjs/monetize` (`channelMode` compliance + rewarded video ads client & minigame/headless bridges) |
+| **v0.3.0** | Global i18n & Channel Monetization | `fizzjs/i18n` (7-locale interpolation), `fizzjs/monetize` (`channelMode` compliance + rewarded video ads client & minigame/headless bridges) |
+| **v0.4.x** | Glassmorphic Surfaces & SDK Hardening | Linear gradient `fill`, zero-`clip()` `gloss` highlights, `Scene2D` transparent/image backgrounds, `getCanvas()`/`onSafeAreaChange`/pointer `x/y` compatibility |
+| **v0.5.1** | Multi-Genre Toolkit & Station Bridge *(Current)* | `fizzjs/ui`, `fizzjs/grid`, `fizzjs/fsm`, `createStationBridgeHost`, `drawBrandFooter`, headless `tapNode`/`swipeNode`, `confetti`/`countUp`/`pulse`, `resolveCircleCollision`/`createObjectPool`, global `fontFamily` |
 | **v1.0** | Stable Open-Source Release | Frozen API, multi-genre production proof across Web, Douyin Station, Minigames & global portals |
 
 ---

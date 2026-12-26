@@ -222,17 +222,63 @@ const { rewarded } = await ads.showRewardedVideo('revive');
 ```
 - Enforces `partnerCTA` isolation (`enabled: false` on `douyin-minigame` / `wechat-minigame` / `web-arcade`, `true` only on `web-h5-partner`).
 
+### `fizzjs/ui` (Zero-DOM Casual Game UI Kit)
+```js
+import { Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D } from 'fizzjs/ui';
+
+const badge = new Badge2D({ text: 'Stage 1', gloss: 0.16 });
+const skillBtn = new IconButton2D({ title: 'Shuffle', subtitle: 'Reorder', badge: 2, icon: drawIcon, onTap });
+const modal = new Modal2D({ closeOnBackdrop: true }).addContent(titleNode, retryBtn);
+const rich = new RichText2D({ segments: [{ text: 'Score ', color: '#fff' }, { text: '+120', color: '#fde047', bold: true }] });
+const toast = new Toast2D({ x: 360, y: 600 });
+toast.show('Saved!', 1400);
+```
+- Zero-DOM, zero-`ctx.clip()` UI components with auto-sizing (`_measure`), proportional text auto-fit, and click-blocking modal backdrops.
+
+### `fizzjs/grid` (Board / Match-3 / Puzzle Grid)
+```js
+import { GridBoard } from 'fizzjs/grid';
+
+const board = new GridBoard(6, 6, (r, c) => randomTile(r, c));
+const matches = board.findMatches(3);
+board.collapseGravity(undefined, () => randomTile());
+const cell = board.designToCell(pt.x, pt.y, boardRect);
+```
+- Built-in bounds checks, `swap`, `neighbors4`/`neighbors8`, `findMatches`, `collapseGravity`, and `cellToDesign`/`designToCell`.
+
+### `fizzjs/fsm` (Game-Loop State Machine)
+```js
+import { createStateMachine } from 'fizzjs/fsm';
+
+const fsm = createStateMachine({
+  initial: 'title',
+  states: {
+    title: { allow: ['playing'], onEnter: () => {} },
+    playing: { allow: ['gameover'], onUpdate: (dtMs, elapsedMs) => {} },
+    gameover: { allow: ['title'] },
+  },
+});
+fsm.transition('playing');
+```
+- Deterministic FSM with `allow` transition guards, re-entrancy protection, `elapsedMs`, and `reset()`.
+
+### `fizzjs/juice` & `fizzjs/physics` v0.5 Additions
+- `fizzjs/juice`: `juice.confetti(pos, opts)`, `juice.countUp(from, to, durationMs, onUpdate)`, `juice.pulse(node, opts)` (returns `{ cancel() }`).
+- `fizzjs/physics`: `resolveCircleCollision(a, b, restitution)` (separates concentric & overlapping circles) and `createObjectPool(factory, reset, initialSize)` (zero-GC object pooling).
+- `fizzjs/core` & `fizzjs/2d`: `createApp({ fontFamily })` global font inheritance, linear gradient `fill` objects + `gloss` highlights on `Button2D`/`Stack2D`/`Rect2D`/`ProgressBar2D`, and `Scene2D({ clear: false, background: 'transparent' | { type: 'image', image } })` (stored on `scene.clearBeforeRender`, preserving `scene.clear()`).
+
 ---
 
 ## 5. `fizzjs/host/*`
 - `createWebHost({ canvas, audioMap? })` from `'fizzjs/host/web'` (supports mouse + touch via `PointerEvent`, keyboard via `onKey`, and gamepad via `getGamepad`)
-- `createDouyinStationHost({ dy, canvas?, audioMap? })` from `'fizzjs/host/douyin-station'` (works in both WebView & zero-DOM native mode)
+- `createDouyinStationHost({ dy?, canvas?, audioMap? })` from `'fizzjs/host/douyin-station'` (works in both WebView & zero-DOM native mode)
+- `createStationBridgeHost(stationApp, { designWidth?, designHeight?, dy?, audioMap? })` + `drawBrandFooter(ctx, opts)` from `'fizzjs/host/douyin-station'` (official dual-scene bridge with design↔screen mapping, pooled audio, `forwardPointer`, `syncLayout`, and dynamic `measureText` footer centering)
 - `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop? })` from `'fizzjs/host/minigame'` (unified zero-DOM adapter for `wx` / `tt` / `ks` / `my` with capsule safe-area inset & `InnerAudioContext` MP3 playback)
-- `createHeadlessHost({ width, height, dpr, safeArea })` from `'fizzjs/host/headless'`
+- `createHeadlessHost({ width, height, dpr, safeArea })` + `tapNode(app, node)` + `swipeNode(app, node, dir, dist?)` + `getNodeCenterScreen(app, node)` from `'fizzjs/host/headless'`
   - Test helpers: `host.advanceFrame(dtMs)`, `host.setViewport(w, h, dpr)`, `host.setSafeArea(snapshot)`, `host.setVisible(bool)`, `host.setMuted(bool)`, `host.simulatePointer(type, x, y)`, `host.simulateTap(x, y)`, `host.simulateKey(type, code, key?)`, `host.setGamepad(state)`.
 
 ---
 
 ## 6. Forbidden Canvas / DOM APIs (Zero-DOM Contract)
 Never use inside game scenes or engine core:
-`window.*`, `document.*`, `new Image()`, `new Audio()`, `localStorage`, `requestAnimationFrame`, `Path2D`, `ctx.roundRect`, `ctx.lineDashOffset`, `canvas.ownerDocument`, `canvas.parentElement`, `event.canvasX/Y`, advanced `globalCompositeOperation` blend modes, or per-frame offscreen canvas allocation.
+`window.*`, `document.*`, `new Image()`, `new Audio()`, `localStorage`, `requestAnimationFrame`, `Path2D`, `ctx.roundRect`, `ctx.clip()`, `ctx.lineDashOffset`, `canvas.ownerDocument`, `canvas.parentElement`, `event.canvasX/Y`, advanced `globalCompositeOperation` blend modes, or per-frame offscreen canvas allocation.
