@@ -3,6 +3,7 @@
 import { TimerManager } from '../core/timer.js';
 import { TweenManager } from '../core/tween.js';
 import { Camera2D } from './camera.js';
+import { buildLinearGradient } from './draw-utils.js';
 import { Node2D } from './node.js';
 
 const TAP_MAX_MOVE = 24;
@@ -12,6 +13,7 @@ export class Scene2D extends Node2D {
     super(props);
     this._isScene = true;
     this.background = props.background || null;
+    this.clear = props.clear !== false;
     this.camera = new Camera2D();
     this.tweens = new TweenManager();
     this.timers = new TimerManager();
@@ -238,21 +240,27 @@ export class Scene2D extends Node2D {
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, pw, ph);
+    if (this.clear) {
+      ctx.clearRect(0, 0, pw, ph);
+    }
 
     // Fill entire physical viewport (prevents black bars on any aspect ratio)
-    if (this.background) {
-      if (typeof this.background === 'string') {
-        ctx.fillStyle = this.background;
-      } else if (this.background.type === 'linear' && Array.isArray(this.background.stops)) {
-        const grad = ctx.createLinearGradient(0, 0, 0, ph);
-        for (let i = 0; i < this.background.stops.length; i++) {
-          const stop = this.background.stops[i];
-          grad.addColorStop(stop.offset, stop.color);
+    if (this.background && this.background !== 'transparent') {
+      const bg = this.background;
+      if (typeof bg === 'string') {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, pw, ph);
+      } else if (bg.type === 'linear' && Array.isArray(bg.stops)) {
+        ctx.fillStyle = buildLinearGradient(ctx, bg, 0, 0, pw, ph);
+        ctx.fillRect(0, 0, pw, ph);
+      } else if (bg.type === 'image' && bg.image) {
+        const iw = bg.image.naturalWidth || bg.image.width || 0;
+        const ih = bg.image.naturalHeight || bg.image.height || 0;
+        if (iw > 0 && ih > 0) {
+          const s = Math.max(pw / iw, ph / ih);
+          ctx.drawImage(bg.image, (pw - iw * s) * 0.5, (ph - ih * s) * 0.5, iw * s, ih * s);
         }
-        ctx.fillStyle = grad;
       }
-      ctx.fillRect(0, 0, pw, ph);
     }
 
     // Apply design-to-physical viewport transform

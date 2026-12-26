@@ -51,20 +51,26 @@ export function createApp(options) {
   let accumulatorMs = 0;
   const afterRenderQueue = [];
 
+  const canvas = host.canvas || (typeof host.getCanvas === 'function' ? host.getCanvas() : null);
+  if (!canvas) {
+    throw new Error('FizzJS: host adapter must provide canvas or getCanvas()');
+  }
+
   const applyViewport = (vp) => {
-    const clampedDpr = Math.min(Math.max(1, vp.dpr || 1), maxDpr);
-    layout.updateViewport(vp.width, vp.height, clampedDpr);
-    if (host.canvas.width !== layout.physicalWidth) {
-      host.canvas.width = layout.physicalWidth;
+    const safeVp = vp || { width: designWidth, height: designHeight, dpr: 1 };
+    const clampedDpr = Math.min(Math.max(1, safeVp.dpr || 1), maxDpr);
+    layout.updateViewport(safeVp.width, safeVp.height, clampedDpr);
+    if (canvas.width !== layout.physicalWidth) {
+      canvas.width = layout.physicalWidth;
     }
-    if (host.canvas.height !== layout.physicalHeight) {
-      host.canvas.height = layout.physicalHeight;
+    if (canvas.height !== layout.physicalHeight) {
+      canvas.height = layout.physicalHeight;
     }
   };
 
   // Initialize backing canvas size before acquiring the 2D context
   applyViewport(host.getViewport());
-  const ctx = host.canvas.getContext('2d');
+  const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('FizzJS: failed to acquire 2D rendering context from host canvas');
   }

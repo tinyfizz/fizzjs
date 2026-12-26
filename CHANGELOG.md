@@ -5,6 +5,17 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-26
+
+### Added
+- **`fizzjs/2d` (`draw-utils.js`)**: `buildLinearGradient(ctx, spec, x, y, w, h)` helper and support for linear gradient `fill` objects (`{ type: 'linear', horizontal?, stops }`) in `drawBoxSurface`.
+- **`fizzjs/2d` (`Button2D`, `LayoutNode`, `Rect2D`)**: Optional `gloss` top specular highlight (`boolean | number`) rendered with a pure rounded-rect gradient strip and **zero `ctx.clip()`** (safe for Douyin Station native SDK contracts).
+- **`fizzjs/2d` (`Scene2D`)**: Added `clear: false` / `background: 'transparent'` (to preserve host-drawn backdrop images) and cover-fit `background: { type: 'image', image }`.
+
+### Fixed
+- **`fizzjs/core` (`createApp`)**: Fallback to `host.getCanvas()` when a host adapter does not expose a direct `host.canvas` property.
+- **Tests & Budgets**: Added `tests/station-sdk-fixes.test.js` (`33/33` passing) and updated the `core + 2d` unminified source gzip budget to `21 KB` (`20.41 KB` actual).
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

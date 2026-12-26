@@ -23,6 +23,7 @@ export class Button2D extends Node2D {
     this.shadowColor = props.shadowColor || null;
     this.shadowBlur = props.shadowBlur || 0;
     this.shadowOffsetY = props.shadowOffsetY || 0;
+    this.gloss = props.gloss !== undefined ? props.gloss : false;
     this.padding = normalizeInsets(props.padding !== undefined ? props.padding : [18, 32]);
     this.pressedScale = props.pressedScale !== undefined ? props.pressedScale : 0.95;
     this._disabled = Boolean(props.disabled);
@@ -163,6 +164,7 @@ export class Button2D extends Node2D {
       shadowColor: this._disabled ? null : this.shadowColor,
       shadowBlur: this.shadowBlur,
       shadowOffsetY: this.shadowOffsetY,
+      gloss: this._disabled ? false : this.gloss,
     });
   }
 }
