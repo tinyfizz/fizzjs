@@ -38,6 +38,8 @@ export interface PointerEventPayload {
   y: number;
   designX: number;
   designY: number;
+  localX?: number;
+  localY?: number;
   target: Node2D;
 }
 
@@ -133,13 +135,21 @@ export interface LinearGradientSpec {
   stops: Array<{ offset: number; color: string }>;
 }
 
+export interface RadialGradientSpec {
+  type: 'radial';
+  cx?: number;
+  cy?: number;
+  r?: number;
+  stops: Array<{ offset: number; color: string }>;
+}
+
 export interface ImageBackgroundSpec {
   type: 'image';
   image: ImageLike;
 }
 
-export type SceneBackground = string | LinearGradientSpec | ImageBackgroundSpec | null;
-export type BoxFill = string | LinearGradientSpec | null;
+export type SceneBackground = string | LinearGradientSpec | RadialGradientSpec | ImageBackgroundSpec | null;
+export type BoxFill = string | LinearGradientSpec | RadialGradientSpec | null;
 
 export declare class Scene2D extends Node2D {
   constructor(props?: Node2DProps & { background?: SceneBackground; clear?: boolean; clearBeforeRender?: boolean });
@@ -162,6 +172,9 @@ export interface BoxSurfaceProps {
   fill?: BoxFill;
   stroke?: string | null;
   strokeWidth?: number;
+  dash?: number[] | null;
+  depth?: number;
+  depthColor?: string | null;
   radius?: number;
   shadowColor?: string | null;
   shadowBlur?: number;
@@ -181,6 +194,9 @@ export declare class Rect2D extends Node2D {
   shadowOffsetX: number;
   shadowOffsetY: number;
   gloss: boolean | number;
+  dash: number[] | null;
+  depth: number;
+  depthColor: string | null;
 }
 
 export declare class Circle2D extends Node2D {
@@ -264,6 +280,9 @@ export declare class LayoutNode extends Node2D {
   strokeWidth: number;
   radius: number;
   gloss: boolean | number;
+  dash: number[] | null;
+  depth: number;
+  depthColor: string | null;
 }
 
 export declare class Stack2D extends LayoutNode {
@@ -333,21 +352,38 @@ export declare class Button2D extends Node2D {
     textColor?: string;
     textStroke?: string | null;
     textStrokeWidth?: number;
+    subtitle?: string;
+    subtitleFontSize?: number;
+    subtitleFontWeight?: string;
+    subtitleColor?: string;
+    icon?: string | ImageLike | ((ctx: Context2DLike, cx: number, cy: number, r: number) => void) | null;
+    iconSize?: number;
+    trailingBadge?: string | { text: string; fill?: string; textColor?: string; fontSize?: number } | null;
+    align?: 'center' | 'left';
     padding?: InsetsValue;
     pressedScale?: number;
     disabled?: boolean;
     onTap?: (evt: PointerEventPayload) => void;
   });
   text: string;
+  subtitle: string;
   disabled: boolean;
   label: Text2D;
+  subLabel: Text2D;
   fill: BoxFill;
   pressedFill: BoxFill;
   disabledFill: BoxFill;
   stroke: string | null;
   strokeWidth: number;
+  dash: number[] | null;
+  depth: number;
+  depthColor: string | null;
   radius: number;
   gloss: boolean | number;
+  icon: string | ImageLike | ((ctx: Context2DLike, cx: number, cy: number, r: number) => void) | null;
+  iconSize: number;
+  trailingBadge: string | { text: string; fill?: string; textColor?: string; fontSize?: number } | null;
+  align: 'center' | 'left';
   padding: [number, number, number, number];
   pressedScale: number;
   texture: string | ImageLike | null;
@@ -428,6 +464,14 @@ export declare function drawRoundedRectPath(
   r: number,
 ): void;
 
+export declare function buildFill(
+  ctx: Context2DLike,
+  fill: BoxFill,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): unknown;
 export declare function buildLinearGradient(
   ctx: Context2DLike,
   spec: LinearGradientSpec,

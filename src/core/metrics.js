@@ -15,9 +15,9 @@ const KEYS = [
 ];
 
 const PRESETS = {
-  compact: [20, 17, 14, 12, 11, 46, 16, 13, 8, 12, 12],
-  regular: [24, 20, 16, 13, 11, 54, 18, 14, 12, 16, 14],
-  wide: [26, 22, 17, 14, 12, 56, 19, 15, 14, 20, 16],
+  compact: [20, 18, 15, 12, 11, 46, 16, 13, 8, 12, 12],
+  regular: [24, 21, 17, 13, 11, 54, 18, 14, 12, 16, 14],
+  wide: [26, 23, 18, 14, 12, 56, 19, 15, 14, 20, 16],
 };
 
 export function createResponsiveMetrics(layout, overrides, onChange) {

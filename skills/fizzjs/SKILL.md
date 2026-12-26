@@ -32,6 +32,11 @@ Use this skill whenever creating, modifying, porting, or testing a 2D casual gam
    - Use **`app.dp(pt)`** (or `layout.dp(pt)`) to convert comfortable logical pt (e.g. `app.dp(16)` body text, `app.dp(52)` button height) into exact design coordinates regardless of `designWidth` or device DPR.
    - Read **`app.layout.sizeClass`** (`'compact' | 'regular' | 'wide'`) instead of hardcoding `isDetail` ternaries.
    - Use **`app.metrics`** (`titleSize`, `headingSize`, `bodySize`, `captionSize`, `minFontSize`, `buttonHeight`, `buttonFontSize`, `badgeFontSize`, `gap`, `padding`, `radius`, mutable `uiScale`) — `Text2D`, `Button2D`, `Badge2D`, and `Toast2D` automatically adopt `app.metrics` whenever `fontSize`/`height` is omitted.
+7. **Visual Craft & Casual Game Copy Rules (Avoid "Generic Dark Box" AI UI)**:
+   - **Theme-Matched Surfaces**: Never default to dark-navy translucent boxes for every game. Use `radial` gradient backdrops (e.g., velvet casino green for card games, warm cream paper for workplace sims), high-contrast solid white elevated cards (`fill: '#ffffff'`, dark ink `#0f172a`), dashed play mats (`dash: [10, 8]`), and 3D tactile buttons (`depth: 6, depthColor: '...'`).
+   - **Compact Single-Row Top Bar**: Keep HUD headers compact (~44–50pt single row of pills/hearts/scores) so 80%+ of screen height belongs to gameplay.
+   - **Rich Interactive Buttons**: Use `Button2D` with `subtitle`, `icon`, `trailingBadge`, and `depth` for dual-line action buttons and option cards instead of cramming title + description into one long string.
+   - **Punchy Copy & Big Reading Type**: For text-driven casual games, keep prompts short (1–2 crisp lines, ≤ 24 CJK chars) and render primary copy generously (`app.metrics.headingSize` / `app.dp(20)`+) so players relax rather than squint.
 
 ---
 

@@ -1,6 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import { buildLinearGradient, drawRoundedRectPath } from './draw-utils.js';
+import { buildFill, drawRoundedRectPath } from './draw-utils.js';
 import { Node2D } from './node.js';
 
 export class ProgressBar2D extends Node2D {
@@ -47,9 +47,7 @@ export class ProgressBar2D extends Node2D {
       const fw = Math.min(w, Math.max(r * 2 > w ? w : Math.min(w, r * 2), w * this._value));
       const drawW = this._value >= 1 ? w : fw;
       drawRoundedRectPath(ctx, dx, dy, drawW, h, r);
-      ctx.fillStyle = typeof this.fill === 'object' && this.fill.stops
-        ? buildLinearGradient(ctx, this.fill, dx, dy, drawW, h)
-        : this.fill;
+      ctx.fillStyle = buildFill(ctx, this.fill, dx, dy, drawW, h);
       ctx.fill();
     }
 

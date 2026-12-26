@@ -3,7 +3,7 @@
 import { TimerManager } from '../core/timer.js';
 import { TweenManager } from '../core/tween.js';
 import { Camera2D } from './camera.js';
-import { buildLinearGradient } from './draw-utils.js';
+import { buildFill } from './draw-utils.js';
 import { Node2D } from './node.js';
 
 const TAP_MAX_MOVE = 24;
@@ -206,7 +206,32 @@ export class Scene2D extends Node2D {
       const wasTap = !active.moved;
       this._activePointer = null;
       if (target && !target._destroyed) {
-        const evt = { x: pt.x, y: pt.y, designX, designY, target };
+        const root = active.inHud ? this.hud : this;
+        const chain = [];
+        let cur = target;
+        while (cur && cur !== root) {
+          chain.push(cur);
+          cur = cur.parent;
+        }
+        let localX = active.startLocalX;
+        let localY = active.startLocalY;
+        if (cur === root) {
+          let p = root.parentToLocal(pt.x, pt.y);
+          for (let i = chain.length - 1; i >= 0; i--) {
+            p = chain[i].parentToLocal(p.x, p.y);
+          }
+          localX = p.x;
+          localY = p.y;
+        }
+        const evt = {
+          x: pt.x,
+          y: pt.y,
+          designX,
+          designY,
+          localX,
+          localY,
+          target,
+        };
         if (target._upHandlers.length > 0) {
           for (let i = 0; i < target._upHandlers.length; i++) {
             target._upHandlers[i](evt);
@@ -253,8 +278,8 @@ export class Scene2D extends Node2D {
       if (typeof bg === 'string') {
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, pw, ph);
-      } else if (bg.type === 'linear' && Array.isArray(bg.stops)) {
-        ctx.fillStyle = buildLinearGradient(ctx, bg, 0, 0, pw, ph);
+      } else if ((bg.type === 'linear' || bg.type === 'radial') && Array.isArray(bg.stops) && bg.stops.length > 0) {
+        ctx.fillStyle = buildFill(ctx, bg, 0, 0, pw, ph);
         ctx.fillRect(0, 0, pw, ph);
       } else if (bg.type === 'image' && bg.image) {
         const iw = bg.image.naturalWidth || bg.image.width || 0;

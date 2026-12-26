@@ -237,3 +237,27 @@ test('Second-pass nit regressions: same-value label.fontSize pin and zero redund
 
   app.destroy();
 });
+
+test('Scene2D onTap provides localX and localY matching hit position', () => {
+  const host = createHeadlessHost({ width: 390, height: 844, dpr: 2 });
+  const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+  const scene = new Scene2D();
+  const box = new SafeBox2D({ mode: 'safe' });
+  let tapped = null;
+  const target = new Button2D({ text: 'CardRow', width: 400, height: 100, anchor: 'top-left' });
+  target.onTap((evt) => { tapped = evt; });
+  scene.hud.add(box);
+  scene.hud.add(target);
+  target.x = 100;
+  target.y = 200;
+  app.mount(scene);
+  app.step(16);
+
+  const screenPt = app.layout.designToScreen(350, 240);
+  host.simulateTap(screenPt.x, screenPt.y);
+
+  assert.ok(tapped);
+  assert.ok(Math.abs(tapped.localX - 250) < 1);
+  assert.ok(Math.abs(tapped.localY - 40) < 1);
+  app.destroy();
+});

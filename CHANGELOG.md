@@ -5,6 +5,20 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-26
+
+### Added
+- **`fizzjs/2d` (`draw-utils.js`, `Scene2D`, `LayoutNode`, `Rect2D`, `ProgressBar2D`)**:
+  - Added `buildFill()` with **`radial` gradient** support (`{ type: 'radial', cx?, cy?, r?, stops }`) across `Scene2D.background`, `drawBoxSurface`, and `ProgressBar2D`.
+  - Added **`dash`** (contract-safe dashed strokes with `try/finally` reset and finite non-negative validation) and **`depth` / `depthColor`** (3D tactile bottom ledge with shadow ordering) to `drawBoxSurface`, `LayoutNode`, `Rect2D`, and `Button2D`.
+- **`fizzjs/2d` (`Button2D`)**:
+  - Added **`subtitle`** (with `subtitleColor`, `subtitleFontSize`, `subtitleFontWeight`, auto-sizing via `app.metrics`), **`icon`** (`ImageLike | string | (ctx, cx, cy, r) => void`, `iconSize`, `ctx.save/restore` isolated), **`trailingBadge`** (`string | { text, fill?, textColor?, fontSize? }`), **`align`** (`'center' | 'left'`), and tactile **`depth`** press depression.
+- **Skill & Typography Comfort**: Raised default `headingPt`/`bodyPt` in `metrics.js` for effortless mobile readability and added Section 7 visual craft & concise copy rules to `skills/fizzjs/SKILL.md`.
+
+### Fixed
+- **`fizzjs/2d` (`Scene2D`)**: Include exact `localX` / `localY` on `onTap` and `onPointerUp` payloads by walking the ancestor `parentToLocal()` chain (matches `onPointerDown` under nested scale and rotation).
+- **Review Hardening**: Guarded `Infinity`/non-finite values in `depth`, `dash`, `radial`, `iconSize`, and `trailingBadge.fontSize`; handled `subtitle: null`; accounted for `trailingBadge` height in `Button2D._measure()`; synced `src/2d/index.d.ts` (`59/59` tests passing).
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

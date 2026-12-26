@@ -94,6 +94,7 @@ import {
   Camera2D,
   drawRoundedRectPath,
   drawBoxSurface,
+  buildFill,
 } from 'fizzjs/2d';
 ```
 
@@ -104,7 +105,7 @@ import {
 - Tree & lifecycle: `add(...nodes)`, `remove()`, `clear()`, `markLayoutDirty()`, `updateLayout()`, `localToGlobal(lx, ly)`, `getGlobalPosition()`, `destroy()`, `onUpdate(dtMs)`
 
 ### `Scene2D extends Node2D`
-- `new Scene2D({ background })` (`'#hex'` or `{ type: 'linear', stops: [{ offset, color }] }`)
+- **`Scene2D extends Node2D`**: `new Scene2D({ background })` (`'#hex'`, `{ type: 'linear', stops }`, `{ type: 'radial', cx?, cy?, r?, stops }`, or `{ type: 'image', image }`)
 - `scene.camera` (`offsetX`, `offsetY`, `zoom`, `shake(intensity, durationMs)`)
 - `scene.hud` (fixed overlay `Node2D` unaffected by camera)
 - `scene.tweens`, `scene.timers`, `scene.after()`, `scene.every()`, `scene.dispose()`
@@ -118,7 +119,7 @@ import {
 - **`Rect2D`**: `{ width, height, fill, stroke, strokeWidth, radius, shadowColor, shadowBlur, shadowOffsetY }`
 - **`Circle2D`**: `{ radius, fill, stroke, strokeWidth }` (true circular hit-test)
 - **`Text2D`**: `{ text, fontSize?, minFontSize?, fontFamily, fontWeight, fill, stroke, strokeWidth, align, lineHeight, wrap, maxWidth, maxLines, ellipsis, autoFit }` (auto-adopts `app.metrics.bodySize` & `minFontSize` when omitted; supports `\n`, CJK char wrap + Latin word wrap, automatic intrinsic measurement)
-- **`Button2D`**: `{ text, width?, height?, fontSize?, texture?, slice?, fill, pressedFill, disabledFill, radius, padding, pressedScale, disabled, hitPadding, onTap }` (auto-adopts `app.metrics.buttonHeight` & `buttonFontSize` when omitted)
+- **`Button2D`**: `{ text, subtitle?, icon?, iconSize?, trailingBadge?, align?, width?, height?, fontSize?, depth?, depthColor?, dash?, texture?, slice?, fill, pressedFill, disabledFill, radius, padding, pressedScale, disabled, hitPadding, onTap }` (auto-adopts `app.metrics.buttonHeight` & `buttonFontSize` when omitted)
 - **`ProgressBar2D`**: `{ width, height, value (0..1), trackFill, fill, stroke?, strokeWidth?, radius? (-1 = pill) }`
 - **`VirtualJoystick2D`**: `{ radius, knobRadius?, deadZone?, baseFill?, baseStroke?, knobFill?, onChange({ x, y, angle, strength, active }) }`
 - **`DPad2D`**: `{ size, fill?, activeFill?, stroke?, onDirection('up' | 'down' | 'left' | 'right' | null) }`
