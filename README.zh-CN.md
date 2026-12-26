@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#路线图"><img src="https://img.shields.io/badge/Version-v0.7.0-orange.svg" alt="Version: v0.7.0" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.7.0-orange.svg" alt="Version: v0.7.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C24KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 24KB gzip" /></a>
 </p>
 
@@ -155,6 +155,7 @@ fizzjs
 ## 文档与 AI 资源
 
 - **给 AI Agent 使用**：[skills/fizzjs/SKILL.md](./skills/fizzjs/SKILL.md) · [REFERENCE.md](./REFERENCE.md) · [llms.txt](./llms.txt) · [AGENTS.md](./AGENTS.md)
+- **版本更新日志**：[CHANGELOG.md](./CHANGELOG.md)
 - **在线文档站**：**[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)**
 
 | 主题 | 简体中文 | English |
@@ -164,20 +165,6 @@ fizzjs
 | 快速开始 | [docs/zh-CN/getting-started.md](./docs/zh-CN/getting-started.md) | [docs/en/getting-started.md](./docs/en/getting-started.md) |
 | API 设计规范 | [docs/zh-CN/api-design.md](./docs/zh-CN/api-design.md) | [docs/en/api-design.md](./docs/en/api-design.md) |
 | 多端兼容与容器红线 | [docs/zh-CN/platform-compatibility.md](./docs/zh-CN/platform-compatibility.md) | [docs/en/platform-compatibility.md](./docs/en/platform-compatibility.md) |
-
----
-
-## 路线图
-
-| 版本 | 阶段目标 | 验收标准 |
-| :--- | :--- | :--- |
-| **v0.0.1** | 技术原型 | 同一份游戏代码跑通 Web、抖音小站与 Headless 无头测试 |
-| **v0.1.0** | 架构、布局与小游戏宿主 | World/HUD 分层、`SafeBox2D`/`Stack2D`/`Grid2D`、多行中文 `Text2D`、`Button2D`、`ProgressBar2D`、`VirtualJoystick2D`、`DPad2D`、`onSwipe`、`fizzjs/input`、统一零 DOM `host/minigame`、红线自动门禁、AI Skill 与 `REFERENCE.md` |
-| **v0.2.0** | 全品类按需子路径 | 零 DOM 按需拆分 `fizzjs/storage`、`fizzjs/dnd`、`fizzjs/physics`、`fizzjs/poster`、`fizzjs/audio-synth`（核心 0 增长） |
-| **v0.3.0** | 出海多语言与商业化隔离 | `fizzjs/i18n`（7 语言插值）、`fizzjs/monetize`（`channelMode` 合规隔离 + 激励视频统一封装与小游戏/无头桥接） |
-| **v0.4.x** | 玻璃高光质感与真机加固 | 线性渐变 `fill`、零 `ctx.clip()` `gloss` 高光、`Scene2D` 透明/图片背景、`getCanvas()`/`onSafeAreaChange`/指针 `x/y` 兼容 |
-| **v0.5.1** | 全品类工具箱与小站官方桥接 *(当前)* | `fizzjs/ui`、`fizzjs/grid`、`fizzjs/fsm`、`createStationBridgeHost`、`drawBrandFooter`、无头 `tapNode`/`swipeNode`、`confetti`/`countUp`/`pulse`、`resolveCircleCollision`/`createObjectPool`、全局 `fontFamily` |
-| **v1.0** | 稳定开源版本 | API 冻结、全品类多端线上游戏矩阵验证 |
 
 ---
 

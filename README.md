@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="#roadmap"><img src="https://img.shields.io/badge/Version-v0.7.0-orange.svg" alt="Version: v0.7.0" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.7.0-orange.svg" alt="Version: v0.7.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C24KB%20gzip%20source-brightgreen.svg" alt="Core+2D < 24KB gzip" /></a>
 </p>
 
@@ -153,6 +153,7 @@ fizzjs
 ## Documentation & AI Resources
 
 - **For AI Agents**: [skills/fizzjs/SKILL.md](./skills/fizzjs/SKILL.md) · [REFERENCE.md](./REFERENCE.md) · [llms.txt](./llms.txt) · [AGENTS.md](./AGENTS.md)
+- **Changelog**: [CHANGELOG.md](./CHANGELOG.md)
 - **Online Docs**: **[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)**
 
 | Topic | English | 简体中文 |
@@ -162,20 +163,6 @@ fizzjs
 | Getting Started | [docs/en/getting-started.md](./docs/en/getting-started.md) | [docs/zh-CN/getting-started.md](./docs/zh-CN/getting-started.md) |
 | API Specification | [docs/en/api-design.md](./docs/en/api-design.md) | [docs/zh-CN/api-design.md](./docs/zh-CN/api-design.md) |
 | Platform Compatibility & Contracts | [docs/en/platform-compatibility.md](./docs/en/platform-compatibility.md) | [docs/zh-CN/platform-compatibility.md](./docs/zh-CN/platform-compatibility.md) |
-
----
-
-## Roadmap
-
-| Version | Focus | Acceptance Goal |
-| :--- | :--- | :--- |
-| **v0.0.1** | Prototype | Core loop, Web/Douyin Station/Headless hosts, dual-scene demo |
-| **v0.1.0** | Architecture, Layout & Minigame Host | World/HUD split, `SafeBox2D`/`Stack2D`/`Grid2D`, CJK multiline `Text2D`, `Button2D`, `ProgressBar2D`, `VirtualJoystick2D`, `DPad2D`, `onSwipe`, `fizzjs/input`, unified zero-DOM `host/minigame`, contract gate, AI Skill & `REFERENCE.md` |
-| **v0.2.0** | On-Demand Genre Subpaths | Tree-shaken zero-DOM `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/physics`, `fizzjs/poster`, `fizzjs/audio-synth` (0 B added to `core + 2d`) |
-| **v0.3.0** | Global i18n & Channel Monetization | `fizzjs/i18n` (7-locale interpolation), `fizzjs/monetize` (`channelMode` compliance + rewarded video ads client & minigame/headless bridges) |
-| **v0.4.x** | Glassmorphic Surfaces & SDK Hardening | Linear gradient `fill`, zero-`clip()` `gloss` highlights, `Scene2D` transparent/image backgrounds, `getCanvas()`/`onSafeAreaChange`/pointer `x/y` compatibility |
-| **v0.5.1** | Multi-Genre Toolkit & Station Bridge *(Current)* | `fizzjs/ui`, `fizzjs/grid`, `fizzjs/fsm`, `createStationBridgeHost`, `drawBrandFooter`, headless `tapNode`/`swipeNode`, `confetti`/`countUp`/`pulse`, `resolveCircleCollision`/`createObjectPool`, global `fontFamily` |
-| **v1.0** | Stable Open-Source Release | Frozen API, multi-genre production proof across Web, Douyin Station, Minigames & global portals |
 
 ---
 
