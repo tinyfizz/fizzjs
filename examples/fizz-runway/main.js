@@ -1919,3 +1919,11 @@ scene.onUpdate = (dtMs) => {
 selectFeature(0);
 app.mount(scene);
 app.start();
+
+const bootLoader = document.getElementById('boot-loader');
+if (bootLoader) {
+  requestAnimationFrame(() => {
+    bootLoader.classList.add('is-hidden');
+    setTimeout(() => bootLoader.remove(), 400);
+  });
+}

@@ -156,6 +156,88 @@
       width: 100%;
       height: 100%;
     }
+    .boot-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: radial-gradient(circle at 50% 42%, #1c2454 0%, #0e1330 48%, #070812 100%);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .boot-loader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-orb-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .boot-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2.5px solid rgba(148, 163, 184, 0.16);
+      border-top-color: #38bdf8;
+      border-right-color: #a78bfa;
+      animation: boot-spin 1s cubic-bezier(0.55, 0.18, 0.45, 0.82) infinite;
+    }
+    .boot-orb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e0f2fe 0%, #38bdf8 48%, #7c3aed 100%);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.45), 0 0 56px rgba(139, 92, 246, 0.28);
+      animation: boot-pulse 1.5s ease-in-out infinite;
+    }
+    .boot-bubbles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .boot-bubbles i {
+      position: absolute;
+      bottom: 24px;
+      border-radius: 50%;
+      background: rgba(224, 242, 254, 0.78);
+      animation: boot-rise 1.6s ease-in infinite;
+    }
+    .boot-bubbles i:nth-child(1) { width: 7px; height: 7px; left: 26px; animation-delay: 0s; }
+    .boot-bubbles i:nth-child(2) { width: 5px; height: 5px; left: 48px; animation-delay: 0.45s; }
+    .boot-bubbles i:nth-child(3) { width: 8px; height: 8px; left: 64px; animation-delay: 0.9s; }
+    .boot-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #e0f2fe, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .boot-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      letter-spacing: 0.03em;
+    }
+    @keyframes boot-spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes boot-pulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.88; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes boot-rise {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      25% { opacity: 0.9; }
+      100% { transform: translateY(-56px) scale(1.1); opacity: 0; }
+    }
     @media (min-width: 960px) {
       .sidebar {
         display: flex;
@@ -194,7 +276,17 @@
       </div>
       <div id="sb-groups"></div>
     </aside>
-    <main class="stage-wrap" id="stage-wrap"></main>
+    <main class="stage-wrap" id="stage-wrap">
+      <div class="boot-loader" id="boot-loader" role="status" aria-live="polite">
+        <div class="boot-orb-wrap">
+          <div class="boot-ring"></div>
+          <div class="boot-orb"></div>
+          <div class="boot-bubbles"><i></i><i></i><i></i></div>
+        </div>
+        <div class="boot-title">FizzJS Showcase</div>
+        <div class="boot-sub">正在加载互动演示…</div>
+      </div>
+    </main>
   </div>
   <script type="module" src="./main.js"></script>
 </body>
