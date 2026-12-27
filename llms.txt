@@ -7,6 +7,8 @@
 - [AI Agent Skill](./skills/fizzjs/SKILL.md): Best-practice workflow, layout recipes, Game Juice patterns, and headless verification.
 - [Engineering Guide & Redlines](./AGENTS.md): Positioning law, module dependency rules, and zero-DOM contract gates.
 - [Changelog](./CHANGELOG.md): Version history, breaking subpath moves, and release notes.
+- [Effects Package (`@tinyfizz/fizzjs-effects`)](./packages/effects/README.md): HitStop, Trail2D, ScreenFX2D, createOffscreenMask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, and SpeedLines2D (zero-DOM, zero `ctx.clip()`).
+- [Motion Package (`@tinyfizz/fizzjs-motion`)](./packages/motion/README.md): SpringManager, squashStretch, createMicroMotion, SpriteAnimator, and Paperdoll2D.
 
 ## Documentation (English)
 - [Overview](./docs/en/index.md)

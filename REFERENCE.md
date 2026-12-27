@@ -282,10 +282,11 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 | Capability | Recommended Package | Integration Style | Web / Poki / CrazyGames | Douyin Station / Minigame (Zero-DOM) |
 | :--- | :--- | :--- | :---: | :---: |
 | **Spring physics, squash/stretch, micro-anim, paperdoll** | `@tinyfizz/fizzjs-motion` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
-| **HitStop, zero-GC Trail2D, ScreenFX2D, safe mask** | `@tinyfizz/fizzjs-effects` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
+| **HitStop, Trail2D, ScreenFX2D, safe mask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D** | `@tinyfizz/fizzjs-effects` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
 | **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
 | **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `afterFixedUpdate`) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
 | **Skeletal animation** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
 | **3D / WebGL shaders + FizzJS safe-area HUD** | `three` / `pixi.js` (dual-canvas + `app.update`/`render`) | Dual-canvas bridge | ✅ | ❌ Not for strict C2D-only containers |
 
+- **Effect resets** use `pool.clearParticles()`, `waves.clearRings()`, `burst.clearPulse()`, and `lines.clearLines()`. The inherited `clear()` detaches children.
 - **Not recommended for FizzJS**: AAA 3D FPS/open-world games (use Three.js/Unity/Godot directly), or Figma-grade million-shape vector editors (use LeaferJS).

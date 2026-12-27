@@ -114,6 +114,8 @@ export class Trail2D extends Node2D {
     this.lifeMs = Math.max(16, props.lifeMs || 260);
     this.lineWidth = props.lineWidth !== undefined ? props.lineWidth : (props.width !== undefined ? props.width : 12);
     this.color = props.color || '#fde047';
+    this.coreColor = props.coreColor !== undefined ? props.coreColor : '#ffffff';
+    this.glow = props.glow !== undefined ? Boolean(props.glow) : true;
     this._xs = new Float64Array(cap);
     this._ys = new Float64Array(cap);
     this._lifes = new Float64Array(cap);
@@ -170,12 +172,26 @@ export class Trail2D extends Node2D {
       const ib = (this._head + i) % cap;
       const t = 1 - this._lifes[ib] / this.lifeMs;
       if (t <= 0) continue;
-      ctx.globalAlpha = baseAlpha * t;
-      ctx.lineWidth = Math.max(1, this.lineWidth * t);
+      const lw = Math.max(1, this.lineWidth * t);
       ctx.beginPath();
       ctx.moveTo(this._xs[ia], this._ys[ia]);
       ctx.lineTo(this._xs[ib], this._ys[ib]);
+      if (this.glow) {
+        ctx.globalAlpha = baseAlpha * t * 0.34;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = lw * 2.2;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = baseAlpha * t;
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = lw;
       ctx.stroke();
+      if (this.glow && this.coreColor) {
+        ctx.globalAlpha = baseAlpha * t * 0.85;
+        ctx.strokeStyle = this.coreColor;
+        ctx.lineWidth = Math.max(0.8, lw * 0.36);
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = baseAlpha;
   }
@@ -280,36 +296,9 @@ export class ScreenFX2D extends Node2D {
   }
 }
 
-export function createOffscreenMask(host, width, height) {
-  if (!host || typeof host.createOffscreenCanvas !== 'function') return null;
-  const w = Math.max(1, Math.round(width || 1));
-  const h = Math.max(1, Math.round(height || 1));
-  const canvas = host.createOffscreenCanvas(w, h);
-  if (!canvas || typeof canvas.getContext !== 'function') return null;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  return {
-    canvas,
-    ctx,
-    width: w,
-    height: h,
-    // Contract-safe masking via destination-in / source-in (never uses ctx.clip())
-    apply(drawContent, drawMask, compositeMode = 'destination-in') {
-      const mode = compositeMode === 'source-in' ? 'source-in' : 'destination-in';
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, w, h);
-      if (typeof drawContent === 'function') drawContent(ctx, w, h);
-      ctx.globalCompositeOperation = mode;
-      if (typeof drawMask === 'function') drawMask(ctx, w, h);
-      ctx.restore();
-      return canvas;
-    },
-    dispose() {
-      canvas.width = 0;
-      canvas.height = 0;
-    },
-  };
-}
+export { createOffscreenMask } from './offscreen-mask.js';
+export { SpriteParticlePool } from './sprite-particles.js';
+export { Shockwave2D } from './shockwave.js';
+export { LiquidSurface2D } from './liquid-surface.js';
+export { LightBurst2D } from './light-burst.js';
+export { SpeedLines2D } from './speed-lines.js';

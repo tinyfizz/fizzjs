@@ -225,7 +225,7 @@ Keep game bundles fast by importing optional zero-DOM subpaths only when needed:
 FizzJS stays ultra-tiny by design. Follow this exact decision order when a game needs capabilities beyond built-in subpaths:
 1. **Official zero-DOM extension packs** (all-channel safe, including Douyin Station & WeChat/Douyin Minigames):
    - `@tinyfizz/fizzjs-motion`: `SpringManager` / `createSpringManager()`, `squashStretch()`, `createMicroMotion()`, `SpriteAnimator`, `Paperdoll2D extends Node2D`.
-   - `@tinyfizz/fizzjs-effects`: `createHitStop(app)` (auto-wired to unscaled `beforeTick`), zero-GC `Trail2D extends Node2D`, `ScreenFX2D extends Node2D`, `createOffscreenMask()`.
+   - `@tinyfizz/fizzjs-effects`: `createHitStop(app)` (auto-wired to unscaled `beforeTick`), zero-GC `Trail2D extends Node2D`, `ScreenFX2D extends Node2D`, `createOffscreenMask()`, `LiquidSurface2D`. Use `SpriteParticlePool.clearParticles()`, `Shockwave2D.clearRings()`, `LightBurst2D.clearPulse()`, and `SpeedLines2D.clearLines()` on the corresponding instances to reset effects. The inherited `clear()` detaches children.
 2. **Pure-JS logic libraries (import directly — no bridge needed)**:
    - A* pathfinding, simplex noise, seeded math, puzzle solvers, deck/poker evaluators.
 3. **Heavy third-party SDKs (connect via `app.on('beforeTick' | 'afterFixedUpdate' | 'afterUpdate' | 'afterRender')` + `app.track()` / `scene.track()` / `node.onDestroy()`)**:

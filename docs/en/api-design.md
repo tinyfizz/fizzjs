@@ -132,5 +132,6 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 - **`fizzjs/juice` additions**: `confetti`, `countUp`, and cancellable `pulse`.
 - **`@tinyfizz/fizzjs-host-minigame`**: regional zero-DOM host adapters for WeChat/Douyin/TikTok/Kuaishou/Alipay minigames and `./douyin-station` (`createDouyinStationHost`, `createStationBridgeHost`).
 - **`@tinyfizz/fizzjs-motion`** & **`@tinyfizz/fizzjs-effects`**: official optional animation and visual-effects packages (spring physics, Paperdoll2D, arbitrated HitStop, Trail2D, ScreenFX2D, offscreen masking).
+  - `LiquidSurface2D` follows the wave surface when shading the liquid. Reset effects with `clearParticles()` on `SpriteParticlePool`, `clearRings()` on `Shockwave2D`, `clearPulse()` on `LightBurst2D`, and `clearLines()` on `SpeedLines2D`. The inherited `clear()` detaches children.
 - **`fizzjs/host/headless` additions**: `tapNode(app, node)`, `swipeNode(app, node, dir)`, and `getNodeCenterScreen(app, node)` (accounts for anchor, rotation, parent transforms, and world camera).
 - **`fizzjs/input`**, **`fizzjs/input/2d`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**.

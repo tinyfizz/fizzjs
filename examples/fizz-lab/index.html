@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>FizzJS Lab — Official Interactive Showcase</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b0d1b;
+      overflow: hidden;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "fizzjs/core": "../../src/core/index.js",
+        "fizzjs/2d": "../../src/2d/index.js",
+        "fizzjs/ui": "../../src/ui/index.js",
+        "fizzjs/dnd": "../../src/dnd/index.js",
+        "fizzjs/fsm": "../../src/fsm/index.js",
+        "fizzjs/i18n": "../../src/i18n/index.js",
+        "fizzjs/audio-synth": "../../src/audio-synth/index.js",
+        "fizzjs/host/web": "../../src/host/web.js",
+        "@tinyfizz/fizzjs-effects": "../../packages/effects/src/index.js",
+        "@tinyfizz/fizzjs-motion": "../../packages/motion/src/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
