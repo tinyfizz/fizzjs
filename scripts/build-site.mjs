@@ -1129,16 +1129,36 @@ function buildDocsForLocale(locale) {
 }
 
 function copyDemo() {
-  const src = path.join(ROOT, 'examples', 'douyin-station-demo');
+  const src = path.join(ROOT, 'examples', 'fizz-runway');
   const dest = path.join(OUT, 'demo');
   if (!fs.existsSync(src)) return;
-  fs.cpSync(src, dest, {
+
+  fs.cpSync(src, dest, { recursive: true });
+
+  const vendorDir = path.join(dest, 'vendor');
+  const jsFilter = (item) => !item.endsWith('.d.ts');
+  fs.cpSync(path.join(ROOT, 'src'), path.join(vendorDir, 'fizzjs', 'src'), {
     recursive: true,
-    filter: (item) => {
-      const base = path.basename(item);
-      return base !== '.douyin-interact-bridge-cli' && base !== 'package.json';
-    },
+    filter: jsFilter,
   });
+  fs.cpSync(path.join(ROOT, 'packages', 'effects', 'src'), path.join(vendorDir, 'effects', 'src'), {
+    recursive: true,
+    filter: jsFilter,
+  });
+  fs.cpSync(path.join(ROOT, 'packages', 'motion', 'src'), path.join(vendorDir, 'motion', 'src'), {
+    recursive: true,
+    filter: jsFilter,
+  });
+
+  const indexPath = path.join(dest, 'index.html');
+  if (fs.existsSync(indexPath)) {
+    const html = fs
+      .readFileSync(indexPath, 'utf8')
+      .replaceAll('../../src/', './vendor/fizzjs/src/')
+      .replaceAll('../../packages/effects/src/', './vendor/effects/src/')
+      .replaceAll('../../packages/motion/src/', './vendor/motion/src/');
+    fs.writeFileSync(indexPath, html, 'utf8');
+  }
 }
 
 function main() {
