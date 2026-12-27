@@ -19,8 +19,8 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.7.0-orange.svg" alt="Version: v0.7.0" /></a>
-  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C24KB%20gzip%20源码-brightgreen.svg" alt="Core+2D < 24KB gzip" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" alt="Version: v0.8.0" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20源码-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
 ---
@@ -40,7 +40,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 受够了浏览器优先的 2D 库在微信/抖音小游戏和抖音小站里反复踩红线、报静检错误？
 - **契约级零 DOM 内核**：`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 彻底不碰 `window`、`document`、`Path2D`、`lineDashOffset`、`ownerDocument` 和离屏命中画布，由 `npm run check` 自动门禁守卫。
 - **一份代码，覆盖 15+ 渠道**：同一套零 DOM Canvas 2D 代码适配 Web H5、单文件 HTML 兴趣卡、抖音小站（`dy`）、微信/抖音/快手/支付宝小游戏（`wx`/`tt`/`ks`/`my`）与海外 H5 门户（itch.io / CrazyGames / Poki / YouTube Playables / Yandex / Telegram / Discord）。
-- **极致轻量化与按需拆分**：未压缩源码 `core` 仅 **7.3 KB** gzip、`core + 2d`（含完整布局、硬件自适应尺度、多行中文排版与富按钮/3D 材质）仅 **24.0 KB** gzip、`core + 2d + juice + web` 仅 **28.5 KB** gzip；所有品类扩展（`ui` / `grid` / `fsm` / `input` / `storage` / `dnd` / `physics` / `poster` / `audio-synth` / `i18n` / `monetize`）均为独立按需子路径，不用不加载。
+- **按需加载与体积预算**。未压缩源码经 gzip 后，`core`、`core + 2d`、`core + 2d + juice + web` 的上限分别为 9、26、35 KiB。运行 `npm run check` 可查看实测值。`fizzjs/input` 只包含键盘和手柄，虚拟控件从 `fizzjs/input/2d` 导入。
 
 ### 与主流 2D 开源引擎选型对比
 
@@ -50,7 +50,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 | **LeaferJS** | ~70 KB+ 核心 | Canvas 2D | ⚠️ 离屏命中画布、`clip`、`ownerDocument` | Figma 级设计器、AI 无限画布、百万图元可视化 |
 | **LittleJS** | ~204 KB gzip（全量） | WebGL2 + C2D + 3D | ❌ 浏览器 DOM + ZzFX 实时音频合成 | 带内置关卡编辑器的全能 2D/3D 网页游戏 |
 | **KAPLAY** | ~150–250 KB+ | 强制 WebGL | ❌ 浏览器 DOM + 强制 WebGL | 桌面/网页端组件化快速原型 |
-| **FizzJS** | **≤ 8–35 KB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **AI 生成与国内外多端受限容器休闲游戏（Web + 小站 + 小游戏）** |
+| **FizzJS** | **9–35 KiB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **AI 生成与国内外多端受限容器休闲游戏（Web + 小站 + 小游戏）** |
 
 ---
 
@@ -59,6 +59,8 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 ```bash
 npm install fizzjs
 ```
+
+在仓库根目录运行 `npm ci` 和 `npm run verify`，检查主包、扩展、架构契约和体积预算。验证脚本还会在临时项目中离线安装四个本地 tarball，运行公开入口和 TypeScript 严格模式测试。运行 `npm run build:site` 构建文档站。
 
 ## 快速预览（安全区声明式布局 + World/HUD 分离 + Juice）
 
@@ -75,6 +77,10 @@ import {
 } from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
+
+const canvas = document.createElement('canvas');
+canvas.style.cssText = 'display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none';
+document.body.appendChild(canvas);
 
 const app = createApp({
   host: createWebHost({ canvas }),
@@ -131,23 +137,28 @@ app.start();
 ## 模块架构
 
 ```text
-fizzjs
-├── fizzjs/core              # App、EventBus、Rng、Ease、TimerManager、TweenManager、SafeLayout、AssetLoader/Theme
-├── fizzjs/2d                # Scene2D（world + hud）、Node2D（含 onSwipe）、SafeBox2D、Stack2D、Grid2D、Rect2D、Circle2D、Button2D、ProgressBar2D、VirtualJoystick2D、DPad2D、Text2D（多行中文折行）、Sprite、NineSlice、CustomNode2D、Camera2D、drawRoundedRectPath
-├── fizzjs/juice             # 确定性、帧率无关 ParticlePool 与 createJuice 爽感预设
-├── fizzjs/input             # 按需：键盘（WASD/方向键）与标准游戏手柄统一输入映射
-├── fizzjs/storage           # 按需：命名空间跨端本地存档（localStorage / *StorageSync / 内存）
-├── fizzjs/dnd               # 按需：拖拽提层、DropZone 吸附槽位与回弹
-├── fizzjs/physics           # 按需：2D 碰撞检测、重力反弹、抛物线轨迹预测与堆叠重心平衡
-├── fizzjs/poster            # 按需：RadarChart2D 雷达图与跨端海报图片导出
-├── fizzjs/audio-synth       # 按需：Web Audio 零版权程序合成音效与 BPM 节拍器
-├── fizzjs/i18n              # 按需：7 语言插值与回退链
-├── fizzjs/monetize          # 按需：channelMode 合规隔离协议与激励视频广告统一封装
-├── fizzjs/ui                # 按需：零 DOM 休闲游戏 UI 套件（Badge2D、IconButton2D、Modal2D、RichText2D、Toast2D）
-├── fizzjs/grid              # 按需：2D 棋盘网格引擎（GridBoard：三消检测、重力下落、邻格与坐标互转）
-├── fizzjs/fsm               # 按需：游戏主循环有限状态机（createStateMachine）
-├── fizzjs/host/*            # web、douyin-station（含 createStationBridgeHost 与 drawBrandFooter）、minigame、headless（含 tapNode/swipeNode）
-└── skills/fizzjs/SKILL.md   # 官方 AI Agent 技能（配套 REFERENCE.md 与 llms.txt）
+fizzjs                                   # 零外部依赖、零 DOM 核心引擎包
+├── fizzjs/core                          # App、EventBus、Rng、Ease、TimerManager、TweenManager、SafeLayout、AssetLoader/Theme、createScope
+├── fizzjs/2d                            # Scene2D（world + hud）、Node2D（含 onSwipe、track/onDestroy、destroyed）、SafeBox2D、Stack2D、Grid2D、Rect2D、Circle2D、Button2D、ProgressBar2D、Text2D（多行中文折行）、Sprite、NineSlice、CustomNode2D、Camera2D
+├── fizzjs/juice                         # 确定性、帧率无关 ParticlePool 与 createJuice 爽感预设
+├── fizzjs/input                         # 按需：纯键盘（WASD/方向键）与标准游戏手柄映射（零 2D 依赖）
+├── fizzjs/input/2d                      # 按需：虚拟触控控件 VirtualJoystick2D 与 DPad2D
+├── fizzjs/storage                       # 按需：命名空间跨端本地存档
+├── fizzjs/dnd                           # 按需：拖拽提层、DropZone 吸附槽位与回弹
+├── fizzjs/physics                       # 按需：2D 碰撞检测、重力反弹、抛物线轨迹预测与堆叠重心平衡
+├── fizzjs/audio-synth                   # 按需：Web Audio 零版权程序合成音效与 BPM 节拍器
+├── fizzjs/i18n                          # 按需：7 语言插值与回退链
+├── fizzjs/ui                            # 按需：零 DOM 休闲游戏 UI 套件（Badge2D、IconButton2D、Modal2D、RichText2D、Toast2D）
+├── fizzjs/grid                          # 按需：2D 棋盘网格引擎（GridBoard：三消检测、重力下落、邻格与坐标互转）
+├── fizzjs/fsm                           # 按需：游戏主循环有限状态机（createStateMachine）
+├── fizzjs/host/web                      # 标准 Web H5 宿主适配器
+├── fizzjs/host/headless                 # 确定性 Node.js 无头测试宿主（含 tapNode/swipeNode）
+└── skills/fizzjs/SKILL.md               # 官方 AI Agent 技能（配套 REFERENCE.md 与 llms.txt）
+
+官方可选扩展包（@tinyfizz/*）
+├── @tinyfizz/fizzjs-motion              # 解析解弹簧 SpringManager、squashStretch、微动画、序列帧与 Paperdoll2D 换装
+├── @tinyfizz/fizzjs-effects             # 多实例仲裁 HitStop、零 GC Trail2D、ScreenFX2D 与安全离屏遮罩
+└── @tinyfizz/fizzjs-host-minigame       # 微信/抖音/TikTok/快手/支付宝小游戏与 ./douyin-station 抖音小站宿主
 ```
 
 ---
@@ -155,7 +166,7 @@ fizzjs
 ## 文档与 AI 资源
 
 - **给 AI Agent 使用**：[skills/fizzjs/SKILL.md](./skills/fizzjs/SKILL.md) · [REFERENCE.md](./REFERENCE.md) · [llms.txt](./llms.txt) · [AGENTS.md](./AGENTS.md)
-- **版本更新日志**：[CHANGELOG.md](./CHANGELOG.md)
+- **更新日志**：[CHANGELOG.md](./CHANGELOG.md)
 - **在线文档站**：**[fizzjs.tinyfizz.com](https://fizzjs.tinyfizz.com)**
 
 | 主题 | 简体中文 | English |

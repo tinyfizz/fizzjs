@@ -19,8 +19,8 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.7.0-orange.svg" alt="Version: v0.7.0" /></a>
-  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%3C24KB%20gzip%20source-brightgreen.svg" alt="Core+2D < 24KB gzip" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" alt="Version: v0.8.0" /></a>
+  <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20source-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
 ---
@@ -38,7 +38,7 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 2. **Multi-Channel Casual Game Teams**
    - **Contract-safe zero-DOM core**: `fizzjs/core`, `fizzjs/2d`, and `fizzjs/juice` never touch `window`, `document`, `Path2D`, `lineDashOffset`, `ownerDocument`, or offscreen hit-test canvases — passing strict minigame and Douyin Station probes cleanly.
    - **One codebase, 15+ channels**: Target Web H5, single-file HTML cards, Douyin Station (`dy`), WeChat/Douyin/Kuaishou/Alipay Minigames (`wx`/`tt`/`ks`/`my`), and global H5 portals (itch.io, CrazyGames, Poki, YouTube Playables, Yandex, Telegram, Discord).
-   - **Tiny, guarded footprint**: Core `7.3 KB` gzip, Core + 2D + Layout `24.0 KB` gzip, Core + 2D + Juice + Web Host `28.5 KB` gzip *(measured on unminified source; even smaller when bundled/minified)*. All genre extensions (`ui`, `grid`, `fsm`, `input`, `storage`, `dnd`, `physics`, `poster`, `audio-synth`, `i18n`, `monetize`) are tree-shaken on-demand subpaths.
+   - **Bundle budgets** cap gzipped source at 9 KiB for core, 26 KiB with 2D and 35 KiB with juice and the Web host. Run `npm run check` for measurements. Use `fizzjs/input` for keyboard and gamepad support and `fizzjs/input/2d` for on-screen controls.
 
 ### Engine Selection Matrix
 
@@ -48,7 +48,7 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 | **LeaferJS** | ~70 KB+ core | Canvas 2D | ⚠️ Offscreen hit canvases, `clip`, `ownerDocument` | Figma-grade editors, AI infinite canvas, million-shape UI |
 | **LittleJS** | ~204 KB gzip (full) | WebGL2 + C2D + 3D | ❌ Browser DOM + ZzFX runtime Web Audio | Full-featured 2D/3D web games with built-in editors |
 | **KAPLAY** | ~150–250 KB+ | WebGL required | ❌ Browser DOM + WebGL required | Rapid ECS-style web game prototyping |
-| **FizzJS** | **≤ 8–35 KB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **AI-generated & multi-channel casual games (Web + Minigames + Station)** |
+| **FizzJS** | **9–35 KiB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **AI-generated & multi-channel casual games (Web + Minigames + Station)** |
 
 ---
 
@@ -57,6 +57,8 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 ```bash
 npm install fizzjs
 ```
+
+From a checkout, run `npm ci` and `npm run verify` to check the core, extensions, architecture contracts and size limits. Verification also installs all four local tarballs offline into a temporary project and tests public imports and strict TypeScript usage. Use `npm run build:site` to build the documentation site.
 
 ## Quick Preview (Declarative Safe-Area Layout + World/HUD + Juice)
 
@@ -73,6 +75,10 @@ import {
 } from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
+
+const canvas = document.createElement('canvas');
+canvas.style.cssText = 'display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none';
+document.body.appendChild(canvas);
 
 const app = createApp({
   host: createWebHost({ canvas }),
@@ -129,23 +135,28 @@ app.start();
 ## Package Architecture
 
 ```text
-fizzjs
-├── fizzjs/core              # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader/Theme
-├── fizzjs/2d                # Scene2D (world + hud), Node2D (+ onSwipe), SafeBox2D, Stack2D, Grid2D, Rect2D, Circle2D, Button2D, ProgressBar2D, VirtualJoystick2D, DPad2D, Text2D (CJK wrap), Sprite, NineSlice, CustomNode2D, Camera2D, drawRoundedRectPath
-├── fizzjs/juice             # Deterministic dt-independent ParticlePool & createJuice presets
-├── fizzjs/input             # On-demand keyboard (WASD/arrows) & W3C gamepad mapper
-├── fizzjs/storage           # On-demand namespaced cross-host persistence (localStorage / *StorageSync / memory)
-├── fizzjs/dnd               # On-demand drag-and-drop, drop zones, center snap & tween return
-├── fizzjs/physics           # On-demand 2D overlaps, gravity/bounce integration, trajectory prediction & stack balance
-├── fizzjs/poster            # On-demand RadarChart2D & cross-host exportCanvasImage
-├── fizzjs/audio-synth       # On-demand zero-copyright Web Audio synth & deterministic BPM metronome
-├── fizzjs/i18n              # On-demand 7-language interpolation & fallback chain
-├── fizzjs/monetize          # On-demand channelMode partnerCTA compliance guard & rewarded video ads client
-├── fizzjs/ui                # On-demand zero-DOM UI kit: Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D
-├── fizzjs/grid              # On-demand 2D GridBoard (match-3, gravity collapse, neighbors, cell↔design coords)
-├── fizzjs/fsm               # On-demand game-loop finite state machine (createStateMachine)
-├── fizzjs/host/*            # web, douyin-station (+ createStationBridgeHost & drawBrandFooter), minigame, headless (+ tapNode/swipeNode)
-└── skills/fizzjs/SKILL.md   # Official AI Agent skill (+ REFERENCE.md & llms.txt)
+fizzjs                                   # Core zero-DOM engine (zero runtime deps)
+├── fizzjs/core                          # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader/Theme, createScope
+├── fizzjs/2d                            # Scene2D (world + hud), Node2D (+ onSwipe, track/onDestroy, destroyed), SafeBox2D, Stack2D, Grid2D, Rect2D, Circle2D, Button2D, ProgressBar2D, Text2D (CJK wrap), Sprite, NineSlice, CustomNode2D, Camera2D
+├── fizzjs/juice                         # Deterministic dt-independent ParticlePool & createJuice presets
+├── fizzjs/input                         # On-demand pure keyboard (WASD/arrows) & W3C gamepad mapper (zero 2D dep)
+├── fizzjs/input/2d                      # On-demand touch controls: VirtualJoystick2D & DPad2D
+├── fizzjs/storage                       # On-demand namespaced cross-host persistence
+├── fizzjs/dnd                           # On-demand drag-and-drop, drop zones, center snap & tween return
+├── fizzjs/physics                       # On-demand 2D overlaps, gravity/bounce integration, trajectory prediction & stack balance
+├── fizzjs/audio-synth                   # On-demand zero-copyright Web Audio synth & deterministic BPM metronome
+├── fizzjs/i18n                          # On-demand 7-language interpolation & fallback chain
+├── fizzjs/ui                            # On-demand zero-DOM UI kit: Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D
+├── fizzjs/grid                          # On-demand 2D GridBoard (match-3, gravity collapse, neighbors, cell↔design coords)
+├── fizzjs/fsm                           # On-demand game-loop finite state machine (createStateMachine)
+├── fizzjs/host/web                      # Standard Web H5 HostAdapter
+├── fizzjs/host/headless                 # Deterministic Node.js testing HostAdapter (+ tapNode/swipeNode)
+└── skills/fizzjs/SKILL.md               # Official AI Agent skill (+ REFERENCE.md & llms.txt)
+
+Official Workspace Extensions (@tinyfizz/*)
+├── @tinyfizz/fizzjs-motion              # SpringManager (analytical), squashStretch, createMicroMotion, SpriteAnimator, Paperdoll2D
+├── @tinyfizz/fizzjs-effects             # Arbitrated createHitStop, zero-GC Trail2D, ScreenFX2D, createOffscreenMask
+└── @tinyfizz/fizzjs-host-minigame       # WeChat/Douyin/TikTok/Kuaishou/Alipay Minigame & ./douyin-station HostAdapters
 ```
 
 ---

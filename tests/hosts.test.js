@@ -5,8 +5,8 @@ import test from 'node:test';
 
 import { createApp } from '../src/core/index.js';
 import { Button2D, SafeBox2D, Scene2D } from '../src/2d/index.js';
-import { createDouyinStationHost } from '../src/host/douyin-station.js';
-import { createMinigameHost } from '../src/host/minigame.js';
+import { createDouyinStationHost } from '../packages/host-minigame/src/douyin-station.js';
+import { createMinigameHost } from '../packages/host-minigame/src/index.js';
 
 function createMockCanvas() {
   const ops = [];

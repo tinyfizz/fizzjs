@@ -5,6 +5,8 @@ export class AssetLoader {
     this._host = host;
     this._theme = theme || {};
     this._cache = new Map();
+    this._generation = 0;
+    this._pendingTokens = new Map();
   }
 
   setTheme(theme) {
@@ -31,9 +33,12 @@ export class AssetLoader {
 
   unload(key) {
     this._cache.delete(key);
+    this._pendingTokens.set(key, (this._pendingTokens.get(key) || 0) + 1);
   }
 
   clear() {
+    this._generation += 1;
+    this._pendingTokens.clear();
     this._cache.clear();
   }
 
@@ -51,13 +56,30 @@ export class AssetLoader {
   }
 
   _loadImage(key, url) {
+    const gen = this._generation;
+    const token = (this._pendingTokens.get(key) || 0) + 1;
+    this._pendingTokens.set(key, token);
     return new Promise((resolve, reject) => {
       const img = this._host.createImage();
+      const cleanup = () => {
+        img.onload = null;
+        img.onerror = null;
+      };
       img.onload = () => {
+        cleanup();
+        if (this._generation !== gen || this._pendingTokens.get(key) !== token) {
+          resolve(null);
+          return;
+        }
         this._cache.set(key, img);
         resolve(img);
       };
       img.onerror = (err) => {
+        cleanup();
+        if (this._generation !== gen || this._pendingTokens.get(key) !== token) {
+          resolve(null);
+          return;
+        }
         reject(new Error(`FizzJS: failed to load asset "${key}" from "${url}"` + (err ? `: ${err}` : '')));
       };
       img.src = url;

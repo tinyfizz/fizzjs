@@ -51,6 +51,7 @@ export function makeDraggable(node, options = {}) {
   let originY = node.y;
   let originZ = node.zIndex || 0;
   let dragging = false;
+  let activePointerId = null;
   let returning = false;
   let hoveredZone = null;
   let active = true;
@@ -90,10 +91,11 @@ export function makeDraggable(node, options = {}) {
     }
   };
 
-  node.onPointerDown(() => {
-    if (!active) return;
+  const onDown = (evt) => {
+    if (!active || dragging) return;
     if (tweens) tweens.killOf(node);
     dragging = true;
+    activePointerId = evt && evt.pointerId !== undefined ? evt.pointerId : 0;
     if (!returning) {
       originX = node.x;
       originY = node.y;
@@ -104,21 +106,42 @@ export function makeDraggable(node, options = {}) {
     if (typeof options.onDragStart === 'function') {
       options.onDragStart({ node, data, x: node.x, y: node.y });
     }
-  });
+  };
 
-  node.onDrag((evt) => {
+  const onMove = (evt) => {
     if (!active || !dragging) return;
+    const pid = evt && evt.pointerId !== undefined ? evt.pointerId : 0;
+    if (activePointerId !== null && pid !== activePointerId) return;
     const p = node.parent;
     const sx = p && p.scaleX ? p.scaleX : 1;
     const sy = p && p.scaleY ? p.scaleY : 1;
     node.x += evt.dx / sx;
     node.y += evt.dy / sy;
     setHovered(findZone());
-  });
+  };
 
-  node.onPointerUp(() => {
+  const onUp = (evt) => {
     if (!active || !dragging) return;
+    const pid = evt && evt.pointerId !== undefined ? evt.pointerId : 0;
+    if (activePointerId !== null && pid !== activePointerId) return;
     dragging = false;
+    activePointerId = null;
+    if (evt && evt.cancelled) {
+      setHovered(null);
+      if (raiseOnDrag) node.zIndex = originZ;
+      if (evt.immediate) {
+        returning = false;
+        if (tweens) tweens.killOf(node);
+        node.x = originX;
+        node.y = originY;
+      } else {
+        animateBack();
+      }
+      if (typeof options.onCancel === 'function') {
+        options.onCancel({ node, data, x: originX, y: originY, cancelled: true });
+      }
+      return;
+    }
     const targetZone = findZone();
     setHovered(null);
     if (raiseOnDrag) node.zIndex = originZ;
@@ -147,20 +170,30 @@ export function makeDraggable(node, options = {}) {
         options.onCancel({ node, data, x: originX, y: originY });
       }
     }
-  });
+  };
+
+  node.onPointerDown(onDown);
+  node.onDrag(onMove);
+  node.onPointerUp(onUp);
 
   return {
     reset() {
       dragging = false;
+      activePointerId = null;
       setHovered(null);
       if (raiseOnDrag) node.zIndex = originZ;
       node.x = originX;
       node.y = originY;
     },
     destroy() {
+      if (!active) return;
       active = false;
       dragging = false;
+      activePointerId = null;
       setHovered(null);
+      if (typeof node.offPointerDown === 'function') node.offPointerDown(onDown);
+      if (typeof node.offDrag === 'function') node.offDrag(onMove);
+      if (typeof node.offPointerUp === 'function') node.offPointerUp(onUp);
     },
   };
 }

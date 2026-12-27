@@ -95,7 +95,6 @@ export function createHeadlessHost(options = {}) {
   const muteListeners = new Set();
   const storageMap = new Map();
   let gamepadState = null;
-  let rewardedAdResult = { rewarded: true };
 
   return {
     canvas,
@@ -123,11 +122,6 @@ export function createHeadlessHost(options = {}) {
       },
       clear() {
         storageMap.clear();
-      },
-    },
-    ads: {
-      showRewardedVideo() {
-        return Promise.resolve(rewardedAdResult);
       },
     },
     now() {
@@ -236,9 +230,6 @@ export function createHeadlessHost(options = {}) {
     },
     setGamepad(state) {
       gamepadState = state || null;
-    },
-    setRewardedAdResult(result) {
-      rewardedAdResult = typeof result === 'boolean' ? { rewarded: result } : (result || { rewarded: false });
     },
     dispose() {
       pendingFrames.clear();

@@ -8,26 +8,36 @@ FizzJS 将 **宿主无关运行时核心**、**零 DOM 2D 场景图与声明式�
 
 ```mermaid
 flowchart TD
-    subgraph App["游戏业务与平台层"]
+    subgraph App["游戏业务与商业平台层"]
         Logic["核心玩法规则与状态机"]
         Theme["ThemeConfig\n（配色 / 贴图 / 文案覆写）"]
-        Platform["业务平台层（如 @tinyfizz/platform）\n广告 · 云存档 · 分享 · 多语言 · 渠道构建策略"]
+        Platform["业务平台层（如 @tinyfizz/platform）\n广告 · 云存档 · 分享 · 品牌 · 渠道策略"]
     end
 
-    subgraph Fizz["FizzJS（独立开源引擎）"]
-        Core["fizzjs/core\nApp · EventBus · Rng · TimerManager · TweenManager · SafeLayout · AssetLoader"]
-        R2D["fizzjs/2d\nScene2D（World + HUD） · Node2D · SafeBox2D · Stack2D · Grid2D\nRect2D · Circle2D · Button2D · Text2D（多行中文） · Sprite · NineSlice · Camera2D"]
+    subgraph Official["官方可选扩展包（@tinyfizz/*）"]
+        Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
+        Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask"]
+        MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
+    end
+
+    subgraph Fizz["FizzJS 核心开源包（fizzjs — 零外部依赖）"]
+        Toolkit["按需工具模块\nui · input · input/2d · dnd · grid · fsm · physics · storage · i18n · audio-synth"]
         Juice["fizzjs/juice\n确定性 ParticlePool · pop / shake / burst / floatText / combo"]
-        Host["fizzjs/host/*\nweb · douyin-station · headless · minigame（下一步）"]
-        AI["AI 交付套件\nskills/fizzjs/SKILL.md · REFERENCE.md · llms.txt"]
+        R2D["fizzjs/2d\nScene2D（World + HUD） · Node2D · SafeBox2D · Stack2D · Grid2D\nRect2D · Circle2D · Button2D · ProgressBar2D · Text2D（多行中文） · Sprite · NineSlice"]
+        Core["fizzjs/core\nApp · EventBus · Rng · TimerManager · TweenManager · SafeLayout · AssetLoader · Scope"]
+        Host["fizzjs/host/*\nweb · headless"]
     end
 
-    Logic --> Core
-    Theme --> Core
+    Logic --> Toolkit
     Logic --> Platform
-    Core --> R2D --> Juice
+    Theme --> Core
+    Motion --> R2D
+    Effects --> R2D
+    MiniHost --> Core
+    Toolkit --> R2D
+    Juice --> R2D
+    R2D --> Core
     Host --> Core
-    AI -.-> Fizz
 ```
 
 ---
@@ -80,6 +90,10 @@ flowchart TD
 4. **游戏设计坐标（Design）**：统一虚拟分辨率（`designWidth × designHeight`），等比缩放并居中铺满。
 5. **世界与节点局部坐标（World / Node Local）**：经相机变换后的世界空间与节点自身变换（`x`、`y`、`rotation`、`scaleX`、`scaleY`、`anchor`）局部空间。
 
+用 CSS 设置画布的显示尺寸，Web 宿主会根据画布边界映射触点，按设备像素比调整绘图缓冲区。
+
+固定步长模式在每次 `afterFixedUpdate` 后处理场景切换，后续子步使用新场景。生命周期回调中提出的多个待处理请求以最后一次为准。`pause()` 会立即取消按压。在绘制过程中注册的 `afterNextRender` 回调会等待下一次实际绘制。
+
 ---
 
 ## 6. 实测分级包体预算
@@ -88,6 +102,7 @@ flowchart TD
 
 | 使用场景 | 预算上限（gzip） | 当前未压缩源码实测 |
 | :--- | :---: | :---: |
-| `fizzjs/core` | **≤ 8 KB** | **~6.0 KB** |
-| `fizzjs/core` + `fizzjs/2d`（含布局系统与多行中文排版） | **≤ 20 KB** | **~17.8 KB** |
-| 完整 `core` + `2d` + `juice` + 单个宿主适配 | **≤ 35 KB** | **~20.7 KB** |
+| `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
+| `fizzjs/core` + `fizzjs/2d`（含布局系统与多行中文排版） | **≤ 26 KiB** | **~25.40 KiB** |
+| 完整 `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~30.97 KiB** |
+| `fizzjs/input`（纯键盘/手柄，零 2D 依赖） | **≤ 2 KiB** | **~1.31 KiB** |

@@ -22,9 +22,12 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Run test suite
-        run: npm test
+      - name: Run tests on supported runtimes
+        if: matrix.node-version != '24'
+        run: npm run link:local && npm run test:all
 
-      - name: Check contracts & bundle budgets
+      - name: Verify release candidate and isolated TypeScript consumer
         if: matrix.node-version == '24'
-        run: npm run check
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run verify

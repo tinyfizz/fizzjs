@@ -12,6 +12,8 @@ Use this skill whenever creating, modifying, porting, or testing a 2D casual gam
 1. **Zero DOM in Gameplay & UI**:
    - Never touch `window`, `document`, `HTMLElement`, `new Image()`, `new Audio()`, `localStorage`, `requestAnimationFrame`, or `setTimeout`/`setInterval` inside scenes.
    - Always go through `app.assets`, `scene.timers` (`scene.after` / `scene.every`), `scene.tweens`, `app.rng`, and `HostAdapter`.
+   - Use **`app.replaceScene(next)`** (or `app.mount(next, { disposePrev: true })`) when discarding old scenes, **`node.track()` / `node.onDestroy()`** for node-owned cleanup, and **`scene.trackMount()`** for mount-scoped subscriptions so reusable scenes stay leak-free.
+   - External RAF loops should call **`app.update(dtMs)`** and **`app.render()`** separately (avoiding double renders) and **`app.pause()`** on hide. Use **`app.cancelPointers(true)`** before replacing a board during a gesture.
 2. **Separate World from Fixed HUD**:
    - Put gameplay objects (boards, characters, targets, world particles) on **`scene`** — they respond to `scene.camera.zoom`, `offset`, and `shake`.
    - Put scores, headers, modals, and action buttons on **`scene.hud`** inside a **`SafeBox2D`** — they stay rock-steady during screen shake and automatically clear notches, capsules, and Douyin Station `avoidAreas`.
@@ -205,21 +207,36 @@ Keep game bundles fast by importing optional zero-DOM subpaths only when needed:
 - `fizzjs/ui`: `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D` — zero-DOM casual UI kit (pill badges, icon+subtitle+badge buttons, click-blocking modals, inline multi-color text, auto-fading toasts).
 - `fizzjs/grid`: `GridBoard` — 2D board model (`swap`, `neighbors4`/`neighbors8`, `findMatches`, `collapseGravity`, `cellToDesign`/`designToCell`) for match-3, Gomoku, 2048, Minesweeper, puzzles.
 - `fizzjs/fsm`: `createStateMachine` — deterministic game-loop FSM (`title` → `playing` → `gameover`) with `allow` guards and `elapsedMs`.
-- `fizzjs/input`: `createInput(app.host)` — unified keyboard (`WASD`/arrows) + W3C gamepad.
+- `fizzjs/input`: `createInput(app.host)` — pure keyboard (`WASD`/arrows) and W3C gamepad input (zero 2D dependency).
+- `fizzjs/input/2d`: `VirtualJoystick2D`, `DPad2D` — zero-DOM virtual touch controls.
 - `fizzjs/storage`: `createStorage(app.host, { namespace })` — cross-host persistence (`localStorage` / `*StorageSync` / memory).
 - `fizzjs/dnd`: `createDropZone`, `makeDraggable` — drag lift, zone hover, center snap, tween return.
 - `fizzjs/physics`: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`.
-- `fizzjs/poster`: `RadarChart2D`, `exportCanvasImage(app.host)` — radar chart + shareable poster export.
-- `fizzjs/audio-synth`: `createAudioSynth`, `createMetronome`, `noteToFreq` — zero-copyright procedural audio & BPM clock.
+- `fizzjs/audio-synth`: `createAudioSynth`, `createMetronome`, `noteToFreq` — Web Audio procedural synth & BPM clock (not for Douyin Station).
 - `fizzjs/i18n`: `createI18n`, `SUPPORTED_LOCALES` — 7-language interpolation & fallback chain.
-- `fizzjs/monetize`: `resolveChannelConfig`, `isPartnerCtaAllowed`, `createAdsClient` — channel compliance guard & rewarded video ads.
-- `fizzjs/host/douyin-station`: `createDouyinStationHost`, `createStationBridgeHost(stationApp)` (dual-scene bridge with design↔screen mapping & pooled audio), `drawBrandFooter(ctx, opts)` (dynamic `measureText` centering).
-- `fizzjs/host/headless`: `createHeadlessHost`, `tapNode`, `swipeNode`, `getNodeCenterScreen`.
-- Built-in `fizzjs/2d` & `fizzjs/juice`: `ProgressBar2D` (gradient fill), `VirtualJoystick2D`, `DPad2D`, `Node2D.onSwipe`, `buildLinearGradient`, `drawRoundedRectPath`, `drawBoxSurface` (`gloss` + gradient `fill`), `Scene2D({ clear: false, background: 'transparent' | { type: 'image', image } })`, global `createApp({ fontFamily })`, plus `juice.confetti`, `juice.countUp`, `juice.pulse`.
+- `fizzjs/host/web` & `fizzjs/host/headless`: standard browser host & deterministic headless test host (`tapNode`, `swipeNode`, `getNodeCenterScreen`).
+- Official host extension `@tinyfizz/fizzjs-host-minigame`: `createMinigameHost` (`wx`/`tt`/`TTMinis.game`/`ks`/`my`) and `@tinyfizz/fizzjs-host-minigame/douyin-station` (`createDouyinStationHost`, `createStationBridgeHost`).
+- Built-in `fizzjs/2d` & `fizzjs/juice`: `ProgressBar2D` (gradient fill), `Node2D.onSwipe`, `Node2D.blendMode` (`'source-over' | 'lighter'`), `buildLinearGradient`, `drawRoundedRectPath`, `drawBoxSurface` (`gloss` + gradient `fill`), `Scene2D({ clear: false, background: 'transparent' | { type: 'image', image } })`, global `createApp({ fontFamily, renderer })`, plus `juice.confetti`, `juice.countUp`, `juice.pulse`.
 
 ---
 
-## 6. How to Look Up APIs (Docs First, Types/Source Only on Edge Cases)
+## 6. Official Extensions & Third-Party SDK Selection (For AI & Humans)
+
+FizzJS stays ultra-tiny by design. Follow this exact decision order when a game needs capabilities beyond built-in subpaths:
+1. **Official zero-DOM extension packs** (all-channel safe, including Douyin Station & WeChat/Douyin Minigames):
+   - `@tinyfizz/fizzjs-motion`: `SpringManager` / `createSpringManager()`, `squashStretch()`, `createMicroMotion()`, `SpriteAnimator`, `Paperdoll2D extends Node2D`.
+   - `@tinyfizz/fizzjs-effects`: `createHitStop(app)` (auto-wired to unscaled `beforeTick`), zero-GC `Trail2D extends Node2D`, `ScreenFX2D extends Node2D`, `createOffscreenMask()`.
+2. **Pure-JS logic libraries (import directly — no bridge needed)**:
+   - A* pathfinding, simplex noise, seeded math, puzzle solvers, deck/poker evaluators.
+3. **Heavy third-party SDKs (connect via `app.on('beforeTick' | 'afterFixedUpdate' | 'afterUpdate' | 'afterRender')` + `app.track()` / `scene.track()` / `node.onDestroy()`)**:
+   - **2D Rigid-Body Physics (`matter-js` / `planck`)**: Great for Web / Poki / CrazyGames with `fixedStepMs: 16.67` + `afterFixedUpdate`. **Warning**: full `matter-js` fails Douyin Station static checks (`oncontextmenu` / `onselectstart`); for strict zero-DOM targets prefer `fizzjs/physics` unless using a verified stripped subset.
+   - **3D / WebGL (`three` / `pixi.js`)**: Use dual-canvas (WebGL world + transparent FizzJS safe-area HUD driven via `app.update(dtMs)` + `app.render()`). Suitable for Web / H5 portals, not strict C2D-only containers.
+4. **Out of scope (do NOT force FizzJS here)**:
+   - Heavy 3D open-world/FPS games (use Three.js / Godot / Unity) or million-shape infinite canvas editors (use LeaferJS).
+
+---
+
+## 7. How to Look Up APIs (Docs First, Types/Source Only on Edge Cases)
 
 1. **Read `SKILL.md` and `REFERENCE.md` first** — they cover 95%+ of daily game authoring without loading engine internals into context.
 2. **Never guess undocumented options or method names.** If you hit an edge case, subtle layout/physics behavior, or a runtime error, inspect the exact subpath's `src/<module>/index.d.ts` first, and only read the specific `.js` file if needed to verify behavior.

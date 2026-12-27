@@ -2,7 +2,6 @@
 
 export { Button2D } from './button.js';
 export { Camera2D } from './camera.js';
-export { DPad2D, VirtualJoystick2D } from './controls.js';
 export { CustomNode2D } from './custom-node.js';
 export { buildFill, buildLinearGradient, drawBoxSurface, drawRoundedRectPath } from './draw-utils.js';
 export { Grid2D, LayoutNode, SafeBox2D, Stack2D } from './layout.js';

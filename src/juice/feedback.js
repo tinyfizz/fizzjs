@@ -29,6 +29,7 @@ export function createJuice(scene, options = {}) {
       scene.tweens
         .to(node, { scaleX: peakX, scaleY: peakY }, pressMs, Ease.quadOut)
         .onComplete(() => {
+          if (node._destroyed) return;
           scene.tweens.to(node, { scaleX: 1, scaleY: 1 }, recoverMs, Ease.elasticOut);
         });
     },
@@ -45,9 +46,17 @@ export function createJuice(scene, options = {}) {
       scene.tweens
         .to(targetOrCamera, { x: originX + intensity }, durationMs * 0.25, Ease.quadOut)
         .onComplete(() => {
+          if (targetOrCamera._destroyed) {
+            shakeOrigins.delete(targetOrCamera);
+            return;
+          }
           scene.tweens
             .to(targetOrCamera, { x: originX - intensity * 0.7 }, durationMs * 0.35, Ease.quadInOut)
             .onComplete(() => {
+              if (targetOrCamera._destroyed) {
+                shakeOrigins.delete(targetOrCamera);
+                return;
+              }
               scene.tweens.to(targetOrCamera, { x: originX }, durationMs * 0.4, Ease.quadOut).onComplete(() => {
                 shakeOrigins.delete(targetOrCamera);
               });

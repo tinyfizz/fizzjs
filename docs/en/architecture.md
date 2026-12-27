@@ -11,23 +11,33 @@ flowchart TD
     subgraph App["Game & Business Platform Layer"]
         Logic["Gameplay Rules & State"]
         Theme["ThemeConfig\n(Colors / Textures / Strings)"]
-        Platform["Business Platform Layer (e.g. @tinyfizz/platform)\nAds · Cloud Save · Share · i18n · Channel Build Rules"]
+        Platform["Business Platform Layer (e.g. @tinyfizz/platform)\nAds · Cloud Save · Share · Brand · Channel Rules"]
     end
 
-    subgraph Fizz["FizzJS (Independent Open-Source Engine)"]
-        Core["fizzjs/core\nApp · EventBus · Rng · TimerManager · TweenManager · SafeLayout · AssetLoader"]
-        R2D["fizzjs/2d\nScene2D (World + HUD) · Node2D · SafeBox2D · Stack2D · Grid2D\nRect2D · Circle2D · Button2D · Text2D (CJK) · Sprite · NineSlice · Camera2D"]
+    subgraph Official["Official Optional Packages (@tinyfizz/*)"]
+        Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
+        Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask"]
+        MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
+    end
+
+    subgraph Fizz["FizzJS Core Package (fizzjs — Zero Deps)"]
+        Toolkit["On-Demand Toolkits\nui · input · input/2d · dnd · grid · fsm · physics · storage · i18n · audio-synth"]
         Juice["fizzjs/juice\nDeterministic ParticlePool · pop / shake / burst / floatText / combo"]
-        Host["fizzjs/host/*\nweb · douyin-station · headless · minigame (next)"]
-        AI["AI Delivery Kit\nskills/fizzjs/SKILL.md · REFERENCE.md · llms.txt"]
+        R2D["fizzjs/2d\nScene2D (World + HUD) · Node2D · SafeBox2D · Stack2D · Grid2D\nRect2D · Circle2D · Button2D · ProgressBar2D · Text2D (CJK) · Sprite · NineSlice"]
+        Core["fizzjs/core\nApp · EventBus · Rng · TimerManager · TweenManager · SafeLayout · AssetLoader · Scope"]
+        Host["fizzjs/host/*\nweb · headless"]
     end
 
-    Logic --> Core
-    Theme --> Core
+    Logic --> Toolkit
     Logic --> Platform
-    Core --> R2D --> Juice
+    Theme --> Core
+    Motion --> R2D
+    Effects --> R2D
+    MiniHost --> Core
+    Toolkit --> R2D
+    Juice --> R2D
+    R2D --> Core
     Host --> Core
-    AI -.-> Fizz
 ```
 
 ---
@@ -80,6 +90,10 @@ To prevent hardcoded-coordinate UI failures (especially in AI-generated games an
 4. **Design**: Uniformly scaled & centered virtual resolution (`designWidth × designHeight`).
 5. **World & Node Local**: Camera-transformed world coordinates and per-node local transforms (`x`, `y`, `rotation`, `scaleX`, `scaleY`, `anchor`).
 
+Set the display size of the canvas with CSS. The Web host maps input through the canvas bounds and scales the backing buffer by the device pixel ratio.
+
+In fixed-step mode, pending scene changes commit after each `afterFixedUpdate`. Subsequent steps use the new scene. The most recent pending request from lifecycle callbacks wins. Pausing cancels active presses immediately. An `afterNextRender` callback registered while drawing waits until the next actual draw.
+
 ---
 
 ## 6. Verified Tiered Bundle Budgets
@@ -88,6 +102,7 @@ Enforced automatically by `node scripts/check-contracts.mjs` on unminified sourc
 
 | Tier | Budget (gzip) | Current Unminified Source |
 | :--- | :---: | :---: |
-| `fizzjs/core` | **≤ 8 KB** | **~6.0 KB** |
-| `fizzjs/core` + `fizzjs/2d` (with Layout & CJK Text) | **≤ 20 KB** | **~17.8 KB** |
-| Full `core` + `2d` + `juice` + 1 host adapter | **≤ 35 KB** | **~20.7 KB** |
+| `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
+| `fizzjs/core` + `fizzjs/2d` (with Layout & CJK Text) | **≤ 26 KiB** | **~25.40 KiB** |
+| Full `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~30.97 KiB** |
+| `fizzjs/input` (pure keyboard/gamepad, zero 2D dep) | **≤ 2 KiB** | **~1.31 KiB** |

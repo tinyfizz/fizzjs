@@ -44,6 +44,7 @@ export class Button2D extends Node2D {
     this._explicitSubFontSize = props.subtitleFontSize !== undefined && Number.isFinite(initSubFs) && initSubFs > 0;
     this._disabled = Boolean(props.disabled);
     this._pressed = false;
+    this._activePointerId = null;
 
     const textAlign = this._align === 'left' ? 'left' : 'center';
     const textAnchor = this._align === 'left' ? 'left' : 'center';
@@ -78,12 +79,16 @@ export class Button2D extends Node2D {
     this._subFontVer = this.subLabel._fontSizeVersion;
     this.add(this.subLabel);
 
-    this.onPointerDown(() => {
-      if (this._disabled) return;
+    this.onPointerDown((e) => {
+      if (this._disabled || this._activePointerId !== null) return;
+      this._activePointerId = e && e.pointerId !== undefined ? e.pointerId : 0;
       this._pressed = true;
     });
 
-    this.onPointerUp(() => {
+    this.onPointerUp((e) => {
+      const pid = e && e.pointerId !== undefined ? e.pointerId : 0;
+      if (this._activePointerId !== null && pid !== this._activePointerId) return;
+      this._activePointerId = null;
       this._pressed = false;
     });
 
@@ -155,7 +160,12 @@ export class Button2D extends Node2D {
     const next = Boolean(v);
     if (this._disabled !== next) {
       this._disabled = next;
-      if (next) this._pressed = false;
+      if (next) {
+        this._pressed = false;
+        this._activePointerId = null;
+        const sc = this._getScene();
+        if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
+      }
     }
   }
 

@@ -32,14 +32,18 @@ import {
 ```
 
 ### `createApp(options)`
-- Options: `{ host, designWidth = 720, designHeight = 1560, maxDpr = 2, fontFamily = 'sans-serif', uiScale = 1, fixedStepMs = 0, timeScale = 1, seed, theme }`
+- Options: `{ host, designWidth = 720, designHeight = 1560, maxDpr = 2, fontFamily = 'sans-serif', uiScale = 1, fixedStepMs = 0, timeScale = 1, renderer = '2d', seed, theme }` (`renderer: 'none'` skips `getContext('2d')` for external WebGL engines)
 - Properties: `app.host`, `app.ctx`, `app.layout`, `app.metrics`, `app.assets`, `app.tweens`, `app.timers`, `app.rng`, `app.fontFamily`, `app.scene`, `app.isRunning`, `app.isPaused`, `app.timeScale`
 - Methods:
   - `app.dp(pt)` — Shorthand for `app.metrics.dp(pt)`; converts logical pt into design pixels consistent across devices and DPRs.
-  - `app.mount(scene)` — Safe scene switch (defers to frame end if called mid-frame); clears old scene's `tweens` and `timers`.
-  - `app.start()` / `app.stop()` / `app.pause()` / `app.resume()` / `app.step(dtMs)` / `app.destroy()`
-  - `app.afterNextRender(fn)` — Fires once after the next rendered frame (use for `dy.deferFeedReady()` / `firstFrameReady`).
-  - `app.on(event, fn)` / `app.once(event, fn)` / `app.off(event, fn)` — Events: `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
+  - `app.mount(scene, { disposePrev? })` — Switches after the current input, update, fixed step or render pass. The latest pending request wins. Unmounting clears scene tweens and timers.
+  - `app.replaceScene(scene)` — Shorthand for `app.mount(scene, { disposePrev: true })`.
+  - `app.cancelPointers(immediate = false)` — Pass `true` for immediate cancellation when resetting a board. `app.pause()` does this automatically.
+  - `app.update(dtMs)` / `app.render()` — Decoupled simulation and single-pass render for external RAF hosts (`app.step(dtMs)` runs both).
+  - `app.start()` / `app.stop()` / `app.pause()` / `app.resume()` / `app.step(dtMs)` / `app.destroy()` (`resume()` only restarts internal RAF if started via `start()`).
+  - `app.afterNextRender(fn)` — Fires once after the next actual draw that begins after registration (use for `dy.deferFeedReady()` / `firstFrameReady`).
+  - `app.on(event, fn)` / `app.once(event, fn)` / `app.off(event, fn)` — Events: `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'` (`rawDtMs`), `'afterFixedUpdate'` (`fixedStepMs`), `'afterUpdate'` (`scaledDtMs`), `'afterRender'` (`ctx, layout`).
+  - `app.track(item)` / `app.untrack(item)` — App-scoped LIFO automatic cleanup on `app.destroy()`.
 
 ### `TweenManager` & `Ease`
 - `scene.tweens.to(target, props, durationMs, ease)` → `TweenHandle` (`.onComplete(fn)`, `.cancel()`, `.active`)
@@ -85,8 +89,6 @@ import {
   Circle2D,
   Button2D,
   ProgressBar2D,
-  VirtualJoystick2D,
-  DPad2D,
   Text2D,
   Sprite,
   NineSlice,
@@ -99,16 +101,16 @@ import {
 ```
 
 ### `Node2D` (Base for all 2D nodes)
-- Transform: `x`, `y`, `width`, `height`, `scale` / `scaleX` / `scaleY`, `rotation`, `alpha`, `visible`, `anchor`, `zIndex`
-- Interaction: `interactive`, `hitPadding`, `onTap(fn)`, `onPointerDown(fn)`, `onPointerUp(fn)`, `onDrag(fn)`, `onSwipe(fn, threshold?)` (fires once per gesture with `{ direction, dx, dy, startLocalX, startLocalY }`)
+- Transform: `x`, `y`, `width`, `height`, `scale` / `scaleX` / `scaleY`, `rotation`, `alpha`, `blendMode` (`'source-over' | 'lighter' | null`), `visible`, `anchor`, `zIndex`
+- Interaction: `interactive`, `hitPadding`, `onTap(fn)` / `offTap(fn)`, `onPointerDown(fn)` / `offPointerDown(fn)`, `onPointerUp(fn)` / `offPointerUp(fn)`, `onDrag(fn)` / `offDrag(fn)`, `onSwipe(fn, threshold?)` / `offSwipe(fn)` (multi-touch payloads include `pointerId`).
 - Layout hints: `flex`, `margin`, `alignSelf` (`'auto' | 'start' | 'center' | 'end' | 'stretch'`), `minWidth`, `minHeight`, `maxWidth`, `maxHeight`
-- Tree & lifecycle: `add(...nodes)`, `remove()`, `clear()`, `markLayoutDirty()`, `updateLayout()`, `localToGlobal(lx, ly)`, `getGlobalPosition()`, `destroy()`, `onUpdate(dtMs)`
+- Tree & lifecycle: `add(...nodes)`, `remove()`, `clear()`, `track(item)` / `untrack(item)` / `onDestroy(fn)`, `markLayoutDirty()`, `updateLayout()`, `localToGlobal(lx, ly)`, `getGlobalPosition()`, `destroy(ownerScene?)`, `onUpdate(dtMs)`
 
 ### `Scene2D extends Node2D`
 - **`Scene2D extends Node2D`**: `new Scene2D({ background })` (`'#hex'`, `{ type: 'linear', stops }`, `{ type: 'radial', cx?, cy?, r?, stops }`, or `{ type: 'image', image }`)
 - `scene.camera` (`offsetX`, `offsetY`, `zoom`, `shake(intensity, durationMs)`)
 - `scene.hud` (fixed overlay `Node2D` unaffected by camera)
-- `scene.tweens`, `scene.timers`, `scene.after()`, `scene.every()`, `scene.dispose()`
+- `scene.tweens`, `scene.timers`, `scene.after()`, `scene.every()`, `scene.trackMount(item)` / `scene.untrackMount(item)`, `scene.cancelPointers()`, `scene.dispose()`
 
 ### Declarative Layout Containers (Hit-Transparent, Collapse Hidden Children, Anchor-Aware)
 - **`SafeBox2D`** (extends `Stack2D`): `{ mode: 'safe' | 'centeredBand' | 'viewport' | 'design', bandY?, bandHeight?, avoidPadding?, padding, gap, direction, align, justify, fill?, radius? }` — auto-updates on `resize` & `safeAreaChange`.
@@ -121,8 +123,6 @@ import {
 - **`Text2D`**: `{ text, fontSize?, minFontSize?, fontFamily, fontWeight, fill, stroke, strokeWidth, align, lineHeight, wrap, maxWidth, maxLines, ellipsis, autoFit }` (auto-adopts `app.metrics.bodySize` & `minFontSize` when omitted; supports `\n`, CJK char wrap + Latin word wrap, automatic intrinsic measurement)
 - **`Button2D`**: `{ text, subtitle?, icon?, iconSize?, trailingBadge?, align?, width?, height?, fontSize?, depth?, depthColor?, dash?, texture?, slice?, fill, pressedFill, disabledFill, radius, padding, pressedScale, disabled, hitPadding, onTap }` (auto-adopts `app.metrics.buttonHeight` & `buttonFontSize` when omitted)
 - **`ProgressBar2D`**: `{ width, height, value (0..1), trackFill, fill, stroke?, strokeWidth?, radius? (-1 = pill) }`
-- **`VirtualJoystick2D`**: `{ radius, knobRadius?, deadZone?, baseFill?, baseStroke?, knobFill?, onChange({ x, y, angle, strength, active }) }`
-- **`DPad2D`**: `{ size, fill?, activeFill?, stroke?, onDirection('up' | 'down' | 'left' | 'right' | null) }`
 - **`Sprite`**: `{ texture: string | ImageLike, frame?: { x, y, w, h } }`, `.tintFlash(color, durationMs)`
 - **`NineSlice`**: `{ texture: string | ImageLike, slice: [t, r, b, l], fallbackFill, fallbackStroke, fallbackRadius }`
 - **`CustomNode2D`**: `{ width, height, anchor, draw(ctx, node) }`
@@ -147,17 +147,19 @@ juice.combo(count, { x, y });
 
 ## 4. On-Demand Modular Subpaths (Zero-DOM, Tree-Shaken)
 
-### `fizzjs/input` (Keyboard + Gamepad Mapper)
+### `fizzjs/input` & `fizzjs/input/2d` (Keyboard, Gamepad & Virtual Touch Controls)
 
 ```js
 import { createInput } from 'fizzjs/input';
+import { VirtualJoystick2D, DPad2D } from 'fizzjs/input/2d';
 
 const input = createInput(app.host, { deadZone: 0.15 });
 // Inside scene.onUpdate(dtMs):
 const { x, y, direction, confirm, cancel, confirmJustPressed, cancelJustPressed, gamepadConnected } = input.read();
 // Call input.dispose() on scene teardown.
 ```
-- Combines keyboard (`WASD` / `Arrow*` / `Enter` / `Space` / `Esc`) and standard W3C gamepad (left stick, D-pad, A/B buttons) into the same `{ x, y, direction }` shape as `VirtualJoystick2D` / `DPad2D`.
+- `fizzjs/input` has **zero 2D dependency** (pure keyboard `WASD` / `Arrow*` / `Enter` / `Space` / `Esc` + W3C gamepad).
+- `fizzjs/input/2d` provides zero-DOM `VirtualJoystick2D` and `DPad2D` touch controls matching the same `{ x, y, direction }` shape.
 - Safe zero-DOM no-op on touch-only hosts without `onKey` / `getGamepad`.
 
 ### `fizzjs/storage` (Cross-Host Persistence)
@@ -187,16 +189,7 @@ import { aabbOverlap, circleOverlap, circleRectOverlap, stepBody, predictTraject
 ```
 - Zero-dependency collision helpers, gravity/drag/bounce integration, parabolic aiming dots, and vertical stack balance checks.
 
-### `fizzjs/poster` (Radar Chart + Share Poster Export)
-```js
-import { RadarChart2D, exportCanvasImage } from 'fizzjs/poster';
-
-const radar = new RadarChart2D({ size: 320, labels: ['反应', '色彩', '乐感', '专注'], values: [0.9, 0.7, 0.8, 0.85] });
-const imgUrlOrPath = await exportCanvasImage(app.host, { type: 'image/png' });
-```
-- Zero-DOM multi-axis polygon radar chart plus cross-host export (`toDataURL` on Web, `canvasToTempFilePath` on minigames).
-
-### `fizzjs/audio-synth` (Zero-Copyright Procedural Audio + Metronome)
+### `fizzjs/audio-synth` (Zero-Copyright Procedural Audio + Metronome — Web Audio only)
 ```js
 import { createAudioSynth, createMetronome, noteToFreq } from 'fizzjs/audio-synth';
 
@@ -218,16 +211,6 @@ const i18n = createI18n({
 i18n.t('score', { n: 100 }); // '得分 100'
 ```
 - Supports `zh-CN / en / ja / ko / es / pt-BR / tr` fallback chains and `{var}` interpolation.
-
-### `fizzjs/monetize` (Channel Compliance + Rewarded Video Ads)
-```js
-import { createAdsClient, isPartnerCtaAllowed, resolveChannelConfig } from 'fizzjs/monetize';
-
-const cfg = resolveChannelConfig(rawTheme, 'douyin-minigame'); // partnerCTA force-disabled!
-const ads = createAdsClient(app.host, { adUnitIds: { revive: 'adunit-xxx' } });
-const { rewarded } = await ads.showRewardedVideo('revive');
-```
-- Enforces `partnerCTA` isolation (`enabled: false` on `douyin-minigame` / `wechat-minigame` / `web-arcade`, `true` only on `web-h5-partner`).
 
 ### `fizzjs/ui` (Zero-DOM Casual Game UI Kit)
 ```js
@@ -276,16 +259,33 @@ fsm.transition('playing');
 
 ---
 
-## 5. `fizzjs/host/*`
-- `createWebHost({ canvas, audioMap? })` from `'fizzjs/host/web'` (supports mouse + touch via `PointerEvent`, keyboard via `onKey`, and gamepad via `getGamepad`)
-- `createDouyinStationHost({ dy?, canvas?, audioMap? })` from `'fizzjs/host/douyin-station'` (works in both WebView & zero-DOM native mode)
-- `createStationBridgeHost(stationApp, { designWidth?, designHeight?, dy?, audioMap? })` + `drawBrandFooter(ctx, opts)` from `'fizzjs/host/douyin-station'` (official dual-scene bridge with design↔screen mapping, pooled audio, `forwardPointer`, `syncLayout`, and dynamic `measureText` footer centering)
-- `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop? })` from `'fizzjs/host/minigame'` (unified zero-DOM adapter for `wx` / `tt` / `ks` / `my` with capsule safe-area inset & `InnerAudioContext` MP3 playback)
+## 5. `fizzjs/host/*` & `@tinyfizz/fizzjs-host-minigame`
+- `createWebHost({ canvas, audioMap?, maxSfxCache?, maxConcurrentAudio? })` from `'fizzjs/host/web'` (standard W3C browser host covering Web, itch.io, Poki, CrazyGames, YouTube Playables, Facebook Instant Games, Telegram, Discord, and Aippy)
 - `createHeadlessHost({ width, height, dpr, safeArea })` + `tapNode(app, node)` + `swipeNode(app, node, dir, dist?)` + `getNodeCenterScreen(app, node)` from `'fizzjs/host/headless'`
   - Test helpers: `host.advanceFrame(dtMs)`, `host.setViewport(w, h, dpr)`, `host.setSafeArea(snapshot)`, `host.setVisible(bool)`, `host.setMuted(bool)`, `host.simulatePointer(type, x, y)`, `host.simulateTap(x, y)`, `host.simulateKey(type, code, key?)`, `host.setGamepad(state)`.
+- **Official Minigame & Station Hosts (`@tinyfizz/fizzjs-host-minigame`)**:
+  - `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop?, maxSfxCache?, maxConcurrentAudio? })` from `'@tinyfizz/fizzjs-host-minigame'` (unified zero-DOM adapter for `wx` / `tt` / `TTMinis.game` / `ks` / `my`, includes `exportImage()`)
+  - `createDouyinStationHost({ dy?, canvas?, audioMap?, maxSfxCache?, maxConcurrentAudio? })` + `createStationBridgeHost(stationApp, opts)` from `'@tinyfizz/fizzjs-host-minigame/douyin-station'` (both support `exportImage()`)
 
 ---
 
 ## 6. Forbidden Canvas / DOM APIs (Zero-DOM Contract)
 Never use inside game scenes or engine core:
 `window.*`, `document.*`, `new Image()`, `new Audio()`, `localStorage`, `requestAnimationFrame`, `Path2D`, `ctx.roundRect`, `ctx.clip()`, `ctx.lineDashOffset`, `canvas.ownerDocument`, `canvas.parentElement`, `event.canvasX/Y`, advanced `globalCompositeOperation` blend modes, or per-frame offscreen canvas allocation.
+
+---
+
+## 7. Official Extensions & Third-Party SDK Ecosystem
+
+Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabilities, pick from the matrix below based on **target runtime**:
+
+| Capability | Recommended Package | Integration Style | Web / Poki / CrazyGames | Douyin Station / Minigame (Zero-DOM) |
+| :--- | :--- | :--- | :---: | :---: |
+| **Spring physics, squash/stretch, micro-anim, paperdoll** | `@tinyfizz/fizzjs-motion` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
+| **HitStop, zero-GC Trail2D, ScreenFX2D, safe mask** | `@tinyfizz/fizzjs-effects` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
+| **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
+| **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `afterFixedUpdate`) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
+| **Skeletal animation** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
+| **3D / WebGL shaders + FizzJS safe-area HUD** | `three` / `pixi.js` (dual-canvas + `app.update`/`render`) | Dual-canvas bridge | ✅ | ❌ Not for strict C2D-only containers |
+
+- **Not recommended for FizzJS**: AAA 3D FPS/open-world games (use Three.js/Unity/Godot directly), or Figma-grade million-shape vector editors (use LeaferJS).

@@ -113,16 +113,31 @@ export class IconButton2D extends Node2D {
     this.pressedScale = props.pressedScale !== undefined ? props.pressedScale : 0.95;
     this._disabled = Boolean(props.disabled);
     this._pressed = false;
+    this._activePointerId = null;
 
-    this.onPointerDown(() => { if (!this._disabled) this._pressed = true; });
-    this.onPointerUp(() => { this._pressed = false; });
+    this.onPointerDown((e) => {
+      if (this._disabled || this._activePointerId !== null) return;
+      this._activePointerId = e && e.pointerId !== undefined ? e.pointerId : 0;
+      this._pressed = true;
+    });
+    this.onPointerUp((e) => {
+      const pid = e && e.pointerId !== undefined ? e.pointerId : 0;
+      if (this._activePointerId !== null && pid !== this._activePointerId) return;
+      this._activePointerId = null;
+      this._pressed = false;
+    });
     if (typeof props.onTap === 'function') this.onTap(props.onTap);
   }
 
   get disabled() { return this._disabled; }
   set disabled(v) {
     this._disabled = Boolean(v);
-    if (this._disabled) this._pressed = false;
+    if (this._disabled) {
+      this._pressed = false;
+      this._activePointerId = null;
+      const sc = this._getScene();
+      if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
+    }
   }
 
   _measure(ctx, maxWidth = 0) {

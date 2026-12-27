@@ -2,9 +2,9 @@
 
 Welcome to **FizzJS** — an ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine built for **AI coding workflows** and **multi-channel restricted instant-game containers** (Web H5, single-file HTML cards, Douyin Station `dy`, WeChat/Douyin Minigames `wx`/`tt`, and global H5 portals).
 
-> **Status**: `v0.1` Architecture & Layout Foundation implemented with automated zero-DOM contract checks, tiered gzip budget gates, and headless Node.js regression tests.
+> **Status**: `v0.8.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 4-package tarball + TypeScript consumer verification.
 
-[简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](../../REFERENCE.md) · [AI Skill](../../skills/fizzjs/SKILL.md)
+[简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](../../REFERENCE.md) · [Changelog (`CHANGELOG.md`)](../../CHANGELOG.md) · [AI Skill](../../skills/fizzjs/SKILL.md)
 
 ---
 

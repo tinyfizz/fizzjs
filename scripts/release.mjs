@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG_PATH = path.join(ROOT, 'package.json');
+const LOCK_PATH = path.join(ROOT, 'package-lock.json');
 
 function printUsage() {
   console.log(`Usage: npm run release -- <version|patch|minor|major|current> [options]
@@ -66,17 +67,23 @@ function computeNextVersion(current, target) {
 }
 
 function run(cmd, args, { capture = false, dryRun = false } = {}) {
-  const label = `${cmd} ${args.join(' ')}`;
+  const label = `${cmd} ${args.map((arg, i) => args[i - 1] === '--otp' ? '***' : arg).join(' ')}`;
   if (dryRun) {
     console.log(`[dry-run] ${label}`);
     return '';
   }
   console.log(`$ ${label}`);
-  return execFileSync(cmd, args, {
-    cwd: ROOT,
-    stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    encoding: 'utf8',
-  });
+  try {
+    return execFileSync(cmd, args, {
+      cwd: ROOT,
+      stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+      encoding: 'utf8',
+    });
+  } catch (err) {
+    // execFileSync includes the original command line in its error message.
+    if (args.includes('--otp')) throw new Error(`${label} failed (exit ${err.status ?? 'unknown'})`);
+    throw err;
+  }
 }
 
 function main() {
@@ -114,39 +121,36 @@ function main() {
     throw new Error(`Git tag "${tag}" already exists.`);
   }
 
-  // 3. Run unit & headless test suite
-  run(process.execPath, ['--test', 'tests']);
-
-  // 4. Preview package tarball
-  if (!opts.dryRun) {
-    run('npm', ['pack', '--dry-run']);
-  } else {
-    console.log('[dry-run] npm pack --dry-run');
-  }
-
-  // 5. Update package.json if version changed
-  if (nextVersion !== currentVersion) {
-    if (opts.dryRun) {
-      console.log(`[dry-run] update package.json version: ${currentVersion} -> ${nextVersion}`);
-    } else {
-      pkg.version = nextVersion;
-      writeFileSync(PKG_PATH, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+  // Verify the actual candidate before committing or pushing anything.
+  const original = readFileSync(PKG_PATH, 'utf8');
+  const originalLock = readFileSync(LOCK_PATH, 'utf8');
+  const changed = nextVersion !== currentVersion;
+  try {
+    if (changed && !opts.dryRun) {
+      run('npm', ['version', nextVersion, '--no-git-tag-version', '--ignore-scripts']);
     }
-    run('git', ['add', 'package.json'], { dryRun: opts.dryRun });
+    run('npm', ['run', 'verify']);
+  } catch (err) {
+    if (changed && !opts.dryRun) {
+      writeFileSync(PKG_PATH, original);
+      writeFileSync(LOCK_PATH, originalLock);
+    }
+    throw err;
+  }
+  if (changed) {
+    if (opts.dryRun) console.log(`[dry-run] update package.json version: ${currentVersion} -> ${nextVersion}`);
+    run('git', ['add', 'package.json', 'package-lock.json'], { dryRun: opts.dryRun });
     run('git', ['commit', '-m', `chore: release ${tag}`], { dryRun: opts.dryRun });
   }
 
-  // 6. Tag & push (triggers .github/workflows/publish.yml via OIDC)
-  run('git', ['tag', '-a', tag, '-m', `Release ${tag}`], { dryRun: opts.dryRun });
-  run('git', ['push', 'origin', 'main', '--follow-tags'], { dryRun: opts.dryRun });
-
-  // 7. Optional local publish escape hatch
+  // Local publishing must never push a tag triggering the OIDC publisher.
   if (opts.localPublish) {
-    const publishArgs = ['publish', '--access', 'public'];
+    const publishArgs = ['publish', '--access', 'public', '--tag', nextVersion.includes('-') ? 'beta' : 'latest'];
     if (opts.otp) publishArgs.push('--otp', opts.otp);
     run('npm', publishArgs, { dryRun: opts.dryRun });
   } else {
-    console.log(`\nTag ${tag} pushed. GitHub Actions (publish.yml) will now publish ${pkg.name}@${nextVersion} to npm via OIDC.`);
+    run('git', ['tag', '-a', tag, '-m', `Release ${tag}`], { dryRun: opts.dryRun });
+    run('git', ['push', 'origin', 'main', `refs/tags/${tag}`, '--atomic'], { dryRun: opts.dryRun });
   }
 
   if (opts.dryRun) {

@@ -57,14 +57,15 @@ export interface AppOptions {
   uiScale?: number;      // default: 1 (global multiplier for responsive metrics)
   fixedStepMs?: number;  // optional fixed timestep (e.g. 16.6667); 0 = clamped variable step
   timeScale?: number;    // default: 1 (supports slow-motion / hit-stop)
+  renderer?: '2d' | 'none'; // default: '2d' ('none' is @experimental for external renderers)
   seed?: number | string;
   theme?: ThemeConfig;
 }
 ```
 
 Key members:
-- Lifecycle: `start()`, `stop()`, `pause()`, `resume()`, `mount(scene)` (defers safely to frame end if called mid-frame), `afterNextRender(fn)`, `step(dtMs)`, `destroy()`.
-- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`.
+- Lifecycle: `start()`, `stop()`, `pause()`, `resume()`, `mount(scene, { disposePrev? })` (commits after each fixed step or after the current update, input or render pass), `replaceScene(scene)`, `update(dtMs)`, `render()`, `step(dtMs)`, `cancelPointers(immediate?)`, `afterNextRender(fn)`, `track(item)` / `untrack(item)`, `destroy()`.
+- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'`, `'afterFixedUpdate'`, `'afterUpdate'`, `'afterRender'`.
 - Subsystems: `app.layout` (`SafeLayout`, with `dp(pt)` & `sizeClass`), `app.metrics` (`ResponsiveMetrics`), `app.dp(pt)`, `app.assets` (`AssetLoader`), `app.tweens` (`TweenManager`), `app.timers` (`TimerManager`), `app.rng` (`Rng`), `app.timeScale`.
 
 ### `TimerManager`, `TweenManager`, `createRng`, `EventBus`
@@ -78,16 +79,16 @@ Key members:
 ## 3. `fizzjs/2d`
 
 ### `Node2D`
-- Transform: `x`, `y`, `width`, `height`, `scale` / `scaleX` / `scaleY`, `rotation`, `alpha`, `visible`, `anchor` (`[ax, ay]` or `'center'` / `'top-left'` / ...), `zIndex`.
-- Interaction: `interactive`, `hitPadding`, `onTap(fn)`, `onPointerDown(fn)`, `onPointerUp(fn)`, `onDrag(fn)`.
+- Transform: `x`, `y`, `width`, `height`, `scale` / `scaleX` / `scaleY`, `rotation`, `alpha`, `blendMode` (`'source-over' | 'lighter' | null`), `visible`, `anchor` (`[ax, ay]` or `'center'` / `'top-left'` / ...), `zIndex`.
+- Interaction: `interactive`, `hitPadding`, `onTap`/`offTap`, `onPointerDown`/`offPointerDown`, `onPointerUp`/`offPointerUp`, `onDrag`/`offDrag`, `onSwipe`/`offSwipe` (multi-touch payloads carry `pointerId`; disabling, hiding, or removing a pressed node cancels its active pointers).
 - Layout protocol: `flex`, `margin`, `alignSelf`, `minWidth`, `minHeight`, `maxWidth`, `maxHeight`, `markLayoutDirty()`, `updateLayout()`.
-- Dirty-cached `zIndex` sorting and automatic tween cancellation on `destroy()`.
+- Ownership & lifecycle: `destroyed`, `track(item)` / `untrack(item)` / `onDestroy(fn)`, dirty-cached `zIndex` sorting, and automatic tween/pointer cancellation on `destroy()`.
 
 ### `Scene2D extends Node2D`
-- `background?: string | LinearGradientSpec`
+- `background?: string | LinearGradientSpec | RadialGradientSpec | ImageBackgroundSpec | null`, `clearBeforeRender: boolean`
 - `camera: Camera2D` — `shake(intensity, durationMs)`, `zoom`, `offsetX`, `offsetY`
 - `hud: Node2D` — fixed screen/safe-area overlay layer (immune to `camera`, hit-tested first)
-- `tweens: TweenManager`, `timers: TimerManager`, `after()`, `every()`
+- `tweens: TweenManager`, `timers: TimerManager`, `after()`, `every()`, `trackMount(item)` / `untrackMount(item)`, `cancelPointers(immediate?)`, `dispose()`
 - `designToWorld(designX, designY)` — exact inverse of camera zoom and translation
 
 ### Declarative Layout Containers
@@ -120,7 +121,7 @@ juice.combo(count, { x, y });
 
 ---
 
-## 5. On-Demand Genre Subpaths (`v0.2` – `v0.5.1`)
+## 5. On-Demand Subpaths & Official Extensions (`v0.8.0`)
 
 Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 
@@ -129,6 +130,7 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 - **`fizzjs/fsm`**: `createStateMachine` (deterministic game-loop FSM with `allow` transition guards, re-entrancy protection, `elapsedMs`, and `reset()`).
 - **`fizzjs/physics`**: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`.
 - **`fizzjs/juice` additions**: `confetti`, `countUp`, and cancellable `pulse`.
-- **`fizzjs/host/douyin-station` additions**: `createStationBridgeHost(stationApp)` (design↔screen mapping, pooled audio, `forwardPointer`, `syncLayout`) and `drawBrandFooter(ctx, opts)` (dynamic `measureText` centering).
+- **`@tinyfizz/fizzjs-host-minigame`**: regional zero-DOM host adapters for WeChat/Douyin/TikTok/Kuaishou/Alipay minigames and `./douyin-station` (`createDouyinStationHost`, `createStationBridgeHost`).
+- **`@tinyfizz/fizzjs-motion`** & **`@tinyfizz/fizzjs-effects`**: official optional animation and visual-effects packages (spring physics, Paperdoll2D, arbitrated HitStop, Trail2D, ScreenFX2D, offscreen masking).
 - **`fizzjs/host/headless` additions**: `tapNode(app, node)`, `swipeNode(app, node, dir)`, and `getNodeCenterScreen(app, node)` (accounts for anchor, rotation, parent transforms, and world camera).
-- **`fizzjs/input`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/poster`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**, **`fizzjs/monetize`**.
+- **`fizzjs/input`**, **`fizzjs/input/2d`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**.

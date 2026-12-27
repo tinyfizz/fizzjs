@@ -1,7 +1,8 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import type { Rng, TweenHandle } from '../core/index.js';
-import type { Camera2D, Node2D, Scene2D } from '../2d/index.js';
+import { Node2D } from '../2d/index.js';
+import type { Camera2D, Scene2D } from '../2d/index.js';
 
 export declare class ParticlePool extends Node2D {
   constructor(props?: { max?: number; maxTexts?: number; zIndex?: number; rng?: Rng | null });

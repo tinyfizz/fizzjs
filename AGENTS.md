@@ -52,12 +52,20 @@ fizzjs/
 │   ├── en/                     # Canonical English documentation
 │   └── zh-CN/                  # Simplified Chinese mirror
 ├── src/
-│   ├── core/                   # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader
-│   ├── 2d/                     # Scene2D (world+hud), Node2D, Layout (SafeBox2D/Stack2D/Grid2D), Rect2D, Circle2D, Button2D, Text2D, Sprite, NineSlice, CustomNode2D, Camera2D
+│   ├── core/                   # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader, Scope
+│   ├── 2d/                     # Scene2D (world+hud), Node2D, Layout (SafeBox2D/Stack2D/Grid2D), Rect2D, Circle2D, Button2D, ProgressBar2D, Text2D, Sprite, NineSlice, CustomNode2D, Camera2D
 │   ├── juice/                  # ParticlePool (deterministic, dt-independent) & createJuice feedback presets
-│   └── host/                   # Platform adapters: web, douyin-station, headless (planned: minigame)
+│   ├── input/                  # Pure keyboard/gamepad (index.js) + 2D touch controls (controls.js -> fizzjs/input/2d)
+│   ├── ui/ dnd/ grid/ fsm/ physics/ storage/ i18n/ audio-synth/  # On-demand zero-DOM toolkits
+│   └── host/                   # Standard platform adapters: web, headless
+├── packages/                   # Official optional workspace packages (@tinyfizz/fizzjs-*)
+│   ├── motion/                 # @tinyfizz/fizzjs-motion (SpringManager, squashStretch, Paperdoll2D)
+│   ├── effects/                # @tinyfizz/fizzjs-effects (HitStop, Trail2D, ScreenFX2D, OffscreenMask)
+│   └── host-minigame/          # @tinyfizz/fizzjs-host-minigame (wx/tt/TTMinis/ks/my + ./douyin-station)
 ├── scripts/
-│   ├── check-contracts.mjs     # Zero-DOM static scan + gzip budget gate
+│   ├── link-local.mjs          # Offline local workspace linker
+│   ├── check-contracts.mjs     # Recursive zero-DOM scan, import graph, .d.ts & gzip budget gate
+│   ├── verify-tarballs.mjs     # 4-package npm pack isolated consumer verification
 │   └── build-site.mjs          # Bilingual docs site builder
 ├── examples/                   # Runnable multi-host demos
 └── tests/                      # Deterministic Node.js tests via fizzjs/host/headless
@@ -80,10 +88,10 @@ fizzjs/
 - **Formatting**: 2-space indent, LF endings, single quotes, semicolons, trailing commas in multiline literals, `const` over `let`, never `var`.
 - **Naming**: `kebab-case.js` files, `PascalCase` classes/interfaces, `camelCase` methods/vars, `UPPER_SNAKE_CASE` constants.
 - **Extension Norms (Future Growth)**:
-  - New 2D display nodes MUST extend `Node2D`, implement `_measure()` / `_drawSelf()`, respect `anchor` & `hitPadding`, and avoid per-frame allocations.
+  - New 2D display nodes MUST extend `Node2D`, rely only on public/protected extension hooks (`_measure`, `_layout`, `_update`, `_drawSelf`, `_setLayoutSize`, `destroyed`), respect `anchor` & `hitPadding`, and avoid per-frame allocations.
   - New layout containers MUST extend `LayoutNode`, collapse invisible children, stay hit-transparent by default, and respect child `margin` / `anchor`.
-  - New host adapters MUST implement `HostAdapter` without leaking host globals into `core` or `2d`.
-  - Future optional extensions (`poster`, `physics`, `three`) live under `fizzjs/extensions/*` and MUST NEVER increase core bundle size when unused.
+  - New host adapters MUST implement `HostAdapter` without leaking host globals or commercial/ad SDK fields into `core` or `2d`.
+  - Official optional packages live under `packages/*` (`@tinyfizz/fizzjs-*`), import only public `fizzjs/*` subpaths, and MUST NEVER increase core bundle size when unused.
 
 ---
 
@@ -103,15 +111,17 @@ Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
 ## 6. Bundle Budgets & Mandatory Verification Checklist
 
 ### Tiered Gzip Budgets (Enforced by `scripts/check-contracts.mjs` on unminified source)
-- `fizzjs/core`: **≤ 8 KB** gzip
-- `fizzjs/core` + `fizzjs/2d`: **≤ 21 KB** gzip
-- Full `core` + `2d` + `juice` + 1 host adapter: **≤ 35 KB** gzip
+- `fizzjs/core`: **≤ 9 KB** gzip
+- `fizzjs/core` + `fizzjs/2d`: **≤ 26 KB** gzip
+- Full `core` + `2d` + `juice` + `host/web`: **≤ 35 KB** gzip
+- `fizzjs/input` (pure keyboard/gamepad, zero 2D dep): **≤ 2 KB** gzip
 
 ### Required Checks Before Finishing Any Change
-1. Run `node scripts/check-contracts.mjs` (`npm run check`) — confirm 0 contract violations and all gzip budgets pass.
-2. Run `node --test tests/*.test.js` (`npm test`) — confirm 100% pass.
-3. Keep `src/**/*.d.ts`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/` in sync.
-4. For changes affecting `examples/douyin-station-demo`, sync `vendor/fizzjs` and verify with `douyin-interact-bridge-cli check` when available.
+1. Run `node scripts/link-local.mjs` and `node scripts/check-contracts.mjs` (`npm run check`) — confirm 0 contract violations and all gzip budgets pass.
+2. Run `npm run test:all` (root + workspace package tests) — confirm 100% pass.
+3. Run `node scripts/verify-tarballs.mjs` (`npm run verify:pack`) — confirm all 4 packed tarballs pass isolated consumer verification.
+4. Keep `src/**/*.d.ts`, `packages/*/src/*.d.ts`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/` in sync.
+5. For changes affecting `examples/douyin-station-demo`, sync `vendor/fizzjs` and verify with `douyin-interact-bridge-cli check` when available.
 
 ---
 

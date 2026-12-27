@@ -2,9 +2,9 @@
 
 欢迎阅读 **FizzJS** 官方文档 —— 一款专为 **AI 生成** 与 **多端受限轻游戏容器**（Web H5、单文件 HTML 兴趣卡、抖音小站 `dy`、微信/抖音小游戏 `wx`/`tt` 及海外 H5 门户）打造的超轻、零 DOM、契约安全 2D 休闲游戏引擎。
 
-> **当前状态**：已完成 `v0.1` 架构底座与声明式布局系统落地，配套自动化零 DOM 红线检查、分级 gzip 体积守卫与 Node.js 无头回归测试。
+> **当前状态**：`v0.8.0` —— 三层引擎边界（`fizzjs` 核心包 + `@tinyfizz/fizzjs-*` 官方扩展包 + 业务平台层），配套自动化零 DOM 红线检查、分级 gzip 体积守卫、Node.js 无头回归测试与 4 包离线打包 + TypeScript 消费校验。
 
-[English Documentation](../en/index.md) · [单页速查 (`REFERENCE.md`)](../../REFERENCE.md) · [AI Skill](../../skills/fizzjs/SKILL.md)
+[English Documentation](../en/index.md) · [单页速查 (`REFERENCE.md`)](../../REFERENCE.md) · [更新日志 (`CHANGELOG.md`)](../../CHANGELOG.md) · [AI Skill](../../skills/fizzjs/SKILL.md)
 
 ---
 

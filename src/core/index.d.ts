@@ -74,16 +74,11 @@ export interface HostStorageAdapter {
   clear(): void;
 }
 
-export interface HostAdsAdapter {
-  showRewardedVideo(options: { placement: string; adUnitId: string }): Promise<{ rewarded: boolean; reason?: string } | boolean>;
-}
-
 export interface HostAdapter {
   canvas?: CanvasLike;
   getCanvas?(): CanvasLike;
   audio?: HostAudioAdapter;
   storage?: HostStorageAdapter;
-  ads?: HostAdsAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
@@ -162,8 +157,33 @@ export interface AppOptions {
   uiScale?: number;
   fixedStepMs?: number;
   timeScale?: number;
+  /**
+   * Renderer mode. `'2d'` (default) acquires a 2D context and manages canvas backing dimensions.
+   * `'none'` (@experimental) runs loop/time/events/assets/layout without acquiring a 2D context or resizing an external canvas.
+   */
+  renderer?: '2d' | 'none';
   seed?: number | string;
   theme?: ThemeConfig;
+}
+
+/** Public lifecycle contract implemented by Scene2D and custom scenes mounted via app.mount(). */
+export interface SceneLike {
+  readonly destroyed?: boolean;
+  tweens?: TweenManager;
+  timers?: TimerManager;
+  onMount?(app: FizzApp<any>): void;
+  onUnmount?(): void;
+  dispose?(): void;
+  cancelPointers?(immediate?: boolean): void;
+  _update?(dtMs: number): void;
+  _render?(ctx: Context2DLike, layout: SafeLayout): void;
+  _handlePointer?(
+    type: HostPointerEvent['type'],
+    designX: number,
+    designY: number,
+    id?: number,
+    layout?: SafeLayout,
+  ): boolean;
 }
 
 export type AppEventName =
@@ -174,7 +194,11 @@ export type AppEventName =
   | 'pause'
   | 'resume'
   | 'sceneChange'
-  | 'muteChange';
+  | 'muteChange'
+  | 'beforeTick'
+  | 'afterFixedUpdate'
+  | 'afterUpdate'
+  | 'afterRender';
 
 export declare class EventBus {
   on(event: string, fn: (...args: any[]) => void): () => void;
@@ -276,9 +300,9 @@ export declare class SafeLayout {
   clampToSafe(x: number, y: number): { x: number; y: number };
 }
 
-export interface FizzApp {
+export interface FizzApp<Ctx extends Context2DLike | null = Context2DLike> {
   readonly host: HostAdapter;
-  readonly ctx: Context2DLike;
+  readonly ctx: Ctx;
   readonly layout: SafeLayout;
   readonly metrics: ResponsiveMetrics;
   readonly assets: AssetLoader;
@@ -289,21 +313,30 @@ export interface FizzApp {
   readonly designHeight: number;
   readonly fontFamily: string;
   dp(pt: number): number;
-  readonly scene: any;
+  readonly scene: SceneLike | null;
   readonly isRunning: boolean;
   readonly isPaused: boolean;
   timeScale: number;
   on(event: AppEventName | string, fn: (...args: any[]) => void): () => void;
   once(event: AppEventName | string, fn: (...args: any[]) => void): () => void;
   off(event: AppEventName | string, fn: (...args: any[]) => void): void;
-  mount(scene: any): void;
+  track<T>(item: T): T;
+  untrack(item: unknown): void;
+  mount(scene: SceneLike | null, options?: { disposePrev?: boolean }): void;
+  replaceScene(scene: SceneLike | null): void;
+  cancelPointers(immediate?: boolean): void;
   start(): void;
   stop(): void;
   pause(): void;
   resume(): void;
   afterNextRender(fn: () => void): void;
+  update(dtMs?: number): void;
+  render(): void;
   step(dtMs?: number): void;
   destroy(): void;
 }
 
-export declare function createApp(options: AppOptions): FizzApp;
+/** @experimental Create a headless/external-renderer app with `ctx === null`. */
+export declare function createApp(options: AppOptions & { renderer: 'none' }): FizzApp<null>;
+export declare function createApp(options: AppOptions & { renderer?: '2d' }): FizzApp<Context2DLike>;
+export declare function createApp(options: AppOptions): FizzApp<Context2DLike | null>;

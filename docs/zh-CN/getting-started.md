@@ -47,6 +47,7 @@ import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 
 const canvas = document.createElement('canvas');
+canvas.style.cssText = 'display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none';
 document.body.appendChild(canvas);
 
 const app = createApp({
@@ -125,7 +126,7 @@ app.start();
 
 ```js
 import { createApp } from 'fizzjs/core';
-import { createDouyinStationHost } from 'fizzjs/host/douyin-station';
+import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
 import { createFeedScene } from './scenes/feed.js';
 
 const ready = dy.deferFeedReady();

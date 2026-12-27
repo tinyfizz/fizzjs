@@ -53,7 +53,7 @@ async function ensureScene(nextName) {
     }
 
     currentSceneName = nextName;
-    app.mount(nextScene);
+    app.replaceScene(nextScene);
     signalReadyOnce();
   } catch (_err) {
     if (token === switchToken && nextName === 'detail') {

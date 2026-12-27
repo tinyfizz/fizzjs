@@ -57,14 +57,15 @@ export interface AppOptions {
   uiScale?: number;      // 默认 1（自适应排版与热区全局倍率）
   fixedStepMs?: number;  // 可选固定步长（如 16.6667）；0 为限幅变步长
   timeScale?: number;    // 默认 1（支持顿帧 / 慢动作）
+  renderer?: '2d' | 'none'; // 默认 '2d'（'none' 为实验特性，供外部渲染器使用）
   seed?: number | string;
   theme?: ThemeConfig;
 }
 ```
 
 核心方法与属性：
-- 生命周期：`start()`、`stop()`、`pause()`、`resume()`、`mount(scene)`（帧中调用自动延迟至帧末安全切换）、`afterNextRender(fn)`、`step(dtMs)`、`destroy()`。
-- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'metricsChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`。
+- 生命周期：`start()`、`stop()`、`pause()`、`resume()`、`mount(scene, { disposePrev? })`（固定步长下每个子步结束时处理切换，绘制中请求的切换在绘制结束后处理）、`replaceScene(scene)`、`update(dtMs)`、`render()`、`step(dtMs)`、`cancelPointers(immediate?)`、`afterNextRender(fn)`、`track(item)` / `untrack(item)`、`destroy()`。
+- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'metricsChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`、`'beforeTick'`、`'afterFixedUpdate'`、`'afterUpdate'`、`'afterRender'`。
 - 子系统：`app.layout`（`SafeLayout`，含 `dp(pt)` 与 `sizeClass`）、`app.metrics`（`ResponsiveMetrics`）、`app.dp(pt)`、`app.assets`（`AssetLoader`）、`app.tweens`（`TweenManager`）、`app.timers`（`TimerManager`）、`app.rng`（`Rng`）、`app.timeScale`。
 
 ### `TimerManager`、`TweenManager`、`createRng`、`EventBus`
@@ -78,16 +79,16 @@ export interface AppOptions {
 ## 3. `fizzjs/2d`
 
 ### `Node2D`
-- 变换属性：`x`、`y`、`width`、`height`、`scale` / `scaleX` / `scaleY`、`rotation`、`alpha`、`visible`、`anchor`（支持 `[ax, ay]` 或 `'center'` / `'top-left'` 等语义字符串）、`zIndex`。
-- 交互：`interactive`、`hitPadding`（移动端热区扩展）、`onTap(fn)`、`onPointerDown(fn)`、`onPointerUp(fn)`、`onDrag(fn)`。
+- 变换属性：`x`、`y`、`width`、`height`、`scale` / `scaleX` / `scaleY`、`rotation`、`alpha`、`blendMode`（`'source-over' | 'lighter' | null`）、`visible`、`anchor`（支持 `[ax, ay]` 或 `'center'` / `'top-left'` 等语义字符串）、`zIndex`。
+- 交互：`interactive`、`hitPadding`（移动端热区扩展）、`onTap`/`offTap`、`onPointerDown`/`offPointerDown`、`onPointerUp`/`offPointerUp`、`onDrag`/`offDrag`、`onSwipe`/`offSwipe`（多指事件携带 `pointerId`；节点禁用、隐藏或移出场景树时自动取消活跃按压）。
 - 布局协议：`flex`、`margin`、`alignSelf`、`minWidth`、`minHeight`、`maxWidth`、`maxHeight`、`markLayoutDirty()`、`updateLayout()`。
-- 内置 `zIndex` 脏排序缓存，`destroy()` 时自动终止挂载于该节点的缓动动画。
+- 生命周期与清理：`destroyed`、`track(item)` / `untrack(item)` / `onDestroy(fn)`，内置 `zIndex` 脏排序缓存，`destroy()` 时自动终止挂载于该节点的缓动动画与活跃指针。
 
 ### `Scene2D extends Node2D`
-- `background?: string | LinearGradientSpec`
+- `background?: string | LinearGradientSpec | RadialGradientSpec | ImageBackgroundSpec | null`、`clearBeforeRender: boolean`
 - `camera: Camera2D` — `shake(intensity, durationMs)`、`zoom`、`offsetX`、`offsetY`
 - `hud: Node2D` — 固定屏幕/安全区叠层（不受 `camera` 影响，优先响应命中检测）
-- `tweens: TweenManager`、`timers: TimerManager`、`after()`、`every()`
+- `tweens: TweenManager`、`timers: TimerManager`、`after()`、`every()`、`trackMount(item)` / `untrackMount(item)`、`cancelPointers(immediate?)`、`dispose()`
 - `designToWorld(designX, designY)` — 精确计算相机缩放与平移的逆变换
 
 ### 声明式布局容器
@@ -120,7 +121,7 @@ juice.combo(count, { x, y });
 
 ---
 
-## 5. 全品类按需子路径（`v0.2` – `v0.5.1`）
+## 5. 全品类按需子路径与官方扩展包（`v0.8.0`）
 
 按游戏品类按需引入（全部零 DOM、零 `ctx.clip()`）：
 
@@ -129,6 +130,7 @@ juice.combo(count, { x, y });
 - **`fizzjs/fsm`**：`createStateMachine`（带 `allow` 守卫、防重入保护、`elapsedMs` 与 `reset()` 的确定性状态机）。
 - **`fizzjs/physics`**：`aabbOverlap`、`circleOverlap`、`circleRectOverlap`、`stepBody`、`predictTrajectory`、`checkStackBalance`、`resolveCircleCollision`、`createObjectPool`。
 - **`fizzjs/juice` 扩展**：`confetti`（全屏彩带）、`countUp`（数字滚动跳变）、可取消 `pulse`（呼吸引导）。
-- **`fizzjs/host/douyin-station` 扩展**：`createStationBridgeHost(stationApp)`（设计坐标↔屏幕坐标映射、池化音效、`forwardPointer`、`syncLayout`）与 `drawBrandFooter(ctx, opts)`（基于 `measureText` 动态居中页脚）。
+- **`@tinyfizz/fizzjs-host-minigame`**：区域化零 DOM 宿主扩展包（微信/抖音/TikTok/快手/支付宝小游戏与 `./douyin-station` 的 `createDouyinStationHost` / `createStationBridgeHost`）。
+- **`@tinyfizz/fizzjs-motion`** 与 **`@tinyfizz/fizzjs-effects`**：官方可选动效与特效扩展包（解析解弹簧、换装、多实例仲裁 HitStop、拖尾、全屏特效与安全离屏遮罩）。
 - **`fizzjs/host/headless` 扩展**：`tapNode(app, node)`、`swipeNode(app, node, dir)`、`getNodeCenterScreen(app, node)`（自动计入锚点、旋转、父级缩放与世界相机）。
-- **`fizzjs/input`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/poster`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**、**`fizzjs/monetize`**。
+- **`fizzjs/input`**、**`fizzjs/input/2d`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**。

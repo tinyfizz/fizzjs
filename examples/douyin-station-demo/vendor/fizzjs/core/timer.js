@@ -7,6 +7,7 @@ export class TimerHandle {
 
   cancel() {
     this._item.cancelled = true;
+    this._item.fn = null;
   }
 
   get active() {
@@ -17,6 +18,7 @@ export class TimerHandle {
 export class TimerManager {
   constructor() {
     this._items = [];
+    this._generation = 0;
   }
 
   after(delayMs, fn) {
@@ -32,8 +34,11 @@ export class TimerManager {
   }
 
   clear() {
+    this._generation += 1;
     for (let i = 0; i < this._items.length; i++) {
-      this._items[i].cancelled = true;
+      const it = this._items[i];
+      it.cancelled = true;
+      it.fn = null;
     }
     this._items.length = 0;
   }
@@ -50,35 +55,51 @@ export class TimerManager {
   update(dtMs) {
     if (this._items.length === 0 || dtMs <= 0) return;
 
+    const gen = this._generation;
     const snapshotLen = this._items.length;
     for (let i = 0; i < snapshotLen; i++) {
+      if (this._generation !== gen) return;
       const item = this._items[i];
-      if (item.cancelled || item.done) continue;
+      if (!item || item.cancelled || item.done) continue;
 
       item.elapsed += dtMs;
       if (item.interval <= 0) {
+        const fn = item.fn;
         item.done = true;
-        item.fn();
+        item.fn = null;
+        if (fn) fn();
         continue;
       }
 
       let guard = 0;
-      while (item.elapsed >= item.interval && !item.cancelled && !item.done && guard < 16) {
+      while (
+        this._generation === gen &&
+        item.elapsed >= item.interval &&
+        !item.cancelled &&
+        !item.done &&
+        guard < 16
+      ) {
         item.elapsed -= item.interval;
         item.fired += 1;
         guard += 1;
+        const fn = item.fn;
         if (item.fired >= item.maxCount) {
           item.done = true;
+          item.fn = null;
         }
-        item.fn(item.fired);
+        if (fn) fn(item.fired);
       }
     }
+
+    if (this._generation !== gen) return;
 
     let writeIdx = 0;
     for (let i = 0; i < this._items.length; i++) {
       const item = this._items[i];
       if (!item.cancelled && !item.done) {
         this._items[writeIdx++] = item;
+      } else {
+        item.fn = null;
       }
     }
     this._items.length = writeIdx;

@@ -1,7 +1,8 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import type { Context2DLike, ImageLike } from '../core/index.js';
-import type { BoxFill, InsetsValue, Node2D, Node2DProps, PointerEventPayload, Stack2D, Text2D } from '../2d/index.js';
+import { Node2D } from '../2d/index.js';
+import type { BoxFill, InsetsValue, Node2DProps, PointerEventPayload, Stack2D, Text2D } from '../2d/index.js';
 
 export declare class Badge2D extends Node2D {
   constructor(props?: Node2DProps & {

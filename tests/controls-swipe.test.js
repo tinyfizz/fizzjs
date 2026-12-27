@@ -4,13 +4,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createApp } from '../src/core/index.js';
 import {
-  DPad2D,
   ProgressBar2D,
   Rect2D,
   Scene2D,
-  VirtualJoystick2D,
   drawRoundedRectPath,
 } from '../src/2d/index.js';
+import { DPad2D, VirtualJoystick2D } from '../src/input/controls.js';
 import { createHeadlessHost } from '../src/host/headless.js';
 
 function createTestEnv() {

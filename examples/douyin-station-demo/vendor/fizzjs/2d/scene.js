@@ -1,8 +1,10 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { createScope } from '../core/scope.js';
 import { TimerManager } from '../core/timer.js';
 import { TweenManager } from '../core/tween.js';
 import { Camera2D } from './camera.js';
+import { buildFill } from './draw-utils.js';
 import { Node2D } from './node.js';
 
 const TAP_MAX_MOVE = 24;
@@ -12,14 +14,39 @@ export class Scene2D extends Node2D {
     super(props);
     this._isScene = true;
     this.background = props.background || null;
+    this.clearBeforeRender = props.clearBeforeRender !== undefined
+      ? Boolean(props.clearBeforeRender)
+      : props.clear !== false;
     this.camera = new Camera2D();
     this.tweens = new TweenManager();
     this.timers = new TimerManager();
     this.hud = new Node2D();
     this.hud._scene = this;
     this.app = null;
-    this._activePointer = null;
+    this._mounted = false;
+    this._activePointers = new Map();
     this._appUnsubs = [];
+    this._mountScope = null;
+  }
+
+  trackMount(item) {
+    if (!item) return item;
+    if (this._destroyed) {
+      const tmp = createScope('FizzJS scene');
+      tmp.track(item);
+      tmp.flush();
+      return item;
+    }
+    if (!this._mountScope) this._mountScope = createScope('FizzJS scene');
+    return this._mountScope.track(item);
+  }
+
+  untrackMount(item) {
+    if (this._mountScope) this._mountScope.untrack(item);
+  }
+
+  _runMountCleanups() {
+    if (this._mountScope) this._mountScope.flush();
   }
 
   after(delayMs, fn) {
@@ -32,6 +59,7 @@ export class Scene2D extends Node2D {
 
   onMount(app) {
     this.app = app;
+    this._mounted = true;
     this._clearAppListeners();
     if (app && typeof app.on === 'function') {
       const relayout = () => {
@@ -40,22 +68,112 @@ export class Scene2D extends Node2D {
       };
       this._appUnsubs.push(app.on('resize', relayout));
       this._appUnsubs.push(app.on('safeAreaChange', relayout));
+      this._appUnsubs.push(app.on('metricsChange', relayout));
     }
     this.markSubtreeLayoutDirty();
     this.hud.markSubtreeLayoutDirty();
   }
 
+  _killSubtreeTweens(node, tweenMgr) {
+    if (!node || !tweenMgr) return;
+    tweenMgr.killOf(node);
+    for (let i = 0; i < node.children.length; i++) {
+      this._killSubtreeTweens(node.children[i], tweenMgr);
+    }
+  }
+
+  cancelPointers(immediate = false) {
+    if (!this._activePointers || this._activePointers.size === 0) return;
+    const entries = Array.from(this._activePointers.entries());
+    this._activePointers.clear();
+    for (let i = 0; i < entries.length; i++) {
+      const [id, active] = entries[i];
+      const target = active.target;
+      if (target && !target._destroyed && target._upHandlers.length > 0) {
+        const evt = {
+          x: active.lastX,
+          y: active.lastY,
+          designX: active.lastDesignX,
+          designY: active.lastDesignY,
+          pointerId: id,
+          target,
+          cancelled: true,
+          immediate: Boolean(immediate),
+        };
+        for (let j = 0; j < target._upHandlers.length; j++) {
+          target._upHandlers[j](evt);
+        }
+      }
+    }
+  }
+
+  _hasActivePointerForTarget(node) {
+    for (const active of this._activePointers.values()) {
+      if (active.target === node) return true;
+    }
+    return false;
+  }
+
+  _cancelPointersForNode(node, immediate = false) {
+    if (!this._activePointers || this._activePointers.size === 0) return;
+    const cancelled = [];
+    for (const [id, active] of this._activePointers.entries()) {
+      let cur = active.target;
+      while (cur) {
+        if (cur === node) {
+          this._activePointers.delete(id);
+          cancelled.push([id, active]);
+          break;
+        }
+        cur = cur.parent;
+      }
+    }
+    for (let i = 0; i < cancelled.length; i++) {
+      const [id, active] = cancelled[i];
+      const target = active.target;
+      if (target && !target._destroyed && target._upHandlers.length > 0) {
+        const evt = {
+          x: active.lastX,
+          y: active.lastY,
+          designX: active.lastDesignX,
+          designY: active.lastDesignY,
+          pointerId: id,
+          target,
+          cancelled: true,
+          immediate: Boolean(immediate),
+        };
+        for (let j = 0; j < target._upHandlers.length; j++) {
+          target._upHandlers[j](evt);
+        }
+      }
+    }
+  }
+
   onUnmount() {
+    this._releaseMount();
+  }
+
+  _releaseMount() {
+    this._mounted = false;
+    const prevApp = this.app;
+    this.cancelPointers(true);
     this._clearAppListeners();
-    this._activePointer = null;
+    this._runMountCleanups();
     this.tweens.clear();
     this.timers.clear();
+    if (prevApp && prevApp.tweens) {
+      this._killSubtreeTweens(this, prevApp.tweens);
+      this._killSubtreeTweens(this.hud, prevApp.tweens);
+    }
+    this.app = null;
   }
 
   dispose() {
-    this.onUnmount();
-    this.hud.destroy();
-    this.destroy();
+    if (this.destroyed) return;
+    if (this._mounted || this.app) this.onUnmount();
+    else this._releaseMount();
+    this.hud.destroy(this);
+    this.destroy(this);
     this.app = null;
   }
 
@@ -90,6 +208,7 @@ export class Scene2D extends Node2D {
   }
 
   _handlePointer(type, designX, designY, id, layout) {
+    const pointerId = id !== undefined ? id : 0;
     const activeLayout = layout || (this.app && this.app.layout) || null;
     if (type === 'down') {
       const ctx = this.app ? this.app.ctx : null;
@@ -110,8 +229,13 @@ export class Scene2D extends Node2D {
         hit = this._hitTest(worldPt.x, worldPt.y);
       }
 
-      this._activePointer = {
-        id,
+      // Single-pointer target exclusivity: prevent a second finger from claiming the same node
+      if (hit && this._hasActivePointerForTarget(hit.node)) {
+        return true;
+      }
+
+      this._activePointers.set(pointerId, {
+        id: pointerId,
         inHud,
         startX: designX,
         startY: designY,
@@ -119,10 +243,12 @@ export class Scene2D extends Node2D {
         startLocalY: hit ? hit.localY : 0,
         lastX: spaceX,
         lastY: spaceY,
+        lastDesignX: designX,
+        lastDesignY: designY,
         target: hit ? hit.node : null,
         moved: false,
         swiped: false,
-      };
+      });
 
       if (hit && hit.node._downHandlers.length > 0) {
         const evt = {
@@ -132,17 +258,18 @@ export class Scene2D extends Node2D {
           designY,
           localX: hit.localX,
           localY: hit.localY,
+          pointerId,
           target: hit.node,
         };
         for (let i = 0; i < hit.node._downHandlers.length; i++) {
           hit.node._downHandlers[i](evt);
         }
       }
-      return;
+      return Boolean(hit);
     }
 
-    const active = this._activePointer;
-    if (!active || active.id !== id) return;
+    const active = this._activePointers.get(pointerId);
+    if (!active) return false;
 
     const pt = active.inHud
       ? { x: designX, y: designY }
@@ -153,6 +280,8 @@ export class Scene2D extends Node2D {
       const dy = pt.y - active.lastY;
       active.lastX = pt.x;
       active.lastY = pt.y;
+      active.lastDesignX = designX;
+      active.lastDesignY = designY;
       if (
         Math.abs(designX - active.startX) > TAP_MAX_MOVE ||
         Math.abs(designY - active.startY) > TAP_MAX_MOVE
@@ -179,6 +308,7 @@ export class Scene2D extends Node2D {
               y: pt.y,
               designX,
               designY,
+              pointerId,
               target: active.target,
             };
             for (let i = 0; i < active.target._swipeHandlers.length; i++) {
@@ -187,45 +317,78 @@ export class Scene2D extends Node2D {
           }
         }
         if (active.target._dragHandlers.length > 0) {
-          const evt = { x: pt.x, y: pt.y, designX, designY, dx, dy, target: active.target };
+          const evt = { x: pt.x, y: pt.y, designX, designY, dx, dy, pointerId, target: active.target };
           for (let i = 0; i < active.target._dragHandlers.length; i++) {
             active.target._dragHandlers[i](evt);
           }
         }
       }
-      return;
+      return Boolean(active.target);
     }
 
     if (type === 'up') {
       const target = active.target;
       const wasTap = !active.moved;
-      this._activePointer = null;
+      this._activePointers.delete(pointerId);
       if (target && !target._destroyed) {
-        const evt = { x: pt.x, y: pt.y, designX, designY, target };
+        const root = active.inHud ? this.hud : this;
+        const chain = [];
+        let cur = target;
+        let visibleChain = true;
+        while (cur && cur !== root) {
+          if (!cur._visible || cur._destroyed) visibleChain = false;
+          chain.push(cur);
+          cur = cur.parent;
+        }
+        const attached = cur === root && root._visible && !root._destroyed;
+        let localX = active.startLocalX;
+        let localY = active.startLocalY;
+        if (attached) {
+          let p = root.parentToLocal(pt.x, pt.y);
+          for (let i = chain.length - 1; i >= 0; i--) {
+            p = chain[i].parentToLocal(p.x, p.y);
+          }
+          localX = p.x;
+          localY = p.y;
+        }
+        const live = attached && visibleChain;
+        const evt = {
+          x: pt.x,
+          y: pt.y,
+          designX,
+          designY,
+          localX,
+          localY,
+          pointerId,
+          target,
+          ...(live ? null : { cancelled: true }),
+        };
         if (target._upHandlers.length > 0) {
           for (let i = 0; i < target._upHandlers.length; i++) {
             target._upHandlers[i](evt);
           }
         }
-        if (wasTap && target._tapHandlers.length > 0) {
+        if (live && wasTap && target._tapHandlers.length > 0) {
           for (let i = 0; i < target._tapHandlers.length; i++) {
             target._tapHandlers[i](evt);
           }
         }
       }
-      return;
+      return Boolean(target);
     }
 
     if (type === 'cancel') {
       const target = active.target;
-      this._activePointer = null;
+      this._activePointers.delete(pointerId);
       if (target && !target._destroyed && target._upHandlers.length > 0) {
-        const evt = { x: pt.x, y: pt.y, designX, designY, target, cancelled: true };
+        const evt = { x: pt.x, y: pt.y, designX, designY, pointerId, target, cancelled: true };
         for (let i = 0; i < target._upHandlers.length; i++) {
           target._upHandlers[i](evt);
         }
       }
+      return Boolean(target);
     }
+    return false;
   }
 
   _render(ctx, layout) {
@@ -238,21 +401,27 @@ export class Scene2D extends Node2D {
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, pw, ph);
+    if (this.clearBeforeRender) {
+      ctx.clearRect(0, 0, pw, ph);
+    }
 
     // Fill entire physical viewport (prevents black bars on any aspect ratio)
-    if (this.background) {
-      if (typeof this.background === 'string') {
-        ctx.fillStyle = this.background;
-      } else if (this.background.type === 'linear' && Array.isArray(this.background.stops)) {
-        const grad = ctx.createLinearGradient(0, 0, 0, ph);
-        for (let i = 0; i < this.background.stops.length; i++) {
-          const stop = this.background.stops[i];
-          grad.addColorStop(stop.offset, stop.color);
+    if (this.background && this.background !== 'transparent') {
+      const bg = this.background;
+      if (typeof bg === 'string') {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, pw, ph);
+      } else if ((bg.type === 'linear' || bg.type === 'radial') && Array.isArray(bg.stops) && bg.stops.length > 0) {
+        ctx.fillStyle = buildFill(ctx, bg, 0, 0, pw, ph);
+        ctx.fillRect(0, 0, pw, ph);
+      } else if (bg.type === 'image' && bg.image) {
+        const iw = bg.image.naturalWidth || bg.image.width || 0;
+        const ih = bg.image.naturalHeight || bg.image.height || 0;
+        if (iw > 0 && ih > 0) {
+          const s = Math.max(pw / iw, ph / ih);
+          ctx.drawImage(bg.image, (pw - iw * s) * 0.5, (ph - ih * s) * 0.5, iw * s, ih * s);
         }
-        ctx.fillStyle = grad;
       }
-      ctx.fillRect(0, 0, pw, ph);
     }
 
     // Apply design-to-physical viewport transform

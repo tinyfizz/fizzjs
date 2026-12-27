@@ -10,7 +10,7 @@ import { Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D } from '../src/ui/i
 import { GridBoard } from '../src/grid/index.js';
 import { createStateMachine } from '../src/fsm/index.js';
 import { createHeadlessHost, swipeNode, tapNode } from '../src/host/headless.js';
-import { createDouyinStationHost, createStationBridgeHost, drawBrandFooter } from '../src/host/douyin-station.js';
+import { createDouyinStationHost, createStationBridgeHost } from '../packages/host-minigame/src/douyin-station.js';
 
 test('fizzjs/ui components render zero-DOM, handle taps, and Modal2D blocks underlying clicks', () => {
   const host = createHeadlessHost({ width: 720, height: 1560, dpr: 1 });
@@ -187,7 +187,7 @@ test('fizzjs/juice confetti, countUp, pulse, and ProgressBar2D gradient fill wor
   app.destroy();
 });
 
-test('createStationBridgeHost maps design coords, forwards pointers, and drawBrandFooter centers cleanly', () => {
+test('createStationBridgeHost maps design coords and forwards pointers cleanly', () => {
   const base = createHeadlessHost({ width: 390, height: 761, dpr: 1 });
   const stationApp = {
     canvas: base.canvas,
@@ -208,8 +208,6 @@ test('createStationBridgeHost maps design coords, forwards pointers, and drawBra
   bridge.forwardPointer('pointerdown', { x: g.x, y: g.y }, { pointerId: 1 }, app.layout);
   bridge.forwardPointer('pointerup', { x: g.x, y: g.y }, { pointerId: 1 }, app.layout);
   assert.equal(tapped, true);
-
-  drawBrandFooter(base.ctx, { cx: 360, y: 1180, text: 'Produced by' });
   app.destroy();
 });
 

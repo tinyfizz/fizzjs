@@ -7,6 +7,8 @@ export interface WebHostOptions {
   window?: any;
   document?: any;
   audioMap?: Record<string, string>;
+  maxSfxCache?: number;
+  maxConcurrentAudio?: number;
 }
 
 export interface WebHost extends HostAdapter {

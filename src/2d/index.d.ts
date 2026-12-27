@@ -5,6 +5,7 @@ import type {
   FizzApp,
   ImageLike,
   SafeLayout,
+  SceneLike,
   TimerHandle,
   TimerManager,
   TweenManager,
@@ -40,6 +41,7 @@ export interface PointerEventPayload {
   designY: number;
   localX?: number;
   localY?: number;
+  pointerId?: number;
   target: Node2D;
 }
 
@@ -63,6 +65,7 @@ export interface Node2DProps {
   scaleY?: number;
   rotation?: number;
   alpha?: number;
+  blendMode?: 'source-over' | 'lighter' | null;
   visible?: boolean;
   anchor?: AnchorValue;
   zIndex?: number;
@@ -87,6 +90,7 @@ export declare class Node2D {
   scaleY: number;
   rotation: number;
   alpha: number;
+  blendMode: 'source-over' | 'lighter' | null;
   visible: boolean;
   anchor: [number, number];
   zIndex: number;
@@ -101,22 +105,42 @@ export declare class Node2D {
   maxHeight: number;
   parent: Node2D | null;
   children: Node2D[];
-  onUpdate?: (dtMs: number) => void;
+  readonly destroyed: boolean;
+  onUpdate?: ((dtMs: number) => void) | null;
   setScale(sx: number, sy?: number): this;
   markLayoutDirty(): void;
   markSubtreeLayoutDirty(): void;
   updateLayout(ctx?: Context2DLike | null, safeLayout?: SafeLayout | null): this;
+  parentToLocal(px: number, py: number): { x: number; y: number };
   localToGlobal(lx?: number, ly?: number): { x: number; y: number };
   getGlobalPosition(): { x: number; y: number };
+  containsLocalPoint(lx: number, ly: number): boolean;
   add(...nodes: Node2D[]): this;
   remove(): this;
   clear(): this;
   onTap(fn: (evt: PointerEventPayload) => void): this;
+  offTap(fn: (evt: PointerEventPayload) => void): this;
   onPointerDown(fn: (evt: PointerEventPayload & { localX: number; localY: number }) => void): this;
-  onPointerUp(fn: (evt: PointerEventPayload & { cancelled?: boolean }) => void): this;
+  offPointerDown(fn: (evt: PointerEventPayload & { localX: number; localY: number }) => void): this;
+  onPointerUp(fn: (evt: PointerEventPayload & { cancelled?: boolean; immediate?: boolean }) => void): this;
+  offPointerUp(fn: (evt: PointerEventPayload & { cancelled?: boolean; immediate?: boolean }) => void): this;
   onDrag(fn: (evt: PointerEventPayload & { dx: number; dy: number }) => void): this;
+  offDrag(fn: (evt: PointerEventPayload & { dx: number; dy: number }) => void): this;
   onSwipe(fn: (evt: SwipeEventPayload) => void, threshold?: number): this;
-  destroy(): void;
+  offSwipe(fn: (evt: SwipeEventPayload) => void): this;
+  track<T>(item: T): T;
+  untrack(item: unknown): void;
+  onDestroy(fn: () => void): () => void;
+  destroy(ownerScene?: Scene2D | null): void;
+  /** Supported protected extension hooks for custom Node2D subclasses. */
+  protected _layoutDirty: boolean;
+  protected _setLayoutSize(w: number, h: number): void;
+  protected _getScene(): Scene2D | null;
+  protected _measure(ctx: Context2DLike | null, maxWidth?: number): { width: number; height: number };
+  protected _layout(ctx: Context2DLike | null, safeLayout: SafeLayout | null): void;
+  protected _update(dtMs: number): void;
+  protected _drawSelf(ctx: Context2DLike): void;
+  protected _hitTest(parentX: number, parentY: number): { node: Node2D; localX: number; localY: number } | null;
 }
 
 export declare class Camera2D {
@@ -151,7 +175,7 @@ export interface ImageBackgroundSpec {
 export type SceneBackground = string | LinearGradientSpec | RadialGradientSpec | ImageBackgroundSpec | null;
 export type BoxFill = string | LinearGradientSpec | RadialGradientSpec | null;
 
-export declare class Scene2D extends Node2D {
+export declare class Scene2D extends Node2D implements SceneLike {
   constructor(props?: Node2DProps & { background?: SceneBackground; clear?: boolean; clearBeforeRender?: boolean });
   background: SceneBackground;
   clearBeforeRender: boolean;
@@ -159,13 +183,18 @@ export declare class Scene2D extends Node2D {
   tweens: TweenManager;
   timers: TimerManager;
   hud: Node2D;
-  app: FizzApp | null;
+  app: FizzApp<any> | null;
   after(delayMs: number, fn: () => void): TimerHandle;
   every(intervalMs: number, fn: (count: number) => void, maxCount?: number): TimerHandle;
   designToWorld(designX: number, designY: number, layout?: SafeLayout): { x: number; y: number };
-  onMount(app: FizzApp): void;
+  trackMount<T>(item: T): T;
+  untrackMount(item: unknown): void;
+  cancelPointers(immediate?: boolean): void;
+  onMount(app: FizzApp<any>): void;
   onUnmount(): void;
   dispose(): void;
+  override _update(dtMs: number): void;
+  _render(ctx: Context2DLike, layout: SafeLayout): void;
 }
 
 export interface BoxSurfaceProps {
@@ -405,54 +434,6 @@ export declare class ProgressBar2D extends Node2D {
   stroke: string | null;
   strokeWidth: number;
   radius: number;
-}
-
-export interface JoystickEventPayload {
-  x: number;
-  y: number;
-  angle: number;
-  strength: number;
-  active: boolean;
-}
-
-export declare class VirtualJoystick2D extends Node2D {
-  constructor(props?: Node2DProps & {
-    radius?: number;
-    knobRadius?: number;
-    deadZone?: number;
-    baseFill?: string;
-    baseStroke?: string | null;
-    knobFill?: string;
-    onChange?: (evt: JoystickEventPayload) => void;
-  });
-  radius: number;
-  knobRadius: number;
-  deadZone: number;
-  baseFill: string;
-  baseStroke: string | null;
-  knobFill: string;
-  knobX: number;
-  knobY: number;
-  vectorX: number;
-  vectorY: number;
-  active: boolean;
-  onChange(fn: ((evt: JoystickEventPayload) => void) | null): this;
-}
-
-export declare class DPad2D extends Node2D {
-  constructor(props?: Node2DProps & {
-    size?: number;
-    fill?: string;
-    activeFill?: string;
-    stroke?: string | null;
-    onDirection?: (direction: Direction4 | null) => void;
-  });
-  size: number;
-  fill: string;
-  activeFill: string;
-  stroke: string | null;
-  direction: Direction4 | null;
-  onDirection(fn: ((direction: Direction4 | null) => void) | null): this;
 }
 
 export declare function drawRoundedRectPath(

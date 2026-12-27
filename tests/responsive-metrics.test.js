@@ -4,7 +4,7 @@ import { createApp, createResponsiveMetrics, SafeLayout } from '../src/core/inde
 import { Button2D, SafeBox2D, Scene2D, Text2D } from '../src/2d/index.js';
 import { Badge2D, Toast2D } from '../src/ui/index.js';
 import { createHeadlessHost } from '../src/host/headless.js';
-import { createStationBridgeHost } from '../src/host/douyin-station.js';
+import { createStationBridgeHost } from '../packages/host-minigame/src/douyin-station.js';
 
 test('SafeLayout.dp converts logical pt to design pixels consistently across design scales and DPRs', () => {
   // 2x design (720x1560) on 390x844 @2x phone

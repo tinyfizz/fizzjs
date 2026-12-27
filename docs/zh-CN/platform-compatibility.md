@@ -12,8 +12,8 @@ FizzJS 通过严格约束 Canvas 2D 使用边界、显式 `HostAdapter` 注入�
 | :--- | :--- | :---: | :--- |
 | **Headless Node.js** | `fizzjs/host/headless` | **已验证（Verified）** | 确定性 `node --test` 覆盖核心、布局、安全区、中文折行与双场景回归 |
 | **Web H5 / 现代浏览器** | `fizzjs/host/web` | **实验中（Experimental）** | DPR 1x/2x 竖屏与横屏渲染、指针/触控归一化 |
-| **抖音小站（`dy`）** | `fizzjs/host/douyin-station` | **实验中（Experimental）** | 接入 `dy.watchSafeArea()` + `SafeBox2D` 对称安全带；目标 `douyin-interact-bridge-cli check` 零报错 |
-| **微信 / 抖音 / 快手 / 支付宝小游戏** | `fizzjs/host/minigame` | **实验中（Experimental）** | 统一零 DOM 底座（`wx`/`tt`/`ks`/`my`）+ `HostAudioAdapter` + 胶囊避让安全区；已通过仿真测试与《整蛊技能五子棋》实战跑通 |
+| **抖音小站（`dy`）** | `@tinyfizz/fizzjs-host-minigame/douyin-station` | **实验中（Experimental）** | 接入 `dy.watchSafeArea()` + `SafeBox2D` 对称安全带；目标 `douyin-interact-bridge-cli check` 零报错 |
+| **微信 / 抖音 / TikTok / 快手 / 支付宝小游戏** | `@tinyfizz/fizzjs-host-minigame` | **实验中（Experimental）** | 统一零 DOM 底座（`wx`/`tt`/`TTMinis.game`/`ks`/`my`）+ `HostAudioAdapter` + 胶囊避让安全区 |
 | **单文件 HTML / 海外 H5 门户** | `fizzjs/host/web` | **规划中（Planned）** | 单 HTML 内联构建 + itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord |
 
 ---

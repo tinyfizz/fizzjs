@@ -56,6 +56,7 @@ export function createMetronome(bpm = 120, onBeat) {
 export function createAudioSynth(options = {}) {
   const g = typeof globalThis !== 'undefined' ? globalThis : {};
   const AudioCtx = options.AudioContext || g.AudioContext || g.webkitAudioContext || null;
+  const ownsContext = !options.audioContext;
   let ctx = options.audioContext || null;
   let muted = Boolean(options.muted);
 
@@ -94,6 +95,11 @@ export function createAudioSynth(options = {}) {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(gain);
     gain.connect(ac.destination);
+    osc.onended = () => {
+      osc.onended = null;
+      try { osc.disconnect(); } catch (_err) {}
+      try { gain.disconnect(); } catch (_err) {}
+    };
     osc.start(now);
     osc.stop(now + dur + 0.02);
     return true;
@@ -139,7 +145,7 @@ export function createAudioSynth(options = {}) {
       return false;
     },
     dispose() {
-      if (ctx && typeof ctx.close === 'function') {
+      if (ownsContext && ctx && typeof ctx.close === 'function') {
         try { ctx.close(); } catch (_err) {}
       }
       ctx = null;

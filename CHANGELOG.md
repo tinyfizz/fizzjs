@@ -5,6 +5,28 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-27
+
+### Added
+- **3-Tier Scoped Cleanup (`fizzjs/core`, `fizzjs/2d`)**: Added `app.track()` / `app.untrack()`, `scene.trackMount()` / `scene.untrackMount()`, and `node.track()` / `node.untrack()` / `node.onDestroy()` for leak-free LIFO teardown.
+- **Scene & Frame Loop Control**: Added `app.replaceScene(nextScene)` (auto-disposes previous scene), decoupled `app.update(dtMs)` + `app.render()` + `app.cancelPointers(immediate?)`, frame events (`beforeTick`, `afterFixedUpdate`, `afterUpdate`, `afterRender`), experimental `createApp({ renderer: 'none' })`, `Node2D.blendMode` (`'source-over' | 'lighter'`), `Node2D.destroyed`, `Node2D.off*` listeners, and protected TypeScript subclass hooks.
+- **Official Optional Workspace Packages (`@tinyfizz/fizzjs-*`)**:
+  - `@tinyfizz/fizzjs-host-minigame`: unified zero-DOM `createMinigameHost` (`wx`/`tt`/`TTMinis.game`/`ks`/`my`) and `./douyin-station` (`createDouyinStationHost`, `createStationBridgeHost`), all with `exportImage()`.
+  - `@tinyfizz/fizzjs-motion`: analytical `SpringManager`, `squashStretch`, `createMicroMotion`, `SpriteAnimator`, and `Paperdoll2D`.
+  - `@tinyfizz/fizzjs-effects`: arbitrated `createHitStop(app)`, zero-GC `Trail2D`, `ScreenFX2D`, and `createOffscreenMask`.
+- **Packaging & Verification**: Added `scripts/link-local.mjs`, `scripts/verify-tarballs.mjs` (4-package offline `npm pack` + isolated runtime & strict TypeScript consumer verification), and recursive zero-DOM / unidirectional import-graph / `.d.ts` checks in `scripts/check-contracts.mjs`.
+
+### Changed (Breaking)
+- **Virtual Touch Controls Moved**: `VirtualJoystick2D` and `DPad2D` moved from `fizzjs/2d` to `fizzjs/input/2d` (keeping `fizzjs/input` pure keyboard/gamepad with zero 2D dependency).
+- **Regional Hosts Extracted**: `fizzjs/host/minigame` → `@tinyfizz/fizzjs-host-minigame`; `fizzjs/host/douyin-station` → `@tinyfizz/fizzjs-host-minigame/douyin-station`.
+
+### Removed (Breaking)
+- Removed app/commercial modules from the open-source core: `fizzjs/monetize`, `fizzjs/poster` (use `host.exportImage()` and custom `Node2D` subclasses), `drawBrandFooter`, and `host.ads` / `headless.setRewardedAdResult`.
+
+### Fixed
+- **Runtime & Lifecycle**: Scene switches commit between fixed steps and after update/input/render passes; `app.pause()` cancels active pointers immediately; `afterNextRender` waits for a new draw; disabling, hiding, or removing a pressed node cancels active pointers and suppresses stale taps; cancelled `makeDraggable` gestures never fire `onDrop` and snap back cleanly on unmount.
+- **Multi-Touch, Web & Audio**: Forward all `changedTouches` with single-target pointer exclusivity; map Web input using embedded CSS canvas bounds with loop-safe `ResizeObserver`; enforce separate `maxSfxCache` and `maxConcurrentAudio` (reserving 1 slot for BGM) and reclaim slots on natural end or playback failure.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

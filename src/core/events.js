@@ -37,11 +37,12 @@ export class EventBus {
     if (!set || set.size === 0) return;
     const list = Array.from(set);
     for (let i = 0; i < list.length; i++) {
-      list[i](...args);
+      if (set.has(list[i])) list[i](...args);
     }
   }
 
   clear() {
+    for (const set of this._map.values()) set.clear();
     this._map.clear();
   }
 }

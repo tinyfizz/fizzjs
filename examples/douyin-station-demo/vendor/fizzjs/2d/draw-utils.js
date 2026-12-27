@@ -79,36 +79,92 @@ export function drawRoundedRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function drawBoxSurface(ctx, x, y, w, h, style) {
-  if (!style.fill && !style.stroke) return;
-  if (w <= 0 || h <= 0) return;
+export function buildLinearGradient(ctx, spec, x, y, w, h) {
+  const g = spec.horizontal ? ctx.createLinearGradient(x, y, x + w, y) : ctx.createLinearGradient(x, y, x, y + h);
+  for (let i = 0; i < spec.stops.length; i++) g.addColorStop(spec.stops[i].offset, spec.stops[i].color);
+  return g;
+}
 
+export function buildFill(ctx, fill, x, y, w, h) {
+  if (!fill || typeof fill !== 'object' || !Array.isArray(fill.stops) || fill.stops.length === 0) return fill;
+  if (fill.type === 'radial' && typeof ctx.createRadialGradient === 'function') {
+    const rawCx = Number(fill.cx);
+    const rawCy = Number(fill.cy);
+    const rawR = Number(fill.r);
+    const cx = x + w * (Number.isFinite(rawCx) ? rawCx : 0.5);
+    const cy = y + h * (Number.isFinite(rawCy) ? rawCy : 0.5);
+    const rad = Math.max(1, Math.max(w, h) * (Number.isFinite(rawR) && rawR > 0 ? rawR : 0.72));
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    for (let i = 0; i < fill.stops.length; i++) g.addColorStop(fill.stops[i].offset, fill.stops[i].color);
+    return g;
+  }
+  return buildLinearGradient(ctx, fill, x, y, w, h);
+}
+
+export function drawBoxSurface(ctx, x, y, w, h, style) {
+  if (!style || (!style.fill && !style.stroke)) return;
+  if (w <= 0 || h <= 0) return;
+  const r = style.radius || 0;
+  const rawDepth = Number(style.depth);
+  const depth = Number.isFinite(rawDepth) && rawDepth > 0 ? rawDepth : 0;
   const hasShadow = Boolean(style.shadowColor);
-  if (hasShadow) {
+  if (depth > 0 && style.fill) {
+    if (hasShadow) {
+      ctx.save();
+      ctx.shadowColor = style.shadowColor;
+      ctx.shadowBlur = style.shadowBlur || 0;
+      ctx.shadowOffsetX = style.shadowOffsetX || 0;
+      ctx.shadowOffsetY = style.shadowOffsetY || 0;
+    }
+    drawRoundedRectPath(ctx, x, y + depth, w, h, r);
+    ctx.fillStyle = style.depthColor || 'rgba(0,0,0,0.28)';
+    ctx.fill();
+    if (hasShadow) ctx.restore();
+  }
+  const shadowOnTop = hasShadow && !(depth > 0 && style.fill);
+  if (shadowOnTop) {
     ctx.save();
     ctx.shadowColor = style.shadowColor;
     ctx.shadowBlur = style.shadowBlur || 0;
     ctx.shadowOffsetX = style.shadowOffsetX || 0;
     ctx.shadowOffsetY = style.shadowOffsetY || 0;
   }
-
-  drawRoundedRectPath(ctx, x, y, w, h, style.radius || 0);
+  drawRoundedRectPath(ctx, x, y, w, h, r);
   if (style.fill) {
-    ctx.fillStyle = style.fill;
+    ctx.fillStyle = buildFill(ctx, style.fill, x, y, w, h);
     ctx.fill();
   }
-
-  if (hasShadow) {
-    ctx.restore();
-    if (style.stroke) {
-      drawRoundedRectPath(ctx, x, y, w, h, style.radius || 0);
-    }
+  if (shadowOnTop) ctx.restore();
+  if (style.gloss && h > 10 && w > 12) {
+    const a = typeof style.gloss === 'number' ? style.gloss : 0.18;
+    const p = Math.max(2, Math.min(4, (style.strokeWidth || 0) + 1));
+    const gw = w - p * 2;
+    const gh = Math.max(6, Math.min(h * 0.42, h - p * 2));
+    drawRoundedRectPath(ctx, x + p, y + p, gw, gh, Math.max(2, Math.min(r - p, gh * 0.5, gw * 0.5)));
+    const gg = ctx.createLinearGradient(0, y + p, 0, y + p + gh);
+    gg.addColorStop(0, `rgba(255,255,255,${a})`);
+    gg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gg;
+    ctx.fill();
   }
-
   if (style.stroke) {
+    drawRoundedRectPath(ctx, x, y, w, h, r);
     ctx.strokeStyle = style.stroke;
     ctx.lineWidth = style.strokeWidth !== undefined ? style.strokeWidth : 2;
-    ctx.stroke();
+    const dashed = Array.isArray(style.dash)
+      && style.dash.length > 0
+      && typeof ctx.setLineDash === 'function'
+      && style.dash.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+    if (dashed) {
+      ctx.setLineDash(style.dash);
+      try {
+        ctx.stroke();
+      } finally {
+        ctx.setLineDash([]);
+      }
+    } else {
+      ctx.stroke();
+    }
   }
 }
 

@@ -33,6 +33,10 @@ export class LayoutNode extends Node2D {
     this.shadowColor = props.shadowColor || null;
     this.shadowBlur = props.shadowBlur || 0;
     this.shadowOffsetX = props.shadowOffsetX || 0;
+    this.gloss = props.gloss !== undefined ? props.gloss : false;
+    this.dash = props.dash || null;
+    this.depth = props.depth || 0;
+    this.depthColor = props.depthColor || null;
     this.shadowOffsetY = props.shadowOffsetY || 0;
   }
 

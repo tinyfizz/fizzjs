@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createApp } from '../src/core/index.js';
 import { Rect2D, Scene2D } from '../src/2d/index.js';
 import { createHeadlessHost } from '../src/host/headless.js';
-import { createMinigameHost } from '../src/host/minigame.js';
+import { createMinigameHost } from '../packages/host-minigame/src/index.js';
 import { createStorage } from '../src/storage/index.js';
 import { createDropZone, makeDraggable } from '../src/dnd/index.js';
 import {

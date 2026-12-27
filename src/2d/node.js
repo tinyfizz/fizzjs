@@ -1,5 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { createScope } from '../core/scope.js';
 import { normalizeInsets, resolveAnchor } from './draw-utils.js';
 
 export class Node2D {
@@ -15,10 +16,12 @@ export class Node2D {
     this.scaleY = props.scaleY !== undefined ? props.scaleY : uniformScale;
     this.rotation = props.rotation || 0;
     this.alpha = props.alpha !== undefined ? props.alpha : 1;
+    this.blendMode = props.blendMode === 'lighter' ? 'lighter' : null;
     this._visible = props.visible !== undefined ? props.visible : true;
     this._anchor = resolveAnchor(props.anchor);
     this._zIndex = props.zIndex || 0;
     this.interactive = props.interactive !== undefined ? props.interactive : false;
+    this._explicitInteractive = Boolean(props.interactive);
     this.hitPadding = props.hitPadding || 0;
 
     // Layout hints
@@ -36,6 +39,7 @@ export class Node2D {
     this._layoutDirty = true;
     this._sortDirty = false;
     this._sortedCache = null;
+    this._updateCache = null;
 
     this._tapHandlers = [];
     this._downHandlers = [];
@@ -44,6 +48,11 @@ export class Node2D {
     this._swipeHandlers = [];
     this._swipeThreshold = props.swipeThreshold !== undefined ? props.swipeThreshold : 24;
     this._destroyed = false;
+    this._scope = null;
+  }
+
+  get destroyed() {
+    return this._destroyed;
   }
 
   get width() {
@@ -80,6 +89,10 @@ export class Node2D {
     const next = Boolean(v);
     if (this._visible !== next) {
       this._visible = next;
+      if (!next) {
+        const sc = this._getScene();
+        if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
+      }
       if (this.parent) this.parent.markLayoutDirty();
     }
   }
@@ -143,22 +156,27 @@ export class Node2D {
   add(...nodes) {
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i];
-      if (!node || node === this) continue;
+      if (!node || node === this || node.destroyed || this.destroyed) continue;
       if (node.parent) node.remove();
       node.parent = this;
       this.children.push(node);
     }
     this._sortDirty = true;
+    this._updateCache = null;
     this.markLayoutDirty();
     return this;
   }
 
   remove() {
     if (!this.parent) return this;
+    const sc = this._getScene();
+    if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
     const p = this.parent;
     const idx = p.children.indexOf(this);
     if (idx !== -1) p.children.splice(idx, 1);
     this.parent = null;
+    p._sortedCache = null;
+    p._updateCache = null;
     p._sortDirty = true;
     p.markLayoutDirty();
     return this;
@@ -170,51 +188,50 @@ export class Node2D {
     }
     this.children.length = 0;
     this._sortedCache = null;
+    this._updateCache = null;
     this._sortDirty = false;
     this.markLayoutDirty();
     return this;
   }
 
-  onTap(fn) {
-    if (typeof fn === 'function') {
-      this.interactive = true;
-      this._tapHandlers.push(fn);
+  _removeHandler(list, fn) {
+    const idx = list.indexOf(fn);
+    if (idx !== -1) list.splice(idx, 1);
+    if (
+      !this._explicitInteractive &&
+      this._tapHandlers.length === 0 &&
+      this._downHandlers.length === 0 &&
+      this._upHandlers.length === 0 &&
+      this._dragHandlers.length === 0 &&
+      this._swipeHandlers.length === 0
+    ) {
+      this.interactive = false;
     }
     return this;
   }
 
-  onPointerDown(fn) {
+  _addHandler(list, fn) {
     if (typeof fn === 'function') {
       this.interactive = true;
-      this._downHandlers.push(fn);
+      list.push(fn);
     }
     return this;
   }
 
-  onPointerUp(fn) {
-    if (typeof fn === 'function') {
-      this.interactive = true;
-      this._upHandlers.push(fn);
-    }
-    return this;
-  }
-
-  onDrag(fn) {
-    if (typeof fn === 'function') {
-      this.interactive = true;
-      this._dragHandlers.push(fn);
-    }
-    return this;
-  }
+  onTap(fn) { return this._addHandler(this._tapHandlers, fn); }
+  offTap(fn) { return this._removeHandler(this._tapHandlers, fn); }
+  onPointerDown(fn) { return this._addHandler(this._downHandlers, fn); }
+  offPointerDown(fn) { return this._removeHandler(this._downHandlers, fn); }
+  onPointerUp(fn) { return this._addHandler(this._upHandlers, fn); }
+  offPointerUp(fn) { return this._removeHandler(this._upHandlers, fn); }
+  onDrag(fn) { return this._addHandler(this._dragHandlers, fn); }
+  offDrag(fn) { return this._removeHandler(this._dragHandlers, fn); }
 
   onSwipe(fn, threshold) {
-    if (typeof fn === 'function') {
-      this.interactive = true;
-      if (threshold !== undefined) this._swipeThreshold = threshold;
-      this._swipeHandlers.push(fn);
-    }
-    return this;
+    if (typeof fn === 'function' && threshold !== undefined) this._swipeThreshold = threshold;
+    return this._addHandler(this._swipeHandlers, fn);
   }
+  offSwipe(fn) { return this._removeHandler(this._swipeHandlers, fn); }
 
   // Transform a point from parent space into this node's local space
   parentToLocal(px, py) {
@@ -238,8 +255,8 @@ export class Node2D {
     let y = ly;
     let cur = this;
     while (cur && !cur._isScene) {
-      x *= cur.scaleX || 1;
-      y *= cur.scaleY || 1;
+      x *= cur.scaleX;
+      y *= cur.scaleY;
       if (cur.rotation !== 0) {
         const cos = Math.cos(cur.rotation);
         const sin = Math.sin(cur.rotation);
@@ -273,7 +290,7 @@ export class Node2D {
   }
 
   _hitTest(parentX, parentY) {
-    if (!this._visible || this.alpha <= 0) return null;
+    if (!this._visible || this.alpha <= 0 || !this.scaleX || !this.scaleY || this._destroyed) return null;
     const local = this.parentToLocal(parentX, parentY);
 
     // Traverse children top-to-bottom (reverse paint order)
@@ -348,8 +365,12 @@ export class Node2D {
     if (typeof this.onUpdate === 'function') {
       this.onUpdate(dtMs);
     }
-    for (let i = 0; i < this.children.length; i++) {
-      this.children[i]._update(dtMs);
+    if (!this.children.length) return;
+    // Keep a stable order across mutations, rebuilding only after structural changes.
+    const children = this._updateCache || (this._updateCache = this.children.slice());
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i];
+      if (child.parent === this && !child.destroyed) child._update(dtMs);
     }
   }
 
@@ -365,6 +386,7 @@ export class Node2D {
     if (this.rotation !== 0) ctx.rotate(this.rotation);
     if (this.scaleX !== 1 || this.scaleY !== 1) ctx.scale(this.scaleX, this.scaleY);
     if (this.alpha < 1) ctx.globalAlpha *= this.alpha;
+    if (this.blendMode === 'lighter') ctx.globalCompositeOperation = 'lighter';
 
     this._drawSelf(ctx);
 
@@ -377,23 +399,64 @@ export class Node2D {
     ctx.restore();
   }
 
-  destroy() {
+  track(item) {
+    if (!item) return item;
+    if (this._destroyed) {
+      const tmp = createScope('FizzJS node');
+      tmp.track(item);
+      tmp.flush();
+      return item;
+    }
+    if (!this._scope) this._scope = createScope('FizzJS node');
+    return this._scope.track(item);
+  }
+
+  untrack(item) {
+    if (this._scope) this._scope.untrack(item);
+  }
+
+  onDestroy(fn) {
+    if (typeof fn !== 'function') return () => {};
+    if (this._destroyed) {
+      try { fn(); } catch (_err) {}
+      return () => {};
+    }
+    this.track(fn);
+    return () => this.untrack(fn);
+  }
+
+  _runCleanups() {
+    if (this._scope) this._scope.flush();
+  }
+
+  destroy(ownerScene = null) {
     if (this._destroyed) return;
     this._destroyed = true;
-    const scene = this._getScene();
-    if (scene && scene.tweens) {
-      scene.tweens.killOf(this);
-    }
-    this.remove();
-    for (let i = this.children.length - 1; i >= 0; i--) {
-      this.children[i].destroy();
-    }
+    const scene = ownerScene || this._getScene();
+    const kids = this.children.slice();
     this.children.length = 0;
+    for (let i = kids.length - 1; i >= 0; i--) {
+      const kid = kids[i];
+      if (kid && !kid._destroyed) {
+        kid.destroy(scene);
+      }
+    }
+    if (scene) {
+      if (scene._activePointers && typeof scene._cancelPointersForNode === 'function') {
+        scene._cancelPointersForNode(this);
+      }
+      if (scene.tweens) scene.tweens.killOf(this);
+      if (scene.app && scene.app.tweens) scene.app.tweens.killOf(this);
+    }
+    this._runCleanups();
+    this.onUpdate = null;
     this._sortedCache = null;
+    this._updateCache = null;
     this._tapHandlers.length = 0;
     this._downHandlers.length = 0;
     this._upHandlers.length = 0;
     this._dragHandlers.length = 0;
     this._swipeHandlers.length = 0;
+    this.remove();
   }
 }

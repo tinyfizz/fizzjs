@@ -16,17 +16,19 @@ export class TweenHandle {
 
   cancel() {
     this._item.cancelled = true;
+    this._item.target = null;
     this._item.callbacks.length = 0;
   }
 
   get active() {
-    return !this._item.cancelled && !this._item.done;
+    return !this._item.cancelled && !this._item.done && !this._item.target?.destroyed;
   }
 }
 
 export class TweenManager {
   constructor() {
     this._items = [];
+    this._generation = 0;
   }
 
   to(target, props, durationMs = 200, ease = Ease.quadOut) {
@@ -57,17 +59,22 @@ export class TweenManager {
 
   killOf(target) {
     for (let i = 0; i < this._items.length; i++) {
-      if (this._items[i].target === target) {
-        this._items[i].cancelled = true;
-        this._items[i].callbacks.length = 0;
+      const it = this._items[i];
+      if (it.target === target) {
+        it.cancelled = true;
+        it.target = null;
+        it.callbacks.length = 0;
       }
     }
   }
 
   clear() {
+    this._generation += 1;
     for (let i = 0; i < this._items.length; i++) {
-      this._items[i].cancelled = true;
-      this._items[i].callbacks.length = 0;
+      const it = this._items[i];
+      it.cancelled = true;
+      it.target = null;
+      it.callbacks.length = 0;
     }
     this._items.length = 0;
   }
@@ -76,7 +83,7 @@ export class TweenManager {
     let n = 0;
     for (let i = 0; i < this._items.length; i++) {
       const it = this._items[i];
-      if (!it.cancelled && !it.done) n++;
+      if (!it.cancelled && !it.done && !it.target?.destroyed) n++;
     }
     return n;
   }
@@ -84,10 +91,16 @@ export class TweenManager {
   update(dtMs) {
     if (this._items.length === 0) return;
 
+    const gen = this._generation;
     const snapshotLen = this._items.length;
     for (let i = 0; i < snapshotLen; i++) {
+      if (this._generation !== gen) return;
       const item = this._items[i];
-      if (item.cancelled || item.done) continue;
+      if (!item || item.cancelled || item.done) continue;
+      if (item.target?.destroyed) {
+        item.cancelled = true;
+        continue;
+      }
 
       item.elapsed += dtMs;
       const t = item.duration <= 0 ? 1 : Math.min(1, item.elapsed / item.duration);
@@ -98,24 +111,35 @@ export class TweenManager {
           const key = item.keys[k];
           const start = item.from[key];
           const end = item.to[key];
+          if (item.cancelled || item.target?.destroyed) break;
           item.target[key] = start + (end - start) * eased;
         }
       }
 
+      if (item.cancelled || item.target?.destroyed) {
+        item.cancelled = true;
+        continue;
+      }
       if (t >= 1) {
         item.done = true;
+        item.target = null;
         const cbs = item.callbacks.splice(0, item.callbacks.length);
-        for (let c = 0; c < cbs.length; c++) {
+        for (let c = 0; c < cbs.length && !item.cancelled && this._generation === gen; c++) {
           cbs[c]();
         }
       }
     }
+
+    if (this._generation !== gen) return;
 
     let writeIdx = 0;
     for (let i = 0; i < this._items.length; i++) {
       const item = this._items[i];
       if (!item.cancelled && !item.done) {
         this._items[writeIdx++] = item;
+      } else {
+        item.target = null;
+        item.callbacks.length = 0;
       }
     }
     this._items.length = writeIdx;

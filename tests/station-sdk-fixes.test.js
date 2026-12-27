@@ -5,7 +5,7 @@ import test from 'node:test';
 import { createApp, TweenManager } from '../src/core/index.js';
 import { buildLinearGradient, Button2D, drawBoxSurface, Scene2D } from '../src/2d/index.js';
 import { createHeadlessHost } from '../src/host/headless.js';
-import { createDouyinStationHost } from '../src/host/douyin-station.js';
+import { createDouyinStationHost } from '../packages/host-minigame/src/douyin-station.js';
 import { ParticlePool } from '../src/juice/particles.js';
 
 function createRecordingContext() {
