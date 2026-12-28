@@ -17,6 +17,19 @@ import { createWebHost } from 'fizzjs/host/web';
 import { Badge2D } from 'fizzjs/ui';
 import { createSpringManager, Paperdoll2D } from '@tinyfizz/fizzjs-motion';
 import { createHitStop, Trail2D, ScreenFX2D } from '@tinyfizz/fizzjs-effects';
+import {
+  Bone2D,
+  Rig2D,
+  SpringFollow,
+  LookAt2D,
+  BlinkController,
+  PosePlayer,
+  createWalkClip,
+  createRunClip,
+  createJumpClip,
+  createStrikeClip,
+  createRigFromManifest,
+} from '@tinyfizz/fizzjs-rig';
 import { createMinigameHost } from '@tinyfizz/fizzjs-host-minigame';
 import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
 
@@ -48,6 +61,8 @@ scene.add(
   new Trail2D(),
   new ScreenFX2D(),
   new Paperdoll2D(),
+  new Rig2D({ bones: [{ name: 'head' }] }),
+  new Bone2D({ name: 'extra' }),
 );
 const mounted: SceneLike = scene;
 app2d.mount(mounted);
@@ -56,6 +71,15 @@ createJuice(scene);
 createInput(host);
 createSpringManager();
 createHitStop(app2d);
+void SpringFollow;
+void LookAt2D;
+void BlinkController;
+void PosePlayer;
+void createWalkClip({ sameSideArms: true, exaggeration: 1.5 });
+void createRunClip();
+void createJumpClip();
+void createStrikeClip({ direction: -1 });
+void createRigFromManifest({ lod: 'LOD1', skeleton: [{ name: 'body' }] });
 void createWebHost;
 void createMinigameHost;
 void createDouyinStationHost;

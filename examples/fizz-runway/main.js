@@ -36,6 +36,16 @@ import {
   Paperdoll2D,
   squashStretch,
 } from '@tinyfizz/fizzjs-motion';
+import {
+  BlinkController,
+  createJumpClip,
+  createRigFromManifest,
+  createRunClip,
+  createStrikeClip,
+  createWalkClip,
+} from '@tinyfizz/fizzjs-rig';
+import { createStagePad } from './stage-controls.js';
+import { createFizzMascot } from './fizz-mascot.js';
 
 // ---------- Feature Catalog (10 live interactive demos across ALL FizzJS modules!) ----------
 const FEATURES = [
@@ -45,6 +55,13 @@ const FEATURES = [
     accent: '#a78bfa',
     glow: 'rgba(167, 139, 250, 0.42)',
     api: '@tinyfizz/fizzjs-motion · SpringManager + Paperdoll2D',
+  },
+  {
+    id: 'rig',
+    group: 'motion',
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.46)',
+    api: '@tinyfizz/fizzjs-rig · Rig2D + PosePlayer + UnifiedOutline',
   },
   {
     id: 'liquid',
@@ -158,6 +175,7 @@ const i18n = createI18n({
       catalogTitle: 'FizzJS 功能目录',
       catalogClose: '关闭',
       feat_motion: '弹性换装',
+      feat_rig: '2D 骨骼动画',
       feat_liquid: '核心液面',
       feat_particles: '粒子翻片',
       feat_shocktrail: '光环光轨',
@@ -169,6 +187,7 @@ const i18n = createI18n({
       feat_ui_i18n: 'UI 与多语言',
       feat_finale: '终极爆发',
       hint_motion: '点击 Fizzy 弹性起跳 · 按钮切换 Paperdoll2D 装扮',
+      hint_rig: '连点「表情」切 6 套微表情 · 点击舞台跳跃 · 拖动指针让 Fizzy 追焦眨眼',
       hint_liquid: '左右拖动 Fizzy 晃动肚子里的能量液 · 无 ctx.clip()',
       hint_particles: '点击或滑动天空任意位置，让 Fizzy 施法喷射粒子',
       hint_shocktrail: '点击舞台放发光波纹 · 让 Fizzy 冲刺拖出双层光轨',
@@ -192,6 +211,15 @@ const i18n = createI18n({
       btnToggleLang: '🌐 切换中/EN',
       btnJump: '🦘 弹性起跳',
       btnOutfit: '👑 换装槽',
+      btnRigWalk: '🤪 顺拐走',
+      btnRigRun: '🏃 跑步',
+      btnRigStop: '⏹ 停下',
+      btnRigStrike: '👊 出拳顿帧',
+      btnRigOutline: '✨ 融合描边',
+      btnRigSkin: '🎨 换肤',
+      btnRigSourceHd: '🖼️ 原画版',
+      btnRigSourceVec: '🎨 矢量版',
+      btnRigExpr: '😜 表情',
       btnSurge: '⚡ 注入能量',
       btnSplash: '🌊 摇晃溅浪',
       btnColor: '🎨 切换核心色',
@@ -217,6 +245,7 @@ const i18n = createI18n({
       catalogTitle: 'FizzJS Features',
       catalogClose: 'Close',
       feat_motion: 'Motion',
+      feat_rig: '2D Rig',
       feat_liquid: 'Liquid Core',
       feat_particles: 'Particles',
       feat_shocktrail: 'Shockwave',
@@ -228,6 +257,7 @@ const i18n = createI18n({
       feat_ui_i18n: 'UI & i18n',
       feat_finale: 'HitStop',
       hint_motion: 'Tap Fizzy to bounce · Cycle Paperdoll2D outfits',
+      hint_rig: 'Tap Face to cycle 6 moods · Tap stage to jump · Drag for LookAt2D',
       hint_liquid: 'Drag Fizzy to slosh its crystal liquid core (zero clip)',
       hint_particles: 'Tap or drag anywhere to cast zero-GC particles',
       hint_shocktrail: 'Tap for glow rings · Dash Fizzy for dual-pass Trail2D',
@@ -251,6 +281,15 @@ const i18n = createI18n({
       btnToggleLang: '🌐 Switch Lang',
       btnJump: '🦘 Bounce',
       btnOutfit: '👑 Outfit',
+      btnRigWalk: '🤪 Walk',
+      btnRigRun: '🏃 Run',
+      btnRigStop: '⏹ Stop',
+      btnRigStrike: '👊 Strike',
+      btnRigOutline: '✨ Unified Ink',
+      btnRigSkin: '🎨 Skin',
+      btnRigSourceHd: '🖼️ HD Art',
+      btnRigSourceVec: '🎨 Vector',
+      btnRigExpr: '😜 Face',
       btnSurge: '⚡ Charge',
       btnSplash: '🌊 Splash',
       btnColor: '🎨 Color',
@@ -512,21 +551,73 @@ const worldBackdrop = new CustomNode2D({
       ctx.beginPath(); ctx.arc(ix + side * 12, iy + 84 + Math.sin(t * 1.8 + side) * 4, 6, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Soft diagonal atmospheric light shafts
+    // Volumetric sweeping stage spotlights (feathered horizontal falloff — zero hard polygon edges!)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 2; i++) {
-      const sway = Math.sin(t * 0.65 + i * 2.5) * 28;
-      const tx = 190 + i * 300 + sway;
-      const rg = ctx.createLinearGradient(tx - 60, 0, tx + 110, 780);
-      rg.addColorStop(0, 'rgba(224,231,255,0.09)');
-      rg.addColorStop(0.55, `${f.accent}14`);
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = rg;
+    const spotConfigs = [
+      { ox: 120, baseAngle: 0.30, sweep: 0.14, speed: 0.55, phase: 0.0, width: 220, len: 860, alpha: 0.22 },
+      { ox: 360, baseAngle: 0.00, sweep: 0.09, speed: 0.42, phase: 1.7, width: 260, len: 820, alpha: 0.16 },
+      { ox: 600, baseAngle: -0.30, sweep: 0.14, speed: 0.50, phase: 3.1, width: 220, len: 860, alpha: 0.22 },
+    ];
+    const spotPoolHits = [];
+    for (let i = 0; i < spotConfigs.length; i++) {
+      const sc = spotConfigs[i];
+      const ang = sc.baseAngle + Math.sin(t * sc.speed + sc.phase) * sc.sweep;
+      const hitX = sc.ox + Math.sin(ang) * 720;
+      spotPoolHits.push({ x: hitX, alpha: sc.alpha });
+
+      ctx.save();
+      ctx.translate(sc.ox, -28);
+      ctx.rotate(-ang);
+
+      // Draw 3 concentric feathered beam slices so left/right edges dissolve smoothly like concert fog
+      const slices = [
+        { scaleW: 1.0, a: sc.alpha * 0.35 },
+        { scaleW: 0.62, a: sc.alpha * 0.52 },
+        { scaleW: 0.30, a: sc.alpha * 0.65 },
+      ];
+      for (const sl of slices) {
+        const topW = 14 * sl.scaleW;
+        const botW = sc.width * sl.scaleW;
+        const bg = ctx.createLinearGradient(0, 0, 0, sc.len);
+        bg.addColorStop(0, `rgba(224, 242, 254, ${sl.a.toFixed(3)})`);
+        bg.addColorStop(0.28, `${f.accent}${Math.round(sl.a * 190).toString(16).padStart(2, '0')}`);
+        bg.addColorStop(0.75, `${f.accent}${Math.round(sl.a * 65).toString(16).padStart(2, '0')}`);
+        bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(-topW, 0);
+        ctx.lineTo(topW, 0);
+        ctx.lineTo(botW, sc.len);
+        ctx.lineTo(-botW, sc.len);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Soft top ceiling emitter lens glow
+      const lg = ctx.createRadialGradient(0, 12, 2, 0, 18, 68);
+      lg.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+      lg.addColorStop(0.4, `${f.accent}44`);
+      lg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.moveTo(tx - 65, 0); ctx.lineTo(tx + 55, 0);
-      ctx.lineTo(tx + 185, 780); ctx.lineTo(tx + 25, 780);
-      ctx.closePath(); ctx.fill();
+      ctx.arc(0, 18, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle floating dust motes illuminated inside the spotlight beam
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.42)';
+      for (let m = 0; m < 4; m++) {
+        const mp = (t * 0.14 + i * 0.31 + m * 0.25) % 1;
+        const my = 120 + mp * 540;
+        const mx = Math.sin(t * 1.1 + m * 2.3 + i) * (24 + mp * 58);
+        const mr = (1.1 + (m % 2) * 0.8) * Math.sin(mp * Math.PI);
+        if (mr > 0.2) {
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     }
     ctx.restore();
 
@@ -606,6 +697,22 @@ const worldBackdrop = new CustomNode2D({
     deckGrad.addColorStop(1, '#0f172a');
     ctx.fillStyle = deckGrad;
     ctx.beginPath(); ctx.ellipse(360, iy - 2, 226, 40, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Dynamic spotlight pools gliding across the floating stage deck
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const hit of spotPoolHits) {
+      const clampedX = Math.max(195, Math.min(525, hit.x));
+      const pg = ctx.createRadialGradient(clampedX, iy - 2, 6, clampedX, iy - 2, 92);
+      pg.addColorStop(0, `rgba(224, 242, 254, ${(hit.alpha * 0.72).toFixed(3)})`);
+      pg.addColorStop(0.5, `${f.accent}24`);
+      pg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(clampedX, iy - 2, 92, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
 
     // Side crystal clusters perched on the island rim
     drawCrystalCluster(ctx, 168, iy + 2, 0.68, f.accent, false);
@@ -692,11 +799,11 @@ scene.add(worldBackdrop);
 const lightBurst = new LightBurst2D({
   x: HOME_X,
   y: HOME_Y - 12,
-  rayCount: 14,
-  innerRadius: 28,
-  outerRadius: 310,
+  rayCount: 12,
+  innerRadius: 34,
+  outerRadius: 270,
   color: FEATURES[0].accent,
-  basePower: 0.26,
+  basePower: 0.13,
   zIndex: 4,
 });
 const backParticles = new SpriteParticlePool({ max: 140, zIndex: 6 });
@@ -1054,34 +1161,347 @@ fizzy.onPointerUp(() => {
 
 scene.add(fizzy);
 
-// Stage-wide tap/drag pad for Particles & Shockwave modes
-const stagePad = new Node2D({ x: 360, y: 540, width: 700, height: 620, anchor: 'center', interactive: true, zIndex: 10 });
-stagePad.onSwipe((evt) => {
-  if (curFeat().id === 'particles' || curFeat().id === 'shocktrail') return;
-  if (evt.direction === 'left') {
-    audio.playEffect('click');
-    selectFeature((featIdx + 1) % FEATURES.length);
-  } else if (evt.direction === 'right') {
-    audio.playEffect('click');
-    selectFeature((featIdx + FEATURES.length - 1) % FEATURES.length);
+// ---------- 2D Skeletal Rig Mascots (@tinyfizz/fizzjs-rig — HD Art Manifest + Vector) ----------
+const RIG_PALETTES = ['soda', 'peach', 'yuzu'];
+const RIG_EXPRESSIONS = [
+  { id: 'idle', zh: '😊 灵动默认', en: '😊 Happy Idle', btnZh: '😊 表情', btnEn: '😊 Face' },
+  { id: 'starry', zh: '🤩 星星眼', en: '🤩 Starry Eyes', btnZh: '🤩 星星', btnEn: '🤩 Star' },
+  { id: 'wink', zh: '😉 俏皮 Wink', en: '😉 Playful Wink', btnZh: '😉 Wink', btnEn: '😉 Wink' },
+  { id: 'goofy', zh: '🤪 调皮吐舌', en: '🤪 Goofy Tongue', btnZh: '🤪 吐舌', btnEn: '🤪 Goof' },
+  { id: 'shy', zh: '🥺 委屈泪眼', en: '🥺 Shy & Teary', btnZh: '🥺 委屈', btnEn: '🥺 Shy' },
+  { id: 'angry', zh: '😤 气鼓鼓', en: '😤 Pouty Angry', btnZh: '😤 生气', btnEn: '😤 Mad' },
+];
+let rigPaletteIdx = 0;
+let rigExprIdx = 0;
+let rigActionMode = 'idle';
+let strikeTimer = null;
+let rigRenderSource = 'hd'; // 'hd' (createRigFromManifest PNG art) | 'vector' (pure-curve cel/glass)
+
+const fizzRig = createFizzMascot({
+  x: HOME_X,
+  y: HOME_Y + 34,
+  scale: 1.38,
+  zIndex: 15,
+});
+fizzRig.rig.visible = false;
+scene.add(fizzRig.rig);
+
+// Load industry-standard Rig Manifest (rig.manifest.json) + 7 HD rounded-joint transparent PNGs
+let fizzyHd = null;
+fetch('./assets/fizzy-hd/rig.manifest.json')
+  .then((res) => res.json())
+  .then(async (manifest) => {
+    const images = [];
+    const built = createRigFromManifest(
+      manifest,
+      (def) => {
+        const img = new Image();
+        img.src = def.image;
+        images.push(img.decode());
+        const w = def.width || 100;
+        const h = def.height || 100;
+        const px = def.pivotX ?? 0.5;
+        const py = def.pivotY ?? 0.5;
+        return new CustomNode2D({
+          draw(ctx) {
+            if (!img.complete || img.naturalWidth === 0) return;
+            ctx.drawImage(img, -w * px, -h * py, w, h);
+          },
+        });
+      },
+      { x: HOME_X, y: HOME_Y + 12, zIndex: 15 },
+    );
+    built.rig.scaleX = 1.06;
+    built.rig.scaleY = 1.06;
+    built.rig.visible = curFeat().id === 'rig' && rigRenderSource === 'hd';
+    built.poses.definePose('idle', {
+      body: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
+      head: { rotation: 0 },
+      leftLeg: { rotation: 0 },
+      rightLeg: { rotation: 0 },
+      leftArm: { rotation: 0.08 },
+      rightArm: { rotation: -0.08 },
+      tail: { rotation: 0 },
+    });
+
+    // Attach live facial expression + natural BlinkController overlay onto HD artwork head bone!
+    const hdBlink = built.rig.use(new BlinkController({ minIntervalMs: 2400, maxIntervalMs: 4500, blinkDurationMs: 135 }));
+    const drawStar4 = (ctx, x, y, rO, rI) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y - rO); ctx.lineTo(x + rI, y - rI);
+      ctx.lineTo(x + rO, y); ctx.lineTo(x + rI, y + rI);
+      ctx.lineTo(x, y + rO); ctx.lineTo(x - rI, y + rI);
+      ctx.lineTo(x - rO, y); ctx.lineTo(x - rI, y - rI);
+      ctx.closePath();
+    };
+    const maskFacePatch = (ctx, x, y, rx, ry) => {
+      const mg = ctx.createRadialGradient(x, y, Math.min(rx, ry) * 0.45, x, y, Math.max(rx, ry));
+      mg.addColorStop(0, '#CCEEFD');
+      mg.addColorStop(0.75, '#C4EAFB');
+      mg.addColorStop(1, 'rgba(196, 234, 251, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const hdFaceOverlay = new CustomNode2D({
+      zIndex: 10,
+      draw(ctx) {
+        const expr = RIG_EXPRESSIONS[rigExprIdx].id;
+        const isBlink = hdBlink.isBlinking;
+        const t = globalTime * 0.001;
+        const lex = -34.5, rex = 34.5, ey = -32.5;
+        const mx = 0, my = -4.2;
+
+        // 1. Natural blink on both eyes (or closed happy eyes)
+        if (isBlink && expr !== 'starry' && expr !== 'wink') {
+          for (const ex of [lex, rex]) {
+            maskFacePatch(ctx, ex, ey, 21, 21);
+            ctx.strokeStyle = '#1D3557';
+            ctx.lineWidth = 3.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ex - 13, ey + 2);
+            ctx.quadraticCurveTo(ex, ey - 10, ex + 13, ey + 2);
+            ctx.stroke();
+          }
+          return;
+        }
+
+        if (expr === 'starry') {
+          // Glowing rotating golden 4-point stars inside BOTH HD painted eyes + aura stars!
+          for (const ex of [lex, rex]) {
+            ctx.save();
+            ctx.translate(ex, ey + 1);
+            ctx.rotate(Math.sin(t * 4.5) * 0.24);
+            const sg = ctx.createRadialGradient(0, 0, 1, 0, 0, 12);
+            sg.addColorStop(0, '#FFFFFF');
+            sg.addColorStop(0.5, '#FDE047');
+            sg.addColorStop(1, '#D97706');
+            drawStar4(ctx, 0, 0, 11.5, 4.0);
+            ctx.fillStyle = sg;
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#FDE047';
+          drawStar4(ctx, -68, -62 + Math.sin(t * 5) * 5, 8.5, 2.8); ctx.fill();
+          drawStar4(ctx, 68, -56 + Math.cos(t * 5.5) * 5, 7.5, 2.5); ctx.fill();
+        } else if (expr === 'wink') {
+          // Close right eye into a playful wink + floating rosy heart!
+          maskFacePatch(ctx, rex, ey, 22, 22);
+          ctx.strokeStyle = '#1D3557';
+          ctx.lineWidth = 3.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(rex - 11, ey - 5);
+          ctx.quadraticCurveTo(rex + 4, ey + 2, rex - 11, ey + 8);
+          ctx.stroke();
+
+          // Cute cat-smile over mouth
+          maskFacePatch(ctx, mx, my, 20, 14);
+          ctx.strokeStyle = '#1D3557';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-10, my - 2);
+          ctx.quadraticCurveTo(-5, my + 4, 0, my - 1);
+          ctx.quadraticCurveTo(5, my + 4, 10, my - 2);
+          ctx.stroke();
+
+          // Floating pink heart near right cheek
+          const hx = 64, hy = -52 + Math.sin(t * 4.2) * 5;
+          ctx.fillStyle = '#FB7185';
+          ctx.beginPath();
+          ctx.moveTo(hx, hy + 7);
+          ctx.bezierCurveTo(hx - 12, hy - 2, hx - 8, hy - 12, hx, hy - 5);
+          ctx.bezierCurveTo(hx + 8, hy - 12, hx + 12, hy - 2, hx, hy + 7);
+          ctx.fill();
+        } else if (expr === 'goofy') {
+          // Cheeky pink tongue sticking out + cute playful wink-tilt
+          maskFacePatch(ctx, mx, my, 19, 14);
+          ctx.strokeStyle = '#1D3557';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(mx, my - 4, 10, 0.18, Math.PI - 0.18);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(mx - 6, my + 2);
+          ctx.quadraticCurveTo(mx + 1, my + 18, mx + 8, my + 2);
+          ctx.closePath();
+          ctx.fillStyle = '#FB7185';
+          ctx.fill();
+          ctx.stroke();
+        } else if (expr === 'shy') {
+          // Shimmering watery tear-pools along lower eyes + trembling wavy mouth + sweatdrop!
+          for (const ex of [lex, rex]) {
+            ctx.fillStyle = 'rgba(224, 249, 255, 0.88)';
+            ctx.beginPath();
+            ctx.ellipse(ex, ey + 11, 11, 3.6 + Math.sin(t * 7) * 0.7, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          maskFacePatch(ctx, mx, my, 20, 14);
+          ctx.strokeStyle = '#1D3557';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-9, my + 1);
+          ctx.quadraticCurveTo(-4.5, my - 3.5, 0, my + 1);
+          ctx.quadraticCurveTo(4.5, my - 3.5, 9, my + 1);
+          ctx.stroke();
+
+          // Animated anime sweatdrop on temple
+          const dx = 56, dy = -58 + ((t * 14) % 10);
+          ctx.fillStyle = '#7DD3FC';
+          ctx.strokeStyle = '#4876B0';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy - 9);
+          ctx.bezierCurveTo(dx + 6.5, dy, dx + 5, dy + 8, dx, dy + 8);
+          ctx.bezierCurveTo(dx - 5, dy + 8, dx - 6.5, dy, dx, dy - 9);
+          ctx.fill();
+          ctx.stroke();
+        } else if (expr === 'angry') {
+          // Slanted fierce anime brows + pouting frown + throbbing 💢 pop mark!
+          ctx.strokeStyle = '#1D3557';
+          ctx.lineWidth = 3.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lex - 12, ey - 19); ctx.lineTo(lex + 11, ey - 12);
+          ctx.moveTo(rex + 12, ey - 19); ctx.lineTo(rex - 11, ey - 12);
+          ctx.stroke();
+
+          maskFacePatch(ctx, mx, my, 20, 14);
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-9, my + 3);
+          ctx.quadraticCurveTo(0, my - 5, 9, my + 3);
+          ctx.stroke();
+
+          const ax = 52, ay = -66 + Math.sin(t * 14) * 1.5;
+          ctx.strokeStyle = '#F43F5E';
+          ctx.lineWidth = 3.2;
+          for (const [vx, vy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            ctx.beginPath();
+            ctx.moveTo(ax + vx * 2.5, ay + vy * 9);
+            ctx.quadraticCurveTo(ax + vx * 2.5, ay + vy * 2.5, ax + vx * 9, ay + vy * 2.5);
+            ctx.stroke();
+          }
+        }
+      },
+    });
+    const hdHead = built.rig.getBone('head');
+    if (hdHead) hdHead.attach(hdFaceOverlay);
+    built.blink = hdBlink;
+
+    await Promise.all(images);
+    if (curFeat().id === 'rig') stopRigAction();
+    fizzyHd = built;
+    scene.add(built.rig);
+    syncRigVisibility();
+    if (curFeat().id === 'rig') rebuildActions();
+  })
+  .catch(() => {
+    rigRenderSource = 'vector';
+    syncRigVisibility();
+  });
+
+function syncRigVisibility() {
+  const isRig = curFeat().id === 'rig';
+  const useHd = isRig && rigRenderSource === 'hd' && Boolean(fizzyHd);
+  fizzRig.rig.visible = isRig && !useHd;
+  if (fizzyHd) fizzyHd.rig.visible = useHd;
+}
+
+function getActiveRigPoses() {
+  return (rigRenderSource === 'hd' && fizzyHd) ? fizzyHd.poses : fizzRig.poses;
+}
+
+function impulseActiveRig(strength = 1.0) {
+  fizzRig.impulseAll(strength);
+  if (fizzyHd && fizzyHd.springs && fizzyHd.springs.tail) {
+    fizzyHd.springs.tail.impulse({ rotation: 6.2 * strength });
   }
-}, 48);
-stagePad.onPointerDown((evt) => {
-  const id = curFeat().id;
-  if (id === 'particles') {
-    castParticles(evt.designX, evt.designY);
-  } else if (id === 'shocktrail') {
-    shockwaves.emit({ x: evt.designX, y: evt.designY, startRadius: 16, endRadius: 230, color: curFeat().accent, lineWidth: 12, durationMs: 480, blendMode: 'lighter' });
+}
+
+function stopRigAction() {
+  strikeTimer?.cancel();
+  strikeTimer = null;
+  getActiveRigPoses().stop();
+  rigActionMode = 'idle';
+}
+
+function setRigAction(mode) {
+  const previous = rigActionMode;
+  stopRigAction();
+  rigActionMode = mode;
+  if (previous === 'goofyWalk' || previous === 'run' || mode === 'goofyWalk' || mode === 'run') {
+    rebuildActions();
+  }
+  const poses = getActiveRigPoses();
+  if (mode === 'idle') {
+    poses.transitionTo('idle', { durationMs: 180 });
+  } else if (mode === 'goofyWalk') {
+    poses.defineClip('goofyWalk', createWalkClip({ exaggeration: 1.2, sameSideArms: true, bounce: 10 }));
+    poses.play('goofyWalk', { blendMs: 120 });
+    impulseActiveRig(0.9);
+  } else if (mode === 'run') {
+    poses.defineClip('run', createRunClip({ exaggeration: 1.15, sameSideArms: false }));
+    poses.play('run', { blendMs: 100 });
+  } else if (mode === 'jump') {
+    poses.defineClip('jump', createJumpClip({ exaggeration: 1.15, height: 68 }));
+    poses.play('jump', {
+      blendMs: 60,
+      loop: false,
+      onComplete: () => {
+        impulseActiveRig(1.2);
+        frontParticles.sparkle({ x: HOME_X, y: HOME_Y + 112, count: 16, sprite: sprites.star, size: 32 });
+        setRigAction('idle');
+      },
+    });
+    impulseActiveRig(1.0);
     audio.playEffect('pop');
+  } else if (mode === 'strike') {
+    poses.defineClip('strike', createStrikeClip({ exaggeration: 1.25, direction: 1, strikeArm: 'rightArm' }));
+    poses.play('strike', { blendMs: 50, loop: false, onComplete: () => setRigAction('idle') });
+    strikeTimer = scene.after(Math.round(420 * 0.44), () => {
+      const hx = HOME_X + 120;
+      const hy = HOME_Y + 10;
+      const P = fizzRig.getPalette();
+      hitStop.trigger(55, 0);
+      shockwaves.emit({ x: hx, y: hy, startRadius: 16, endRadius: 185, color: P.accent, lineWidth: 11, durationMs: 380, blendMode: 'lighter' });
+      frontParticles.sparkle({ x: hx, y: hy, count: 24, sprite: sprites.star, speed: 300, size: 42 });
+      speedLines.trigger(260, 0.85, 'rgba(56, 189, 248, 0.65)');
+      screenFx.flash('#ffffff', 110, 0.22);
+      impulseActiveRig(1.5);
+      audio.playEffect('win');
+    });
   }
-});
-stagePad.onDrag((evt) => {
-  const id = curFeat().id;
-  trailA.color = curFeat().accent;
-  trailA.push(evt.designX, evt.designY);
-  if (id === 'particles') castParticles(evt.designX, evt.designY, true);
-});
-scene.add(stagePad);
+}
+
+scene.add(createStagePad({
+  feature: () => curFeat().id,
+  navigate(delta) {
+    audio.playEffect('click');
+    selectFeature((featIdx + FEATURES.length + delta) % FEATURES.length);
+  },
+  aim(x, y) {
+    fizzRig.setLookTarget(x, y, true);
+    fizzyHd?.gaze?.setTarget(x, y);
+  },
+  jump() {
+    (fizzyHd?.rig.visible ? fizzyHd : fizzRig).blink.triggerBlink();
+    setRigAction('jump');
+  },
+  particles: castParticles,
+  shockwave(x, y) {
+    shockwaves.emit({ x, y, startRadius: 16, endRadius: 230, color: curFeat().accent, lineWidth: 12, durationMs: 480, blendMode: 'lighter' });
+    audio.playEffect('pop');
+  },
+  trail(x, y) {
+    trailA.color = curFeat().accent;
+    trailA.push(x, y);
+  },
+}));
 
 // ---------- DnD Star Treats (fizzjs/dnd — feed directly into Fizzy!) ----------
 const fizzyZone = createDropZone(fizzy, {
@@ -1557,6 +1977,52 @@ function rebuildActions() {
 
   if (id === 'motion') {
     actionRow.add(mk(i18n.t('btnJump'), '#7c3aed', bounceFizzy, 224), mk(i18n.t('btnOutfit'), '#a21caf', cycleOutfit, 224));
+  } else if (id === 'rig') {
+    const isHd = rigRenderSource === 'hd' && Boolean(fizzyHd);
+    const movement = rigActionMode === 'goofyWalk' ? 'btnRigRun' : rigActionMode === 'run' ? 'btnRigStop' : 'btnRigWalk';
+    const curExp = RIG_EXPRESSIONS[rigExprIdx];
+    const exprLabel = `${i18n.locale === 'zh-CN' ? curExp.btnZh : curExp.btnEn} ${rigExprIdx + 1}/${RIG_EXPRESSIONS.length}`;
+    actionRow.add(
+      mk(i18n.t(isHd ? 'btnRigSourceHd' : 'btnRigSourceVec'), isHd ? '#0284c7' : '#0d9488', () => {
+        if (!fizzyHd) {
+          toast.show(i18n.locale === 'zh-CN' ? '原画暂不可用' : 'HD art unavailable', 1100);
+          return;
+        }
+        stopRigAction();
+        rigRenderSource = isHd ? 'vector' : 'hd';
+        syncRigVisibility();
+        setRigAction('idle');
+        impulseActiveRig(0.9);
+        frontParticles.sparkle({ x: HOME_X, y: HOME_Y, count: 16, sprite: sprites.star, size: 34 });
+        audio.playEffect('coin');
+        rebuildActions();
+      }, 116),
+      mk(exprLabel, '#ec4899', () => {
+        rigExprIdx = (rigExprIdx + 1) % RIG_EXPRESSIONS.length;
+        const exp = RIG_EXPRESSIONS[rigExprIdx];
+        fizzRig.setExpression(exp.id);
+        impulseActiveRig(0.85);
+        toast.show(`${i18n.locale === 'zh-CN' ? exp.zh : exp.en} (${rigExprIdx + 1}/${RIG_EXPRESSIONS.length})`, 1100);
+        audio.playEffect('pop');
+        rebuildActions();
+      }, 134),
+      mk(i18n.t(movement), movement !== 'btnRigWalk' ? '#9333ea' : '#4f46e5', () => {
+        setRigAction(rigActionMode === 'goofyWalk' ? 'run' : (rigActionMode === 'run' ? 'idle' : 'goofyWalk'));
+        audio.playEffect('pop');
+      }, 116),
+      mk(i18n.t('btnRigStrike'), '#ea580c', () => {
+        setRigAction('strike');
+      }, 116),
+      isHd
+        ? mk(i18n.t('btnJump'), '#0f766e', () => setRigAction('jump'), 108)
+        : mk(i18n.t('btnRigSkin'), '#0f766e', () => {
+            rigPaletteIdx = (rigPaletteIdx + 1) % RIG_PALETTES.length;
+            fizzRig.setPalette(RIG_PALETTES[rigPaletteIdx]);
+            fizzRig.impulseAll(1.0);
+            frontParticles.sparkle({ x: HOME_X, y: HOME_Y, count: 18, sprite: sprites.star, size: 36 });
+            audio.playEffect('coin');
+          }, 108),
+    );
   } else if (id === 'liquid') {
     actionRow.add(
       mk(i18n.t('btnSurge'), '#0284c7', () => {
@@ -1654,11 +2120,17 @@ function rebuildActions() {
 }
 
 function selectFeature(idx) {
+  if (curFeat().id === 'rig') stopRigAction();
   featIdx = Math.max(0, Math.min(FEATURES.length - 1, idx));
   dashActive = false;
   autoTimer = 0;
   autoStepIdx = 0;
   const f = curFeat();
+
+  const isRig = f.id === 'rig';
+  fizzy.visible = !isRig;
+  syncRigVisibility();
+  if (isRig) setRigAction('idle');
 
   for (let i = 0; i < treats.length; i++) treats[i].visible = f.id === 'dnd';
   physicsLayer.visible = f.id === 'physics';
@@ -1781,7 +2253,19 @@ scene.onUpdate = (dtMs) => {
   globalTime += dtMs;
   const t = globalTime * 0.001;
   // Fizzy micro-breathe only when at full stage scale
-  if (curFeat().id !== 'grid') fizzyBreathe.update(dtMs);
+  if (curFeat().id === 'rig') {
+    fizzRig.updateDetails(dtMs, rigActionMode === 'idle');
+    if (fizzyHd && rigRenderSource === 'hd' && rigActionMode === 'idle' && !fizzyHd.poses.isPlaying) {
+      const b = Math.sin(t * 2.4);
+      const hb = fizzyHd.rig.getBone('body');
+      if (hb) {
+        hb.scaleX = 1 - b * 0.012;
+        hb.scaleY = 1 + b * 0.016;
+      }
+    }
+  } else if (curFeat().id !== 'grid') {
+    fizzyBreathe.update(dtMs);
+  }
   springs.update(dtMs);
 
   // Continuous living motion when not dashing: graceful figure-8 hover + banking tilt + liquid slosh!

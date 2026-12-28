@@ -2,6 +2,8 @@
 
 FizzJS 将 **宿主无关运行时核心**、**零 DOM 2D 场景图与声明式布局引擎**、**游戏爽感反馈（`juice`）**、**平台宿主适配器** 与 **AI 交付套件** 清晰解耦，并通过单向依赖铁律与子路径导出严格守卫包体。
 
+> 还在做技术选型？查看 **[与主流 2D 游戏 JS SDK 选型对比](./comparison.md)**（Kontra.js / LeaferJS / LittleJS / KAPLAY / FizzJS）。
+
 ---
 
 ## 1. 分层架构总览
@@ -16,6 +18,7 @@ flowchart TD
 
     subgraph Official["官方可选扩展包（@tinyfizz/*）"]
         Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
+        Rig["@tinyfizz/fizzjs-rig\nRig2D · Bone2D · PosePlayer"]
         Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask"]
         MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
     end
@@ -32,6 +35,7 @@ flowchart TD
     Logic --> Platform
     Theme --> Core
     Motion --> R2D
+    Rig --> R2D
     Effects --> R2D
     MiniHost --> Core
     Toolkit --> R2D
@@ -39,6 +43,10 @@ flowchart TD
     R2D --> Core
     Host --> Core
 ```
+
+### 分层角色动画
+
+使用 `@tinyfizz/fizzjs-rig` 将显示节点挂到 `Bone2D` 骨骼树上。可以直接构建 `Rig2D`，也可以调用 `createRigFromManifest(manifest, resolvePart)` 将各个部件映射到显示节点。将骨架加入场景后，场景会自动驱动更新。每帧先由 `PosePlayer` 计算姿势，再叠加 `SpringFollow`、`LookAt2D` 和 `BlinkController` 的效果。播放动画和切换姿势时，弹性跟随、视线追踪和眨眼仍会生效。
 
 ---
 

@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0",
+  "id": "fizzy-hd",
+  "name": "Fizzy (HD Original Artwork)",
+  "lod": "fullBody",
+  "bones": 7,
+  "parts": 7,
+  "features": ["walk", "run", "jump", "strike", "springTail", "lookAt"],
+  "skeleton": [
+    {
+      "name": "body",
+      "image": "./assets/fizzy-hd/torso.png",
+      "width": 106,
+      "height": 134,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "children": [
+        {
+          "name": "tail",
+          "x": 26,
+          "y": 28,
+          "zIndex": -5,
+          "image": "./assets/fizzy-hd/tail.png",
+          "width": 132,
+          "height": 114,
+          "pivotX": 0.14,
+          "pivotY": 0.78
+        },
+        {
+          "name": "leftLeg",
+          "x": -23,
+          "y": 42,
+          "zIndex": -3,
+          "image": "./assets/fizzy-hd/left-leg.png",
+          "width": 52,
+          "height": 100,
+          "pivotX": 0.54,
+          "pivotY": 0.18
+        },
+        {
+          "name": "rightLeg",
+          "x": 23,
+          "y": 42,
+          "zIndex": -3,
+          "image": "./assets/fizzy-hd/right-leg.png",
+          "width": 52,
+          "height": 100,
+          "pivotX": 0.46,
+          "pivotY": 0.18
+        },
+        {
+          "name": "leftArm",
+          "x": -36,
+          "y": -30,
+          "zIndex": -2,
+          "image": "./assets/fizzy-hd/left-arm.png",
+          "width": 72,
+          "height": 89,
+          "pivotX": 0.76,
+          "pivotY": 0.22
+        },
+        {
+          "name": "rightArm",
+          "x": 36,
+          "y": -30,
+          "zIndex": -2,
+          "image": "./assets/fizzy-hd/right-arm.png",
+          "width": 72,
+          "height": 89,
+          "pivotX": 0.24,
+          "pivotY": 0.22
+        },
+        {
+          "name": "head",
+          "x": 0,
+          "y": -54,
+          "zIndex": 6,
+          "image": "./assets/fizzy-hd/head.png",
+          "width": 154,
+          "height": 167,
+          "pivotX": 0.5,
+          "pivotY": 0.86
+        }
+      ]
+    }
+  ],
+  "controllers": {
+    "springs": [
+      { "bone": "tail", "stiffness": 165, "damping": 8.5, "inertiaGain": 0.55 }
+    ],
+    "lookAt": {
+      "bone": "head",
+      "maxRotation": 0.14,
+      "maxOffsetX": 6,
+      "maxOffsetY": 4,
+      "range": 280,
+      "smoothSpeed": 8.5
+    }
+  }
+}

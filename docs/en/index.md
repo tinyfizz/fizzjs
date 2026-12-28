@@ -4,20 +4,39 @@ Welcome to **FizzJS** — an ultra-light, contract-safe zero-DOM, AI-native 2D c
 
 > **Status**: `v0.8.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 4-package tarball + TypeScript consumer verification.
 
-[简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](../../REFERENCE.md) · [Changelog (`CHANGELOG.md`)](../../CHANGELOG.md) · [AI Skill](../../skills/fizzjs/SKILL.md)
+[简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [Changelog (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 
 ---
 
-## Guide Index
+## Choose Your Path
 
-1. **[Architecture & Design](./architecture.md)**
-   Sharpened positioning, 5-engine selection matrix, module boundaries, `HostAdapter` contract, World vs. Fixed HUD layers, declarative layout pipeline, and verified bundle budgets.
-2. **[Getting Started](./getting-started.md)**
-   Subpath imports, declarative `SafeBox2D` + `Stack2D` + `Button2D` + `fizzjs/juice` example, race-safe Douyin Station dual-scene pattern, and portable asset rules.
-3. **[API Specification](./api-design.md)**
-   Complete interface contract for `fizzjs/core`, `fizzjs/2d` (including layout containers and CJK multiline `Text2D`), `fizzjs/juice`, and `fizzjs/host/*`.
-4. **[Platform Compatibility & Contracts](./platform-compatibility.md)**
-   Platform maturity matrix, Canvas 2D contract redlines enforced by `npm run check`, build-time channel isolation, and release verification checklist.
+### Beginners & AI-Driven Creators
+New to game engines? Follow this short path to ship your first playable game:
+
+1. **[SDK Comparison](./comparison.md)** — See how FizzJS compares with Kontra.js, LeaferJS, LittleJS, and KAPLAY in 30 seconds.
+2. **[Getting Started](./getting-started.md)** — Copy a minimal declarative example with safe-area HUD and game juice.
+3. **Try the [Live Demo](../demo/)** — Feel the responsive layout and tap feedback directly in the browser.
+4. **Build with AI**: Give [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) or [`SKILL.md`](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md) to Claude, Cursor, or ChatGPT to avoid brittle hardcoded coordinates.
+
+### Professional Developers & Publishing Teams
+Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and release gates? Start here:
+
+1. **[SDK Comparison](./comparison.md)** — Compare footprints, rendering backends, and minigame redline safety across 5 engines.
+2. **[Architecture & Design](./architecture.md)** — Layered architecture, dependency rules, World/HUD separation, coordinates, and bundle budgets.
+3. **[API Specification](./api-design.md)** — Complete interface contract for `HostAdapter`, `fizzjs/core`, `fizzjs/2d`, `fizzjs/juice`, and subpaths.
+4. **[Platform Compatibility](./platform-compatibility.md)** — Maturity matrix, `npm run check` redlines, and pre-release checklist.
+
+---
+
+## Full Guide Index
+
+| Group | Guide | Summary |
+| :--- | :--- | :--- |
+| Start & Compare | **[SDK Comparison](./comparison.md)** | 5-engine selection matrix, when to pick FizzJS, and verified gzip sizes |
+| Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, race-safe Douyin Station pattern |
+| Core Guides | **[Architecture & Design](./architecture.md)** | Layer diagram, `HostAdapter` contract, declarative layout pipeline |
+| Core Guides | **[API Specification](./api-design.md)** | `core`, `2d` (layouts & CJK `Text2D`), `juice`, and official extensions |
+| Shipping | **[Platform Compatibility](./platform-compatibility.md)** | Platform matrix, Canvas 2D redlines, channel isolation, release checklist |
 
 ---
 

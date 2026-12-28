@@ -4,20 +4,39 @@
 
 > **当前状态**：`v0.8.0` —— 三层引擎边界（`fizzjs` 核心包 + `@tinyfizz/fizzjs-*` 官方扩展包 + 业务平台层），配套自动化零 DOM 红线检查、分级 gzip 体积守卫、Node.js 无头回归测试与 4 包离线打包 + TypeScript 消费校验。
 
-[English Documentation](../en/index.md) · [单页速查 (`REFERENCE.md`)](../../REFERENCE.md) · [更新日志 (`CHANGELOG.md`)](../../CHANGELOG.md) · [AI Skill](../../skills/fizzjs/SKILL.md)
+[English Documentation](../en/index.md) · [单页速查 (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [更新日志 (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 
 ---
 
-## 文档导航
+## 按你的身份快速开始
 
-1. **[架构设计](./architecture.md)**
-   聚焦定位与 5 引擎选型矩阵、模块分层与依赖铁律、`HostAdapter` 宿主契约、World/HUD 分层、声明式布局管线与实测包体预算。
-2. **[快速开始](./getting-started.md)**
-   子路径按需导入、基于 `SafeBox2D` + `Stack2D` + `Button2D` + `fizzjs/juice` 的标准示例、防异步竞态的抖音小站双场景接入与跨端素材规范。
-3. **[API 设计规范](./api-design.md)**
-   完整定义 `fizzjs/core`、`fizzjs/2d`（含布局容器与多行中文 `Text2D`）、`fizzjs/juice` 及 `fizzjs/host/*` 接口契约。
-4. **[多端兼容与容器红线](./platform-compatibility.md)**
-   平台成熟度矩阵、由 `npm run check` 强制校验的 Canvas 2D 红线、构建期渠道隔离与发版验收清单。
+### 我是小白开发者 / 用 AI 做游戏
+不懂底层渲染也没关系，按这个顺序看最快上手：
+
+1. **[引擎选型对比](./comparison.md)** — 30 秒搞懂 FizzJS 和 Kontra / Leafer / LittleJS / KAPLAY 有什么区别，适不适合你的想法。
+2. **[快速开始](./getting-started.md)** — 复制一段声明式代码，直接跑出带安全区布局和爽感特效的小游戏。
+3. **打开 [在线 Demo](../demo/)** — 先直观感受实际跑起来的点击反馈、布局与视觉效果。
+4. **交给 AI 写**：把 [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) 或 [`SKILL.md`](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md) 喂给 Claude / Cursor / ChatGPT，减少手算坐标翻车。
+
+### 我是专业开发者 / 多端发行团队
+关心包体预算、架构边界、零 DOM 合同与发布流水线，建议直接看：
+
+1. **[引擎选型对比](./comparison.md)** — 查看 5 引擎核心指标（包体、渲染底座、受限小游戏红线）对比。
+2. **[架构设计](./architecture.md)** — 模块分层、单向依赖铁律、`World`/`HUD` 分离、五层坐标系与实测包体预算。
+3. **[API 设计规范](./api-design.md)** — 完整定义 `HostAdapter`、`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 与按需子路径接口。
+4. **[多端兼容与容器红线](./platform-compatibility.md)** — 平台成熟度矩阵、`npm run check` 强制红线与发版前验收清单。
+
+---
+
+## 全部文档导航
+
+| 分组 | 文档 | 说明 |
+| :--- | :--- | :--- |
+| 入门与选型 | **[引擎选型对比](./comparison.md)** | 5 款主流 2D JS 引擎对比、选型建议与实测 gzip 体量 |
+| 入门与选型 | **[快速开始](./getting-started.md)** | 按需导入、最小可运行示例、抖音小站双场景接入与素材规范 |
+| 核心文档 | **[架构设计](./architecture.md)** | 分层架构图、`HostAdapter` 契约、声明式布局管线与包体预算 |
+| 核心文档 | **[API 设计规范](./api-design.md)** | `core`、`2d`（含布局容器与多行中文 `Text2D`）、`juice` 与扩展包 |
+| 多端发布 | **[多端兼容与容器红线](./platform-compatibility.md)** | 平台支持矩阵、Canvas 2D 红线、渠道合规隔离与验收清单 |
 
 ---
 

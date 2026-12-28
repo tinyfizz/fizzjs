@@ -1,0 +1,384 @@
+// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp, createRng } from 'fizzjs/core';
+import { Node2D, Rect2D, Scene2D } from 'fizzjs/2d';
+import { createHeadlessHost } from 'fizzjs/host/headless';
+import {
+  Bone2D,
+  Rig2D,
+  SpringFollow,
+  LookAt2D,
+  BlinkController,
+  PosePlayer,
+  createWalkClip,
+  createRunClip,
+  createJumpClip,
+  createStrikeClip,
+  createRigFromManifest,
+} from '../src/index.js';
+
+test('Rig2D builds declarative Bone2D hierarchy, attaches visuals, and resets poses', () => {
+  const headArt = new Rect2D({ width: 40, height: 40 });
+  const rig = new Rig2D({
+    x: 200,
+    y: 400,
+    bones: [
+      {
+        name: 'body',
+        y: 0,
+        children: [
+          { name: 'head', y: -80, attachment: headArt },
+          { name: 'tail', x: 40, y: -20 },
+        ],
+      },
+    ],
+  });
+
+  assert.ok(rig instanceof Node2D);
+  assert.deepEqual(rig.boneNames.sort(), ['body', 'head', 'tail']);
+  const head = rig.getBone('head');
+  const tail = rig.getBone('tail');
+  assert.ok(head instanceof Bone2D);
+  assert.equal(head.parent, rig.getBone('body'));
+  assert.equal(headArt.parent, head);
+
+  rig.setPose({
+    head: { rotation: 0.25, y: -10 },
+    tail: { rotation: -0.4 },
+  });
+  assert.equal(head.rotation, 0.25);
+  assert.equal(head.y, -90);
+  assert.equal(tail.rotation, -0.4);
+
+  rig.resetPose();
+  assert.equal(head.rotation, 0);
+  assert.equal(head.y, -80);
+  assert.equal(tail.rotation, 0);
+});
+
+test('SpringFollow applies impulse bounce and settles cleanly back to rest pose', () => {
+  const rig = new Rig2D({
+    bones: [{ name: 'body', children: [{ name: 'orange', y: -60 }] }],
+  });
+  const orange = rig.getBone('orange');
+  const spring = rig.use(new SpringFollow(orange, { stiffness: 260, damping: 18 }));
+
+  spring.impulse({ y: -300 });
+  rig.tick(16);
+  assert.ok(orange.y < -60, 'Impulse should lift orange above rest y');
+
+  for (let i = 0; i < 120; i++) rig.tick(16);
+  assert.ok(Math.abs(orange.y - (-60)) < 0.5, `Orange should settle back near -60, got ${orange.y}`);
+});
+
+test('LookAt2D smoothly tilts head toward target and relaxes back on clearTarget', () => {
+  const rig = new Rig2D({
+    bones: [{ name: 'head', y: -80 }],
+  });
+  const head = rig.getBone('head');
+  const gaze = rig.use(new LookAt2D(head, {
+    maxRotation: 0.12,
+    maxOffsetX: 10,
+    maxOffsetY: 6,
+    range: 200,
+    smoothSpeed: 10,
+    originX: 300,
+    originY: 300,
+  }));
+
+  gaze.setTarget(500, 300);
+  for (let i = 0; i < 40; i++) rig.tick(16);
+  assert.ok(head.rotation > 0.10 && head.rotation <= 0.121, `Expected rotation near +0.12, got ${head.rotation}`);
+  assert.ok(head.x > 8.5 && head.x <= 10.1, `Expected x near +10, got ${head.x}`);
+
+  gaze.clearTarget();
+  for (let i = 0; i < 60; i++) rig.tick(16);
+  assert.ok(Math.abs(head.rotation) < 0.01, 'Gaze should relax back to 0');
+});
+
+test('BlinkController blinks deterministically via eyeNode scaleY and open/closed toggle', () => {
+  const eye = new Bone2D({ name: 'eye' });
+  const openNode = new Rect2D({ width: 10, height: 10 });
+  const closedNode = new Rect2D({ width: 10, height: 2 });
+  const blink = new BlinkController({
+    eyeNode: eye,
+    openNode,
+    closedNode,
+    minIntervalMs: 500,
+    maxIntervalMs: 500,
+    blinkDurationMs: 100,
+    doubleBlinkChance: 0,
+    rng: createRng(42),
+  });
+
+  assert.equal(blink.isBlinking, false);
+  assert.equal(openNode.visible, true);
+  assert.equal(closedNode.visible, false);
+
+  blink.update(510);
+  assert.equal(blink.isBlinking, true);
+  assert.equal(eye.scaleY, 0.08);
+  assert.equal(openNode.visible, false);
+  assert.equal(closedNode.visible, true);
+
+  blink.update(110);
+  assert.equal(blink.isBlinking, false);
+  assert.equal(eye.scaleY, 1);
+  assert.equal(openNode.visible, true);
+  assert.equal(closedNode.visible, false);
+});
+
+test('PosePlayer transitions between static poses and loops walk clips with cross-fade', () => {
+  const rig = new Rig2D({
+    bones: [
+      {
+        name: 'body',
+        children: [
+          { name: 'leftLeg', x: -12, y: 20 },
+          { name: 'rightLeg', x: 12, y: 20 },
+        ],
+      },
+    ],
+  });
+  let completed = null;
+  const player = rig.use(new PosePlayer(rig, {
+    poses: {
+      smug: { body: { y: -8 }, leftLeg: { rotation: 0.2 } },
+    },
+    clips: {
+      walk: {
+        durationMs: 400,
+        loop: true,
+        keyframes: [
+          { t: 0, bones: { leftLeg: { rotation: 0.35 }, rightLeg: { rotation: -0.35 } } },
+          { t: 0.5, bones: { leftLeg: { rotation: -0.35 }, rightLeg: { rotation: 0.35 } } },
+        ],
+      },
+    },
+  }));
+
+  assert.equal(player.transitionTo('smug', { durationMs: 100, onComplete: (n) => { completed = n; } }), true);
+  rig.tick(50);
+  assert.ok(rig.getBone('body').y < 0 && rig.getBone('body').y > -8);
+  rig.tick(60);
+  assert.equal(rig.getBone('body').y, -8);
+  assert.equal(completed, 'smug');
+
+  assert.equal(player.play('walk', { blendMs: 0 }), true);
+  rig.tick(200); // t = 0.5
+  assert.ok(rig.getBone('leftLeg').rotation < -0.3);
+  assert.ok(rig.getBone('rightLeg').rotation > 0.3);
+  rig.tick(200); // wraps back to t = 0
+  assert.ok(rig.getBone('leftLeg').rotation > 0.3);
+});
+
+test('Rig2D integrates with FizzApp scene lifecycle and respects app.timeScale === 0', () => {
+  const host = createHeadlessHost({ width: 390, height: 844, dpr: 1 });
+  const app = createApp({ host });
+  const scene = new Scene2D();
+  const rig = new Rig2D({
+    bones: [{ name: 'head', y: -50 }],
+  });
+  const head = rig.getBone('head');
+  const spring = rig.use(new SpringFollow(head, { stiffness: 200, damping: 12 }));
+  scene.add(rig);
+  app.mount(scene);
+
+  spring.impulse({ y: -200 });
+  app.timeScale = 0;
+  app.step(32);
+  assert.equal(head.y, -50, 'Rig2D must stay frozen when app.timeScale === 0');
+
+  app.timeScale = 1;
+  app.step(32);
+  assert.ok(head.y < -50, 'Rig2D must advance when app.timeScale === 1');
+
+  app.destroy();
+  assert.equal(rig.destroyed, true);
+  assert.equal(spring.active, false);
+});
+
+test('Biomechanical presets support natural coordination and goofy comedy overrides (sameSideArms, exaggeration)', () => {
+  const naturalWalk = createWalkClip();
+  const goofyWalk = createWalkClip({ sameSideArms: true, exaggeration: 1.8 });
+
+  // Natural walk: leftLeg forward (+), leftArm backward (-)
+  assert.ok(naturalWalk.keyframes[0].bones.leftLeg.rotation > 0);
+  assert.ok(naturalWalk.keyframes[0].bones.leftArm.rotation < 0);
+  // Goofy 同手同脚 walk: leftLeg forward (+), leftArm ALSO forward (+) with exaggeration
+  assert.ok(goofyWalk.keyframes[0].bones.leftLeg.rotation > naturalWalk.keyframes[0].bones.leftLeg.rotation);
+  assert.ok(goofyWalk.keyframes[0].bones.leftArm.rotation > 0);
+
+  const run = createRunClip({ lean: -0.1 });
+  assert.ok(run.keyframes[0].bones.body.rotation < 0, 'Custom negative lean should allow comic lean-back run');
+
+  const jump = createJumpClip({ height: 80 });
+  assert.ok(jump.keyframes[1].bones.body.y > 0, 'Anticipation beat should crouch down first');
+  assert.ok(jump.keyframes[2].bones.body.y <= -80, 'Apex beat should reach jump height');
+
+  const strike = createStrikeClip({ direction: -1, strikeArm: 'leftArm', exaggeration: 1.5 });
+  assert.ok(strike.keyframes[1].bones.leftArm.rotation > 0, 'Wind-up pulls back opposite to strike direction');
+  assert.ok(strike.keyframes[2].bones.leftArm.rotation < 0, 'Snap strike whips forward in direction -1');
+});
+
+test('createRigFromManifest builds skeleton, attaches visuals, and auto-wires declared features gracefully', () => {
+  const manifest = {
+    id: 'goldie',
+    lod: 'LOD1',
+    bones: 7,
+    parts: ['body', 'head', 'tail', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'],
+    features: ['lookAt', 'springTail', 'blink', 'walk', 'strike'],
+    skeleton: [
+      {
+        name: 'body',
+        part: 'torso',
+        children: [
+          { name: 'head', part: 'head', y: -80 },
+          { name: 'tail', part: 'tail', x: 40, y: 30 },
+          { name: 'leftArm', part: 'leftArm', x: -45, y: -25 },
+          { name: 'rightArm', part: 'rightArm', x: 45, y: -25 },
+          { name: 'leftLeg', part: 'leftLeg', x: -24, y: 40 },
+          { name: 'rightLeg', part: 'rightLeg', x: 24, y: 40 },
+        ],
+      },
+    ],
+  };
+
+  let attachedCount = 0;
+  const built = createRigFromManifest(manifest, () => {
+    attachedCount += 1;
+    return new Rect2D({ width: 20, height: 20 });
+  }, { x: 300, y: 400 });
+
+  assert.equal(attachedCount, 7);
+  assert.equal(built.rig.boneNames.length, 7);
+  assert.ok(built.gaze, 'lookAt feature should auto-wire LookAt2D');
+  assert.ok(built.springs.tail, 'springTail feature should auto-wire SpringFollow');
+  assert.equal(built.blink, null, 'blink should gracefully skip when no eyes bone is present');
+  assert.equal(built.poses.play('walk'), true, 'walk feature should auto-register walk clip');
+  assert.equal(built.poses.play('strike'), true, 'strike feature should auto-register strike clip');
+
+  built.rig.tick(16);
+  built.rig.destroy();
+});
+
+test('Rig2D unifiedOutline runs Pass 1 drawOutline before Pass 2 child fill render', () => {
+  const host = createHeadlessHost({ width: 390, height: 844, dpr: 1 });
+  const app = createApp({ host });
+  const scene = new Scene2D();
+  const order = [];
+
+  const part = new Rect2D({ width: 20, height: 20 });
+  part.drawOutline = () => order.push('outline');
+  const origDraw = part._drawSelf.bind(part);
+  part._drawSelf = (ctx) => {
+    order.push('fill');
+    origDraw(ctx);
+  };
+
+  const rig = new Rig2D({
+    unifiedOutline: true,
+    outlineColor: '#3b2011',
+    outlineWidth: 10,
+    bones: [{ name: 'body', attachment: part }],
+  });
+  scene.add(rig);
+  app.mount(scene);
+  app.step(16);
+
+  assert.deepEqual(order.slice(0, 2), ['outline', 'fill'], 'Outline pass must execute before fill pass');
+  app.destroy();
+});
+
+test('Manifest constraints layer over clips and transitions without accumulating offsets', () => {
+  const { rig, gaze, blink, poses, springs } = createRigFromManifest({
+    skeleton: [{ name: 'head' }, { name: 'eyes' }, { name: 'tail' }],
+    features: ['lookAt', 'blink', 'springTail', 'walk'],
+    controllers: { lookAt: { smoothSpeed: 100, maxOffsetX: 8 } },
+  });
+  const head = rig.getBone('head');
+  const eyes = rig.getBone('eyes');
+  const tail = rig.getBone('tail');
+  gaze.setTarget(500, -100);
+  blink.triggerBlink();
+  springs.tail.impulse({ x: 100 });
+  poses.play('walk', { blendMs: 0 });
+  rig.tick(16);
+  assert.equal(eyes.scaleY, 0.08);
+  assert.ok(tail.x > 0);
+  assert.equal(head.x, 8);
+
+  poses.definePose('lean', { head: { x: 10 }, eyes: { scaleY: 2 } });
+  poses.transitionTo('lean', { durationMs: 64 });
+  rig.tick(32);
+  assert.equal(head.x, 15.5);
+  assert.equal(eyes.scaleY, 1.75 * 0.08);
+  rig.tick(32);
+  assert.equal(head.x, 18);
+  assert.equal(eyes.scaleY, 0.16);
+  rig.tick(50);
+  assert.equal(eyes.scaleY, 2);
+  assert.equal(head.x, 18);
+});
+
+test('Spring and gaze preserve nonzero ordinary Node2D transforms', () => {
+  const node = new Node2D({ x: 20, y: 30, rotation: 0.5 });
+  const spring = new SpringFollow(node);
+  spring.impulse({ x: 100, y: -50, rotation: 1 });
+  for (let i = 0; i < 300; i++) spring.update(16);
+  const checkRest = () => {
+    assert.ok(Math.abs(node.x - 20) < 1e-6);
+    assert.ok(Math.abs(node.y - 30) < 1e-6);
+    assert.ok(Math.abs(node.rotation - 0.5) < 1e-6);
+  };
+  checkRest();
+  const gaze = new LookAt2D(node);
+  gaze.update(16);
+  checkRest();
+  gaze.setTarget(500, 500).update(16);
+  assert.ok(node.x > 20 && node.y > 30 && node.rotation > 0.5);
+  gaze.clearTarget();
+  for (let i = 0; i < 200; i++) gaze.update(16);
+  checkRest();
+});
+
+test('Short one-shot clips reach the final keyframe before completion even at double speed', () => {
+  for (const speed of [1, 2]) {
+    const rig = new Rig2D({ bones: [{ name: 'body' }] });
+    const player = rig.use(new PosePlayer(rig));
+    player.defineClip('dash', {
+      durationMs: 60,
+      loop: false,
+      keyframes: [{ t: 0, bones: {} }, { t: 1, bones: { body: { x: 100 } } }],
+    });
+    const completed = [];
+    player.play('dash', { speed, onComplete: () => completed.push(rig.getBone('body').x) });
+    rig.tick(60 / speed);
+    rig.tick(16);
+    assert.deepEqual(completed, [100]);
+    assert.equal(rig.getBone('body').x, 100);
+  }
+});
+
+test('Multiple constraints on one bone unwind in reverse order across instant poses and removal', () => {
+  const rig = new Rig2D({ bones: [{ name: 'head', x: 20 }] });
+  const head = rig.getBone('head');
+  const gaze = rig.use(new LookAt2D(head, { smoothSpeed: 100 }));
+  const spring = rig.use(new SpringFollow(head));
+  const player = rig.use(new PosePlayer(rig, { poses: { lean: { head: { x: 10 } } } }));
+  gaze.setTarget(500, 0);
+  spring.impulse({ x: 100 });
+  rig.tick(16);
+  const offset = head.x - 20;
+  assert.ok(offset > 8);
+  player.transitionTo('lean', { durationMs: 0 });
+  assert.ok(Math.abs(head.x - (30 + offset)) < 1e-6);
+  rig.tick(0);
+  assert.ok(Math.abs(head.x - (30 + offset)) < 1e-6);
+  rig.unuse(gaze);
+  assert.ok(Math.abs(head.x - (30 + offset - 8)) < 1e-6);
+  for (let i = 0; i < 300; i++) rig.tick(16);
+  assert.ok(Math.abs(head.x - 30) < 1e-6);
+});

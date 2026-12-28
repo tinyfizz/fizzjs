@@ -1,6 +1,6 @@
 # API 设计规范（`v0.1`）
 
-本文档与源码 `.d.ts` 类型定义（`src/**/*.d.ts`）及单页速查 [REFERENCE.md](../../REFERENCE.md) 保持完全同步。
+本文档与源码 `.d.ts` 类型定义（`src/**/*.d.ts`）及单页速查 [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) 保持完全同步。
 
 ---
 

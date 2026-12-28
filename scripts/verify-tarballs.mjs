@@ -48,6 +48,7 @@ try {
     ROOT,
     path.join(ROOT, 'packages/motion'),
     path.join(ROOT, 'packages/effects'),
+    path.join(ROOT, 'packages/rig'),
     path.join(ROOT, 'packages/host-minigame'),
   ];
 
@@ -103,6 +104,7 @@ import { createWebHost } from 'fizzjs/host/web';
 import { createHeadlessHost } from 'fizzjs/host/headless';
 import { createSpringManager, Paperdoll2D } from '@tinyfizz/fizzjs-motion';
 import { createHitStop, Trail2D, ScreenFX2D } from '@tinyfizz/fizzjs-effects';
+import { Bone2D, Rig2D, SpringFollow, LookAt2D, BlinkController, PosePlayer } from '@tinyfizz/fizzjs-rig';
 import { createMinigameHost } from '@tinyfizz/fizzjs-host-minigame';
 import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
 
@@ -128,9 +130,16 @@ assert.ok(new DPad2D() instanceof Node2D);
 const trail = new Trail2D();
 const fx = new ScreenFX2D();
 const doll = new Paperdoll2D({ slots: ['body', 'hat'] });
+const rig = new Rig2D({ bones: [{ name: 'head', y: -50 }] });
 assert.ok(trail instanceof Node2D, 'Trail2D must share Node2D identity');
 assert.ok(fx instanceof Node2D, 'ScreenFX2D must share Node2D identity');
 assert.ok(doll instanceof Node2D, 'Paperdoll2D must share Node2D identity');
+assert.ok(rig instanceof Node2D, 'Rig2D must share Node2D identity');
+assert.ok(rig.getBone('head') instanceof Bone2D, 'Bone2D must share Bone2D identity');
+rig.use(new SpringFollow(rig.getBone('head')));
+rig.use(new LookAt2D(rig.getBone('head')));
+rig.use(new BlinkController({ eyeNode: rig.getBone('head') }));
+rig.use(new PosePlayer(rig));
 
 // End-to-end runtime verification
 const host = createHeadlessHost({ width: 390, height: 844, dpr: 1 });
@@ -157,7 +166,7 @@ assert.equal(hat.x, 50);
 
 app.destroy();
 assert.equal(hat.destroyed, true);
-console.log('Tarball verification passed across all 4 packages and 20 public entry points.');
+console.log('Tarball verification passed across all ${tarballs.length} packages.');
 `;
 
   const entryPath = path.join(consumerDir, 'verify.mjs');

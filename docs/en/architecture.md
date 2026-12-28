@@ -2,6 +2,8 @@
 
 FizzJS decouples the **host-agnostic runtime**, **zero-DOM 2D scene graph & layout engine**, **tactile feedback (`juice`)**, **platform host adapters**, and **optional extensions** behind strict unidirectional dependency rules and subpath exports.
 
+> Still evaluating options? Check the **[5-Engine SDK Comparison](./comparison.md)** (Kontra.js / LeaferJS / LittleJS / KAPLAY / FizzJS).
+
 ---
 
 ## 1. Layered Architecture Overview
@@ -16,6 +18,7 @@ flowchart TD
 
     subgraph Official["Official Optional Packages (@tinyfizz/*)"]
         Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
+        Rig["@tinyfizz/fizzjs-rig\nRig2D · Bone2D · PosePlayer"]
         Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask"]
         MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
     end
@@ -32,6 +35,7 @@ flowchart TD
     Logic --> Platform
     Theme --> Core
     Motion --> R2D
+    Rig --> R2D
     Effects --> R2D
     MiniHost --> Core
     Toolkit --> R2D
@@ -39,6 +43,10 @@ flowchart TD
     R2D --> Core
     Host --> Core
 ```
+
+### Layered character animation
+
+Use `@tinyfizz/fizzjs-rig` to attach visual nodes to a `Bone2D` hierarchy. Build a `Rig2D` directly or call `createRigFromManifest(manifest, resolvePart)` to map each part to a visual node. Add the rig to the scene once. Each update samples `PosePlayer` before applying `SpringFollow`, `LookAt2D`, and `BlinkController`. These effects remain live during clips and transitions.
 
 ---
 

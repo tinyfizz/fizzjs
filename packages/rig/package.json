@@ -1,0 +1,53 @@
+{
+  "name": "@tinyfizz/fizzjs-rig",
+  "version": "0.1.0",
+  "description": "Zero-DOM 2D skeletal rigging, spring follow-through, gaze LookAt2D, natural BlinkController, and smooth PosePlayer state machine for FizzJS.",
+  "author": "TinyFizz",
+  "license": "Apache-2.0",
+  "homepage": "https://fizzjs.tinyfizz.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyfizz/fizzjs.git",
+    "directory": "packages/rig"
+  },
+  "bugs": {
+    "url": "https://github.com/tinyfizz/fizzjs/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "fizzjs",
+    "rig",
+    "skeleton",
+    "2d-animation",
+    "puppet",
+    "live2d",
+    "canvas2d",
+    "zero-dom",
+    "minigame"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "fizzjs": ">=0.8.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,296 @@
+// Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
+
+function easeQuadOut(t) {
+  return 1 - (1 - t) * (1 - t);
+}
+
+function easeInOutQuad(t) {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+const ZERO_DELTA = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+
+/**
+ * Smooth pose transition & multi-keyframe animation clip player for Rig2D.
+ * Drives Bone2D hierarchies declaratively from plain JSON pose maps and looping walk/idle clips,
+ * with automatic cross-fade blending so pose switches never pop harshly.
+ */
+export class PosePlayer {
+  constructor(rig, options = {}) {
+    this.rig = rig || null;
+    this.poses = options.poses ? { ...options.poses } : {};
+    this.clips = options.clips ? { ...options.clips } : {};
+    this.active = true;
+
+    this._mode = 'idle'; // 'idle' | 'transition' | 'clip'
+    this._currentName = null;
+
+    // Pre-allocated snapshot scratch map for zero-GC cross-fading
+    this._fromSnapshot = new Map();
+    this._targetPose = null;
+    this._transElapsed = 0;
+    this._transDuration = 0;
+    this._transEasing = easeQuadOut;
+    this._onComplete = null;
+
+    // Clip playback state
+    this._clip = null;
+    this._clipTime = 0;
+    this._clipLoop = true;
+    this._clipSpeed = 1;
+    this._blendElapsed = 0;
+    this._blendDuration = 0;
+  }
+
+  get currentName() {
+    return this._currentName;
+  }
+
+  get isPlaying() {
+    return this._mode !== 'idle';
+  }
+
+  /** Register or overwrite a static named pose map. */
+  definePose(name, poseMap) {
+    this.poses[name] = poseMap;
+    return this;
+  }
+
+  /** Register or overwrite a multi-keyframe animation clip. */
+  defineClip(name, clipDef) {
+    this.clips[name] = clipDef;
+    return this;
+  }
+
+  // Snapshot the base pose so a cross-fade never bakes in a live constraint.
+  // During a rig update the offsets have already been removed.
+  _startBlend(instant) {
+    const rig = this.rig;
+    if (!rig._updating) rig._removeOffsets();
+    try {
+      this._captureCurrentRigDelta();
+      if (instant) this._applyTransition(1);
+    } finally {
+      if (!rig._updating) rig._applyOffsets();
+    }
+  }
+
+  _captureCurrentRigDelta() {
+    const bones = this.rig._boneList;
+    for (let i = 0; i < bones.length; i++) {
+      const bone = bones[i];
+      const name = bone.boneName;
+      let snap = this._fromSnapshot.get(name);
+      if (!snap) {
+        snap = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+        this._fromSnapshot.set(name, snap);
+      }
+      snap.x = bone.x - bone.restX;
+      snap.y = bone.y - bone.restY;
+      snap.rotation = bone.rotation - bone.restRotation;
+      snap.scaleX = bone.restScaleX !== 0 ? bone.scaleX / bone.restScaleX : 1;
+      snap.scaleY = bone.restScaleY !== 0 ? bone.scaleY / bone.restScaleY : 1;
+    }
+  }
+
+  /**
+   * Smoothly transition all bones from their current pose to a named static pose.
+   */
+  transitionTo(poseName, options = {}) {
+    const target = this.poses[poseName];
+    if (!this.rig || !target) return false;
+    this._mode = 'transition';
+    this._currentName = poseName;
+    this._targetPose = target;
+    this._transElapsed = 0;
+    this._transDuration = Math.max(0, Number(options.durationMs ?? 180));
+    this._transEasing = options.easing === 'inOut' ? easeInOutQuad : easeQuadOut;
+    this._onComplete = typeof options.onComplete === 'function' ? options.onComplete : null;
+    this._startBlend(this._transDuration === 0);
+    if (this._transDuration === 0) {
+      this._mode = 'idle';
+      const cb = this._onComplete;
+      this._onComplete = null;
+      if (cb) cb(poseName);
+    }
+    return true;
+  }
+
+  /**
+   * Play a named multi-keyframe animation clip (e.g. walk cycle, happy bounce)
+   * with optional smooth cross-fade blending from the rig's current pose.
+   */
+  play(clipName, options = {}) {
+    const clip = this.clips[clipName];
+    if (!this.rig || !clip || !Array.isArray(clip.keyframes) || clip.keyframes.length === 0) {
+      return false;
+    }
+    this._startBlend(false);
+    this._mode = 'clip';
+    this._currentName = clipName;
+    this._clip = clip;
+    this._clipTime = 0;
+    this._clipLoop = options.loop !== undefined ? Boolean(options.loop) : clip.loop !== false;
+    this._clipSpeed = Number.isFinite(options.speed) ? options.speed : 1;
+    this._blendElapsed = 0;
+    this._blendDuration = Math.max(0, Number(options.blendMs ?? 120));
+    if (!this._clipLoop && this._clipSpeed > 0) {
+      const duration = Math.max(16, Number(clip.durationMs) || 600);
+      this._blendDuration = Math.min(this._blendDuration, duration / this._clipSpeed);
+    }
+    this._onComplete = typeof options.onComplete === 'function' ? options.onComplete : null;
+    return true;
+  }
+
+  stop() {
+    this._mode = 'idle';
+    this._clip = null;
+    this._onComplete = null;
+    return this;
+  }
+
+  _applyTransition(p) {
+    const bones = this.rig._boneList;
+    for (let i = 0; i < bones.length; i++) {
+      const bone = bones[i];
+      const name = bone.boneName;
+      const from = this._fromSnapshot.get(name) || ZERO_DELTA;
+      const to = this._targetPose[name] || ZERO_DELTA;
+      const tx = to.x !== undefined ? to.x : 0;
+      const ty = to.y !== undefined ? to.y : 0;
+      const trot = to.rotation !== undefined ? to.rotation : 0;
+      const tsx = to.scaleX !== undefined ? to.scaleX : 1;
+      const tsy = to.scaleY !== undefined ? to.scaleY : 1;
+
+      bone.x = bone.restX + lerp(from.x, tx, p);
+      bone.y = bone.restY + lerp(from.y, ty, p);
+      bone.rotation = bone.restRotation + lerp(from.rotation, trot, p);
+      bone.scaleX = bone.restScaleX * lerp(from.scaleX, tsx, p);
+      bone.scaleY = bone.restScaleY * lerp(from.scaleY, tsy, p);
+    }
+  }
+
+  _sampleClip(normT, blendAlpha) {
+    const kfs = this._clip.keyframes;
+    let prev = kfs[0];
+    let next = kfs[kfs.length - 1];
+    let localT = 0;
+
+    if (kfs.length === 1) {
+      prev = kfs[0];
+      next = kfs[0];
+      localT = 0;
+    } else {
+      // Find surrounding keyframes in [0, 1]
+      let found = false;
+      for (let i = 0; i < kfs.length - 1; i++) {
+        if (normT >= kfs[i].t && normT <= kfs[i + 1].t) {
+          prev = kfs[i];
+          next = kfs[i + 1];
+          const span = Math.max(1e-6, next.t - prev.t);
+          localT = (normT - prev.t) / span;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        if (this._clipLoop) {
+          // Wrap smoothly from last keyframe back to first keyframe
+          prev = kfs[kfs.length - 1];
+          next = kfs[0];
+          const span = Math.max(1e-6, 1 - prev.t + next.t);
+          const dist = normT >= prev.t ? normT - prev.t : 1 - prev.t + normT;
+          localT = dist / span;
+        } else {
+          prev = kfs[kfs.length - 1];
+          next = prev;
+          localT = 1;
+        }
+      }
+    }
+
+    const eased = easeInOutQuad(Math.max(0, Math.min(1, localT)));
+    const bones = this.rig._boneList;
+    for (let i = 0; i < bones.length; i++) {
+      const bone = bones[i];
+      const name = bone.boneName;
+      const a = (prev.bones && prev.bones[name]) || ZERO_DELTA;
+      const b = (next.bones && next.bones[name]) || ZERO_DELTA;
+
+      let cx = lerp(a.x ?? 0, b.x ?? 0, eased);
+      let cy = lerp(a.y ?? 0, b.y ?? 0, eased);
+      let crot = lerp(a.rotation ?? 0, b.rotation ?? 0, eased);
+      let csx = lerp(a.scaleX ?? 1, b.scaleX ?? 1, eased);
+      let csy = lerp(a.scaleY ?? 1, b.scaleY ?? 1, eased);
+
+      if (blendAlpha < 1) {
+        const from = this._fromSnapshot.get(name) || ZERO_DELTA;
+        cx = lerp(from.x, cx, blendAlpha);
+        cy = lerp(from.y, cy, blendAlpha);
+        crot = lerp(from.rotation, crot, blendAlpha);
+        csx = lerp(from.scaleX, csx, blendAlpha);
+        csy = lerp(from.scaleY, csy, blendAlpha);
+      }
+
+      bone.x = bone.restX + cx;
+      bone.y = bone.restY + cy;
+      bone.rotation = bone.restRotation + crot;
+      bone.scaleX = bone.restScaleX * csx;
+      bone.scaleY = bone.restScaleY * csy;
+    }
+  }
+
+  update(dtMs) {
+    if (!this.active || !this.rig || this._mode === 'idle') return;
+    const dt = Math.max(0, Number(dtMs) || 0);
+    if (dt === 0) return;
+
+    if (this._mode === 'transition') {
+      this._transElapsed += dt;
+      const raw = this._transDuration > 0 ? Math.min(1, this._transElapsed / this._transDuration) : 1;
+      this._applyTransition(this._transEasing(raw));
+      if (raw >= 1) {
+        const finishedName = this._currentName;
+        const cb = this._onComplete;
+        this._mode = 'idle';
+        this._onComplete = null;
+        if (cb) cb(finishedName);
+      }
+      return;
+    }
+
+    if (this._mode === 'clip' && this._clip) {
+      const dur = Math.max(16, Number(this._clip.durationMs) || 600);
+      this._clipTime += dt * this._clipSpeed;
+      this._blendElapsed += dt;
+      const blendAlpha = this._blendDuration > 0 ? Math.min(1, this._blendElapsed / this._blendDuration) : 1;
+
+      if (this._clipLoop) {
+        const normT = ((this._clipTime % dur) + dur) % dur / dur;
+        this._sampleClip(normT, blendAlpha);
+      } else {
+        const normT = Math.min(1, this._clipTime / dur);
+        this._sampleClip(normT, normT === 1 ? 1 : blendAlpha);
+        if (this._clipTime >= dur) {
+          const finishedName = this._currentName;
+          const cb = this._onComplete;
+          this._mode = 'idle';
+          this._clip = null;
+          this._onComplete = null;
+          if (cb) cb(finishedName);
+        }
+      }
+    }
+  }
+
+  dispose() {
+    this.active = false;
+    this.stop();
+    this._fromSnapshot.clear();
+    this.rig = null;
+  }
+}

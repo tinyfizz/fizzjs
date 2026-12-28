@@ -23,6 +23,7 @@ const ZERO_DOM_DIRS = [
   'src/fsm',
   'packages/motion/src',
   'packages/effects/src',
+  'packages/rig/src',
 ];
 const ZERO_DOM_FILES = ['packages/host-minigame/src/index.js'];
 
@@ -199,7 +200,7 @@ for (const file of srcFiles) {
 }
 
 // Workspace packages may only import relative modules or fizzjs / fizzjs/*
-const pkgSrcDirs = ['packages/motion/src', 'packages/effects/src', 'packages/host-minigame/src'];
+const pkgSrcDirs = ['packages/motion/src', 'packages/effects/src', 'packages/rig/src', 'packages/host-minigame/src'];
 for (const dir of pkgSrcDirs) {
   for (const file of listJsFiles(dir)) {
     const rel = path.relative(ROOT, file).split(path.sep).join('/');
@@ -218,6 +219,7 @@ const pkgJsonPaths = [
   'package.json',
   'packages/motion/package.json',
   'packages/effects/package.json',
+  'packages/rig/package.json',
   'packages/host-minigame/package.json',
 ];
 for (const relPkg of pkgJsonPaths) {
@@ -247,6 +249,7 @@ const allDtsFiles = [
   ...listFilesRecursive('src', '.d.ts'),
   ...listFilesRecursive('packages/motion/src', '.d.ts'),
   ...listFilesRecursive('packages/effects/src', '.d.ts'),
+  ...listFilesRecursive('packages/rig/src', '.d.ts'),
   ...listFilesRecursive('packages/host-minigame/src', '.d.ts'),
 ];
 for (const dts of allDtsFiles) {

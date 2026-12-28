@@ -285,8 +285,28 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 | **HitStop, Trail2D, ScreenFX2D, safe mask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D** | `@tinyfizz/fizzjs-effects` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
 | **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
 | **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `afterFixedUpdate`) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
-| **Skeletal animation** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
+| **2D skeletal animation and layered characters** | `@tinyfizz/fizzjs-rig` | `Rig2D` with `Bone2D` attachments | ✅ | ✅ |
+| **Spine animation assets** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
 | **3D / WebGL shaders + FizzJS safe-area HUD** | `three` / `pixi.js` (dual-canvas + `app.update`/`render`) | Dual-canvas bridge | ✅ | ❌ Not for strict C2D-only containers |
 
 - **Effect resets** use `pool.clearParticles()`, `waves.clearRings()`, `burst.clearPulse()`, and `lines.clearLines()`. The inherited `clear()` detaches children.
 - **Not recommended for FizzJS**: AAA 3D FPS/open-world games (use Three.js/Unity/Godot directly), or Figma-grade million-shape vector editors (use LeaferJS).
+
+### `@tinyfizz/fizzjs-rig`
+
+- Build a `new Rig2D({ bones })` from nested bone definitions. Use `rig.getBone(name)` and `rig.attach(name, node)` for visuals. Position and rotation deltas add to the rest pose, while scale factors multiply it.
+- `createRigFromManifest(manifest, resolvePart?, options?)` returns `{ rig, poses, gaze, blink, springs, features, manifest }`. Supply a resolver that returns a visual node for each part or image. Add the rig to a scene for automatic updates.
+- Register a `PosePlayer` with `rig.use()` when constructing manually. Call `transitionTo(name, { durationMs })` for static poses or `play(name, { blendMs, loop, speed })` for clips. The built-in presets are `createWalkClip`, `createRunClip`, `createJumpClip`, and `createStrikeClip`. A one-shot clip reaches its final keyframe before `onComplete`.
+- `SpringFollow` and `LookAt2D` add offsets after playback. `BlinkController` multiplies the animated eye scale or toggles open and closed nodes. Scene updates already call `rig.tick(dtMs)`.
+
+```js
+import { createRigFromManifest } from '@tinyfizz/fizzjs-rig';
+
+const { rig, poses } = createRigFromManifest({
+  skeleton: [{ name: 'body', children: [{ name: 'head', y: -40 }] }],
+  features: ['walk', 'lookAt'],
+});
+rig.attach('head', headSprite);
+scene.add(rig);
+poses.play('walk');
+```
