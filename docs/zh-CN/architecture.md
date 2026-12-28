@@ -48,6 +48,10 @@ flowchart TD
 
 使用 `@tinyfizz/fizzjs-rig` 将显示节点挂到 `Bone2D` 骨骼树上。可以直接构建 `Rig2D`，也可以调用 `createRigFromManifest(manifest, resolvePart)` 将各个部件映射到显示节点。将骨架加入场景后，场景会自动驱动更新。每帧先由 `PosePlayer` 计算姿势，再叠加 `SpringFollow`、`LookAt2D` 和 `BlinkController` 的效果。播放动画和切换姿势时，弹性跟随、视线追踪和眨眼仍会生效。
 
+只需要换装或序列帧动画时，可选用 `@tinyfizz/fizzjs-motion` 的 `Paperdoll2D` 或 `SpriteAnimator`。拖尾和打击停顿由 `@tinyfizz/fizzjs-effects` 提供。
+
+[2D 角色动画](./character-animation.md)
+
 ---
 
 ## 2. 职责边界（FizzJS 引擎 vs 业务平台层）
@@ -106,11 +110,13 @@ flowchart TD
 
 ## 6. 实测分级包体预算
 
-由 `node scripts/check-contracts.mjs` 直接针对未压缩源码持续校验（实际打包压缩后体积更小）：
+由 `node scripts/check-contracts.mjs` 直接针对未压缩源码持续校验：
 
 | 使用场景 | 预算上限（gzip） | 当前未压缩源码实测 |
 | :--- | :---: | :---: |
 | `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
-| `fizzjs/core` + `fizzjs/2d`（含布局系统与多行中文排版） | **≤ 26 KiB** | **~25.40 KiB** |
-| 完整 `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~30.97 KiB** |
+| `fizzjs/core` + `fizzjs/2d`（含布局系统与多行中文排版） | **≤ 26 KiB** | **~25.63 KiB** |
+| 完整 `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~31.28 KiB** |
 | `fizzjs/input`（纯键盘/手柄，零 2D 依赖） | **≤ 2 KiB** | **~1.31 KiB** |
+
+35 KiB 的 gzip 上限适用于 `core + 2d + juice + host/web`。可选扩展包和美术资源需另行计量。

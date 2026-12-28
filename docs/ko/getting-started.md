@@ -114,6 +114,8 @@ app.mount(scene);
 app.start();
 ```
 
+[2D 캐릭터 애니메이션](./character-animation.md) — 탭하면 점프하고 스스로 눈을 깜박이는 캐릭터를 만드세요.
+
 ## 3. Douyin Station (`dy`)
 
 피드와 상세 화면을 별도 장면으로 만드세요. `switchToken`으로 늦게 로드된 이전 장면을 폐기하고 첫 렌더링 후 `ready()`를 한 번만 호출합니다.

@@ -114,6 +114,8 @@ app.mount(scene);
 app.start();
 ```
 
+[Animación de personajes 2D](./character-animation.md) — Toca al personaje para que salte y observa cómo parpadea por sí solo.
+
 ## 3. Douyin Station (`dy`)
 
 Separa el feed y el detalle en dos escenas. Usa `switchToken` para descartar cargas obsoletas y llama a `ready()` una sola vez tras dibujar el primer fotograma.

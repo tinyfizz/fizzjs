@@ -120,6 +120,8 @@ app.start();
 
 ---
 
+[2D character animation](./character-animation.md) — Tap the character to make it jump and watch it blink on its own.
+
 ## 3. Race-Safe Dual-Scene Pattern for Douyin Station (`dy`)
 
 Douyin Station splits `scenes/feed.js` and `scenes/detail.js`. Guard async detail imports with a monotonic `switchToken` so stale loads are disposed cleanly and `ready()` always fires once after the first rendered frame:

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>An ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine</strong><br />
-  专为 <strong>AI 生成</strong> 与 <strong>受限轻游戏容器</strong>（抖音小站 / 微信与抖音小游戏 / H5 门户 / 单文件兴趣卡）打造的超轻 2D 休闲游戏引擎
+  Build casual games for the web and minigame platforms. Add skeletal animation, outfit changes and visual effects as needed.
 </p>
 
 <p align="center">
@@ -40,11 +40,12 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
    - **Safe-area declarative layouts (`SafeBox2D`, `Stack2D`, `Grid2D`) + hardware-adaptive sizing (`app.dp`, `sizeClass`, `app.metrics`)**: No fragile hand-calculated pixel coordinates or tiny mobile fonts — HUDs automatically adapt to notches, capsules, Douyin Station `avoidAreas`, compact Feed vs full Detail vs Tablet screens, and device DPR.
    - **World vs. Fixed HUD separation (`Scene2D` + `scene.hud`)**: Camera shake and zoom move gameplay naturally while HUD overlays stay rock-steady.
    - **Built-in Game Juice (`fizzjs/juice`)**: `pop`, `shake`, `burst`, `floatText`, and `combo` eliminate "flat AI Canvas" feel in one call.
+   - **[2D character animation](./docs/en/character-animation.md)** with the optional `@tinyfizz/fizzjs-rig` package supports layered sprites, vector characters, clip blending, spring motion, gaze and blinking. Budget extensions and artwork separately.
    - **Zero-browser Node.js verification (`fizzjs/host/headless`) + AI Skill**: Deterministic RNG, scoped timers/tweens, `REFERENCE.md`, `llms.txt`, and `skills/fizzjs/SKILL.md` let AI write, simulate, and verify games in milliseconds.
 
 2. **Multi-Channel Casual Game Teams**
    - **Contract-safe zero-DOM core**: `fizzjs/core`, `fizzjs/2d`, and `fizzjs/juice` never touch `window`, `document`, `Path2D`, `lineDashOffset`, `ownerDocument`, or offscreen hit-test canvases — passing strict minigame and Douyin Station probes cleanly.
-   - **One codebase, 15+ channels**: Target Web H5, single-file HTML cards, Douyin Station (`dy`), WeChat/Douyin/Kuaishou/Alipay Minigames (`wx`/`tt`/`ks`/`my`), and global H5 portals (itch.io, CrazyGames, Poki, YouTube Playables, Yandex, Telegram, Discord).
+   - **Cross-platform gameplay** uses host adapters for browsers, Douyin Station and minigames. Check [platform compatibility](./docs/en/platform-compatibility.md) for verification status.
    - **Bundle budgets** cap gzipped source at 9 KiB for core, 26 KiB with 2D and 35 KiB with juice and the Web host. Run `npm run check` for measurements. Use `fizzjs/input` for keyboard and gamepad support and `fizzjs/input/2d` for on-screen controls.
 
 ### Engine Selection Matrix
@@ -55,7 +56,7 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 | **LeaferJS** | ~70 KB+ core | Canvas 2D | ⚠️ Offscreen hit canvases, `clip`, `ownerDocument` | Figma-grade editors, AI infinite canvas, million-shape UI |
 | **LittleJS** | ~204 KB gzip (full) | WebGL2 + C2D + 3D | ❌ Browser DOM + ZzFX runtime Web Audio | Full-featured 2D/3D web games with built-in editors |
 | **KAPLAY** | ~150–250 KB+ | WebGL required | ❌ Browser DOM + WebGL required | Rapid ECS-style web game prototyping |
-| **FizzJS** | **9–35 KiB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **AI-generated & multi-channel casual games (Web + Minigames + Station)** |
+| **FizzJS** | **core + 2d + juice + web ≤ 35 KiB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **Cross-platform 2D games with interactive characters** |
 
 ---
 
@@ -65,7 +66,7 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 npm install fizzjs
 ```
 
-From a checkout, run `npm ci` and `npm run verify` to check the core, extensions, architecture contracts and size limits. Verification also installs all four local tarballs offline into a temporary project and tests public imports and strict TypeScript usage. Use `npm run build:site` to build the documentation site.
+From a checkout, run `npm ci` and `npm run verify` to check the core, extensions, architecture contracts and size limits. Verification also installs all five local tarballs offline into a temporary project and tests public imports and strict TypeScript usage. Use `npm run build:site` to build the documentation site.
 
 ## Quick Preview (Declarative Safe-Area Layout + World/HUD + Juice)
 
@@ -161,6 +162,7 @@ fizzjs                                   # Core zero-DOM engine (zero runtime de
 └── skills/fizzjs/SKILL.md               # Official AI Agent skill (+ REFERENCE.md & llms.txt)
 
 Official Workspace Extensions (@tinyfizz/*)
+├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, SpringFollow, LookAt2D, BlinkController
 ├── @tinyfizz/fizzjs-motion              # SpringManager (analytical), squashStretch, createMicroMotion, SpriteAnimator, Paperdoll2D
 ├── @tinyfizz/fizzjs-effects             # Arbitrated createHitStop, zero-GC Trail2D, ScreenFX2D, createOffscreenMask
 └── @tinyfizz/fizzjs-host-minigame       # WeChat/Douyin/TikTok/Kuaishou/Alipay Minigame & ./douyin-station HostAdapters
@@ -179,6 +181,7 @@ Official Workspace Extensions (@tinyfizz/*)
 | Documentation Home | [docs/en/index.md](./docs/en/index.md) | [docs/zh-CN/index.md](./docs/zh-CN/index.md) |
 | Architecture & Design | [docs/en/architecture.md](./docs/en/architecture.md) | [docs/zh-CN/architecture.md](./docs/zh-CN/architecture.md) |
 | Getting Started | [docs/en/getting-started.md](./docs/en/getting-started.md) | [docs/zh-CN/getting-started.md](./docs/zh-CN/getting-started.md) |
+| 2D character animation | [docs/en/character-animation.md](./docs/en/character-animation.md) | [docs/zh-CN/character-animation.md](./docs/zh-CN/character-animation.md) |
 | API Specification | [docs/en/api-design.md](./docs/en/api-design.md) | [docs/zh-CN/api-design.md](./docs/zh-CN/api-design.md) |
 | Platform Compatibility & Contracts | [docs/en/platform-compatibility.md](./docs/en/platform-compatibility.md) | [docs/zh-CN/platform-compatibility.md](./docs/zh-CN/platform-compatibility.md) |
 

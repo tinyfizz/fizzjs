@@ -20,8 +20,11 @@ function buildSite(t) {
     fs.copyFileSync(path.join(root, 'scripts', file), path.join(tmp, 'scripts', file));
   }
   fs.copyFileSync(path.join(root, 'package.json'), path.join(tmp, 'package.json'));
-  for (const name of ['assets', 'docs', 'examples', 'src', 'packages']) {
+  for (const name of ['assets', 'docs', 'examples', 'src', 'packages', 'schemas', 'skills']) {
     fs.symlinkSync(path.join(root, name), path.join(tmp, name), 'junction');
+  }
+  for (const file of ['llms.txt', 'REFERENCE.md']) {
+    fs.copyFileSync(path.join(root, file), path.join(tmp, file));
   }
   execFileSync(process.execPath, ['scripts/build-site.mjs'], { cwd: tmp });
   return path.join(tmp, 'dist/site');
@@ -100,9 +103,10 @@ test('Localized guides keep the canonical code examples and diagrams', () => {
     const md = fs.readFileSync(path.join(root, 'docs', lang, page), 'utf8');
     return md.match(/```[\s\S]*?```/g);
   }
-  for (const page of ['getting-started.md', 'architecture.md', 'api-design.md']) {
+  for (const page of ['getting-started.md', 'architecture.md', 'api-design.md', 'character-animation.md']) {
     const canonical = examples('en', page);
-    for (const lang of ['ja', 'ko', 'es', 'pt-BR']) {
+    const translations = page === 'character-animation.md' ? languages.slice(1) : languages.slice(2);
+    for (const lang of translations) {
       assert.deepEqual(examples(lang, page), canonical, `${lang}/${page}`);
     }
   }

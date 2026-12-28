@@ -1,6 +1,6 @@
-# API Specification (`v0.1`)
+# API Specification
 
-This specification matches the canonical `.d.ts` definitions in `src/**/*.d.ts` and `REFERENCE.md`.
+See `src/**/*.d.ts` and `packages/*/src/*.d.ts` for complete signatures, including optional extensions.
 
 ---
 
@@ -17,9 +17,18 @@ export interface HostAudioAdapter {
   isMuted(): boolean;
 }
 
+export interface HostStorageAdapter {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  clear(): void;
+}
+
 export interface HostAdapter {
-  canvas: CanvasLike;
+  canvas?: CanvasLike;
+  getCanvas?(): CanvasLike;
   audio?: HostAudioAdapter;
+  storage?: HostStorageAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
@@ -27,19 +36,22 @@ export interface HostAdapter {
   createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
   getViewport(): Viewport;
   getSafeArea(): SafeAreaSnapshot | null;
+  exportImage?(options?: { type?: string; quality?: number }): Promise<string | null> | string | null;
   onResize(callback: (viewport: Viewport) => void): () => void;
+  onSafeAreaChange?(callback: (snapshot: SafeAreaSnapshot | null) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onKey?(callback: (event: HostKeyEvent) => void): () => void;
+  getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
 }
 ```
 
-Built-in host factories (`fizzjs/host/*`):
-- `createWebHost({ canvas, window?, document? })`
-- `createDouyinStationHost({ canvas, dy })`
-- `createHeadlessHost({ width?, height?, dpr?, safeArea? })`
-- *(Next)* `createMinigameHost({ api, canvas? })` — unified zero-DOM adapter for `wx` / `tt` / `ks` / `my`
+- `fizzjs/host/web` → `createWebHost({ canvas })`
+- `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
+- `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
+- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
 
 ---
 
@@ -135,3 +147,12 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
   - `LiquidSurface2D` follows the wave surface when shading the liquid. Reset effects with `clearParticles()` on `SpriteParticlePool`, `clearRings()` on `Shockwave2D`, `clearPulse()` on `LightBurst2D`, and `clearLines()` on `SpeedLines2D`. The inherited `clear()` detaches children.
 - **`fizzjs/host/headless` additions**: `tapNode(app, node)`, `swipeNode(app, node, dir)`, and `getNodeCenterScreen(app, node)` (accounts for anchor, rotation, parent transforms, and world camera).
 - **`fizzjs/input`**, **`fizzjs/input/2d`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**.
+
+## 6. 2D character animation
+
+`@tinyfizz/fizzjs-rig` · [2D character animation](./character-animation.md)
+
+`createRigFromManifest(manifest, resolvePart?, options?)` returns `rig` (`Rig2D`) and `poses` (`PosePlayer`). Bind a node to a `Bone2D` with `rig.attach(name, node)`. Use `poses.transitionTo(name, { durationMs })` for poses and `poses.play(name, { blendMs })` for clips.
+
+- `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
+- `SpringFollow` · `LookAt2D` · `BlinkController`

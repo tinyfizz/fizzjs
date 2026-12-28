@@ -10,9 +10,13 @@
 | KAPLAY | ~150–250 KB+ | WebGL | ❌ DOM | ECS の試作 |
 | **FizzJS** | ≤ 35 KiB gzip | Canvas 2D | ✅ | 複数環境向けのカジュアルゲーム |
 
+gzip で 35 KiB の上限は `core + 2d + juice + host/web` が対象です。追加パッケージと画像は別途計測してください。
+
 ## 主な用途
 
-AI で試作し、同じコードをブラウザやミニゲームで使うなら FizzJS が適しています。シェーダーが必要なら LittleJS や Three.js、画面上で編集したい場合は Godot も検討してください。
+オプションの `@tinyfizz/fizzjs-rig` でスプライトや Canvas 2D の図形を動かせます。ボーンと動作は JavaScript または FizzJS のマニフェストで定義します。ボーンやタイムラインのビジュアル編集、3D 描画には別のツールが必要です。 [2D キャラクターアニメーション](./character-animation.md)
+
+着せ替えやコマアニメには `@tinyfizz/fizzjs-motion` の `Paperdoll2D` や `SpriteAnimator`、軌跡やヒットストップには `@tinyfizz/fizzjs-effects` を使います。
 
 ## サイズ
 

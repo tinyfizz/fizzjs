@@ -9,6 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkResources } from './agent-resources.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
@@ -75,6 +77,12 @@ try {
   ], {
     cwd: consumerDir,
     env: { ...npmEnv, npm_config_cache: path.join(tmpDir, 'consumer-cache') },
+    stdio: 'inherit',
+  });
+  const installed = path.join(consumerDir, 'node_modules/fizzjs');
+  checkResources(installed);
+  execFileSync(process.execPath, [path.join(installed, 'skills/fizzjs/assets/tap-game/verify.mjs')], {
+    cwd: consumerDir,
     stdio: 'inherit',
   });
   fs.copyFileSync(path.join(ROOT, 'tests/consumer.mts'), path.join(consumerDir, 'consumer.mts'));

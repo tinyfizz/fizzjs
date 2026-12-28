@@ -35,3 +35,5 @@ Gerencie links externos, códigos QR, anúncios e telas iniciais na camada de pl
 4. Confira as duas orientações, DPR 1× e 2×, a área segura e os controles de toque em aparelhos reais.
 
 [Primeiros passos](./getting-started.md)
+
+[Animação de personagens 2D](./character-animation.md) — No dispositivo de destino, confira o carregamento das imagens, o alinhamento das articulações, os toques após girar a tela e o tempo por quadro com vários personagens.

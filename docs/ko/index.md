@@ -2,7 +2,9 @@
 
 AI와 함께 만드는 가벼운 2D 게임 엔진
 
-DOM에 의존하지 않는 JavaScript 코드로 웹, Douyin Station, WeChat 및 Douyin 미니게임, 단일 HTML 카드용 캐주얼 게임을 만드세요.
+JavaScript로 웹과 미니게임 플랫폼용 캐주얼 게임을 만드세요. 뼈대 애니메이션, 의상 교체, 시각 효과를 선택해 추가하세요.
+
+**[2D 캐릭터 애니메이션](./character-animation.md)** — 탭하면 점프하고 스스로 눈을 깜박이는 캐릭터를 만드세요.
 
 ## AI로 첫 게임 만들기
 
@@ -19,3 +21,7 @@ DOM에 의존하지 않는 JavaScript 코드로 웹, Douyin Station, WeChat 및 
 - [플랫폼 호환성](./platform-compatibility.md) — 시드를 고정하고 Node.js에서 입력을 재현하세요.
 
 [CHANGELOG](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [English](../en/index.md)
+
+## AI 코딩 도구
+
+[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

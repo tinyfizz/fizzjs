@@ -44,6 +44,10 @@ flowchart TD
 
 `Rig2D`를 직접 만들거나 `createRigFromManifest(manifest, resolvePart)`로 각 부품을 `Bone2D`에 연결하세요. 리그는 장면에 한 번만 추가합니다. 매 프레임 `PosePlayer` 다음에 `SpringFollow`, `LookAt2D`, `BlinkController`를 적용하므로 전환 중에도 효과가 유지됩니다.
 
+의상 교체와 프레임 애니메이션에는 `@tinyfizz/fizzjs-motion`의 `Paperdoll2D`와 `SpriteAnimator`를 사용하세요. 잔상과 타격 정지는 `@tinyfizz/fizzjs-effects`에서 제공합니다.
+
+[2D 캐릭터 애니메이션](./character-animation.md)
+
 ## 2. 의존성
 
 외부 런타임 의존성이 없습니다. `core`는 독립적이고 `2d`와 `host/*`는 `core`에만 의존합니다. `juice`는 `core`와 `2d`를 사용합니다. 광고, 결제, 공유, 클라우드 저장은 앱에서 처리하세요.
@@ -74,3 +78,5 @@ flowchart TD
 | + `fizzjs/2d` | ≤ 26 KiB |
 | + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
 | `fizzjs/input` | ≤ 2 KiB |
+
+gzip 35 KiB 한도는 `core + 2d + juice + host/web`에 적용됩니다. 선택 패키지와 이미지는 별도로 측정하세요.

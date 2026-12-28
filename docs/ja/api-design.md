@@ -15,9 +15,18 @@ export interface HostAudioAdapter {
   isMuted(): boolean;
 }
 
+export interface HostStorageAdapter {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  clear(): void;
+}
+
 export interface HostAdapter {
-  canvas: CanvasLike;
+  canvas?: CanvasLike;
+  getCanvas?(): CanvasLike;
   audio?: HostAudioAdapter;
+  storage?: HostStorageAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
@@ -25,10 +34,14 @@ export interface HostAdapter {
   createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
   getViewport(): Viewport;
   getSafeArea(): SafeAreaSnapshot | null;
+  exportImage?(options?: { type?: string; quality?: number }): Promise<string | null> | string | null;
   onResize(callback: (viewport: Viewport) => void): () => void;
+  onSafeAreaChange?(callback: (snapshot: SafeAreaSnapshot | null) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onKey?(callback: (event: HostKeyEvent) => void): () => void;
+  getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
 }
 ```
@@ -115,3 +128,12 @@ juice.combo(count, { x, y });
 - `SpeedLines2D.clearLines()`
 
 [アーキテクチャ](./architecture.md)
+
+## 6. 2D キャラクターアニメーション
+
+`@tinyfizz/fizzjs-rig` · [2D キャラクターアニメーション](./character-animation.md)
+
+`createRigFromManifest(manifest, resolvePart?, options?)` は `rig` に `Rig2D`、`poses` に `PosePlayer` を返します。`rig.attach(name, node)` で `Bone2D` に取り付けます。ポーズには `poses.transitionTo(name, { durationMs })`、クリップには `poses.play(name, { blendMs })` を使います。
+
+- `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
+- `SpringFollow` · `LookAt2D` · `BlinkController`

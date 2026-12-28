@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "curious",
+  "skeleton": [
+    {
+      "name": "body",
+      "part": "torso",
+      "children": [
+        { "name": "tail", "part": "tail", "x": 42, "zIndex": -1 },
+        {
+          "name": "head",
+          "part": "face",
+          "y": -70,
+          "children": [{ "name": "eyes", "part": "eyes", "zIndex": 1 }]
+        }
+      ]
+    }
+  ],
+  "features": ["jump", "springTail", "lookAt", "blink"],
+  "poses": { "curious": { "head": { "rotation": 0.12 } } },
+  "controllers": { "blink": { "minIntervalMs": 2000, "maxIntervalMs": 4000 } }
+}

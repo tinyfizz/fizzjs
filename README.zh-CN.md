@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>专为 AI 生成与受限轻游戏容器打造的超轻、零 DOM、契约安全 2D 休闲游戏引擎</strong><br />
-  一份零 DOM Canvas 2D 代码，直出 Web H5、抖音小站、微信/抖音小游戏、单文件兴趣卡与海外 H5 门户。
+  用 JavaScript 开发跨平台休闲游戏，按需加入骨骼动画、角色换装和视觉特效。
 </p>
 
 <p align="center">
@@ -41,12 +41,13 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 - **安全区声明式布局（`SafeBox2D`、`Stack2D`、`Grid2D`）+ 硬件自适应尺度（`app.dp`、`sizeClass`、`app.metrics`）**：不用手算绝对像素坐标，也不会在不同设计稿或高低清屏下把字号/按钮算偏小，自动适配异形屏、胶囊区、抖音小站 `avoidAreas` 及 Feed 紧凑屏 / 详情页 / 平板宽屏。
 - **世界层与固定 HUD 分离（`Scene2D` + `scene.hud`）**：震屏与镜头缩放只作用在玩法世界，顶部计分与底部按钮纹丝不动。
 - **开箱即用 Game Juice（`fizzjs/juice`）**：内置 `pop`、`shake`、`burst`、`floatText`、`combo`，一键告别“AI 画出来的塑料感”。
+- **[2D 角色动画](./docs/zh-CN/character-animation.md)**：可选扩展 `@tinyfizz/fizzjs-rig` 支持分层精灵与矢量角色、动作混合、弹性跟随、视线追踪和眨眼。扩展和美术资源的体积另计。
 - **AI 原生交付套件**：仓库内置 `skills/fizzjs/SKILL.md`、单页速查 `REFERENCE.md`、`llms.txt` 与确定性 Node.js 无头宿主 `fizzjs/host/headless`，让 AI 写完代码即可在命令行自动模拟游玩和验收。
 
 ### 2. 多渠道轻游戏研发与发行团队
 受够了浏览器优先的 2D 库在微信/抖音小游戏和抖音小站里反复踩红线、报静检错误？
 - **契约级零 DOM 内核**：`fizzjs/core`、`fizzjs/2d`、`fizzjs/juice` 彻底不碰 `window`、`document`、`Path2D`、`lineDashOffset`、`ownerDocument` 和离屏命中画布，由 `npm run check` 自动门禁守卫。
-- **一份代码，覆盖 15+ 渠道**：同一套零 DOM Canvas 2D 代码适配 Web H5、单文件 HTML 兴趣卡、抖音小站（`dy`）、微信/抖音/快手/支付宝小游戏（`wx`/`tt`/`ks`/`my`）与海外 H5 门户（itch.io / CrazyGames / Poki / YouTube Playables / Yandex / Telegram / Discord）。
+- **跨平台开发**：通过宿主适配器复用 Web、抖音小站和小游戏的玩法代码。各渠道的验证进度见[平台兼容性](./docs/zh-CN/platform-compatibility.md)。
 - **按需加载与体积预算**。未压缩源码经 gzip 后，`core`、`core + 2d`、`core + 2d + juice + web` 的上限分别为 9、26、35 KiB。运行 `npm run check` 可查看实测值。`fizzjs/input` 只包含键盘和手柄，虚拟控件从 `fizzjs/input/2d` 导入。
 
 ### 与主流 2D 开源引擎选型对比
@@ -57,7 +58,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 | **LeaferJS** | ~70 KB+ 核心 | Canvas 2D | ⚠️ 离屏命中画布、`clip`、`ownerDocument` | Figma 级设计器、AI 无限画布、百万图元可视化 |
 | **LittleJS** | ~204 KB gzip（全量） | WebGL2 + C2D + 3D | ❌ 浏览器 DOM + ZzFX 实时音频合成 | 带内置关卡编辑器的全能 2D/3D 网页游戏 |
 | **KAPLAY** | ~150–250 KB+ | 强制 WebGL | ❌ 浏览器 DOM + 强制 WebGL | 桌面/网页端组件化快速原型 |
-| **FizzJS** | **9–35 KiB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **AI 生成与国内外多端受限容器休闲游戏（Web + 小站 + 小游戏）** |
+| **FizzJS** | **core + 2d + juice + web ≤ 35 KiB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **跨平台 2D 休闲游戏与互动角色** |
 
 ---
 
@@ -67,7 +68,7 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 npm install fizzjs
 ```
 
-在仓库根目录运行 `npm ci` 和 `npm run verify`，检查主包、扩展、架构契约和体积预算。验证脚本还会在临时项目中离线安装四个本地 tarball，运行公开入口和 TypeScript 严格模式测试。运行 `npm run build:site` 构建文档站。
+在仓库根目录运行 `npm ci` 和 `npm run verify`，检查主包、扩展、架构契约和体积预算。验证脚本还会在临时项目中离线安装五个本地 tarball，运行公开入口和 TypeScript 严格模式测试。运行 `npm run build:site` 构建文档站。
 
 ## 快速预览（安全区声明式布局 + World/HUD 分离 + Juice）
 
@@ -163,6 +164,7 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 └── skills/fizzjs/SKILL.md               # 官方 AI Agent 技能（配套 REFERENCE.md 与 llms.txt）
 
 官方可选扩展包（@tinyfizz/*）
+├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, SpringFollow, LookAt2D, BlinkController
 ├── @tinyfizz/fizzjs-motion              # 解析解弹簧 SpringManager、squashStretch、微动画、序列帧与 Paperdoll2D 换装
 ├── @tinyfizz/fizzjs-effects             # 多实例仲裁 HitStop、零 GC Trail2D、ScreenFX2D 与安全离屏遮罩
 └── @tinyfizz/fizzjs-host-minigame       # 微信/抖音/TikTok/快手/支付宝小游戏与 ./douyin-station 抖音小站宿主
@@ -181,6 +183,7 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 | 文档首页 | [docs/zh-CN/index.md](./docs/zh-CN/index.md) | [docs/en/index.md](./docs/en/index.md) |
 | 架构设计 | [docs/zh-CN/architecture.md](./docs/zh-CN/architecture.md) | [docs/en/architecture.md](./docs/en/architecture.md) |
 | 快速开始 | [docs/zh-CN/getting-started.md](./docs/zh-CN/getting-started.md) | [docs/en/getting-started.md](./docs/en/getting-started.md) |
+| 2D 角色动画 | [docs/zh-CN/character-animation.md](./docs/zh-CN/character-animation.md) | [docs/en/character-animation.md](./docs/en/character-animation.md) |
 | API 设计规范 | [docs/zh-CN/api-design.md](./docs/zh-CN/api-design.md) | [docs/en/api-design.md](./docs/en/api-design.md) |
 | 多端兼容与容器红线 | [docs/zh-CN/platform-compatibility.md](./docs/zh-CN/platform-compatibility.md) | [docs/en/platform-compatibility.md](./docs/en/platform-compatibility.md) |
 

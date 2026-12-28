@@ -79,7 +79,7 @@ void createWalkClip({ sameSideArms: true, exaggeration: 1.5 });
 void createRunClip();
 void createJumpClip();
 void createStrikeClip({ direction: -1 });
-void createRigFromManifest({ lod: 'LOD1', skeleton: [{ name: 'body' }] });
+void createRigFromManifest({ schemaVersion: '1.0', name: 'Mascot', lod: 'LOD1', skeleton: [{ name: 'body' }] });
 void createWebHost;
 void createMinigameHost;
 void createDouyinStationHost;

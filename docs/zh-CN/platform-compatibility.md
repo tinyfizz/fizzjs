@@ -14,7 +14,7 @@ FizzJS 通过严格约束 Canvas 2D 使用边界、显式 `HostAdapter` 注入�
 | **Web H5 / 现代浏览器** | `fizzjs/host/web` | **实验中（Experimental）** | DPR 1x/2x 竖屏与横屏渲染、指针/触控归一化 |
 | **抖音小站（`dy`）** | `@tinyfizz/fizzjs-host-minigame/douyin-station` | **实验中（Experimental）** | 接入 `dy.watchSafeArea()` + `SafeBox2D` 对称安全带；目标 `douyin-interact-bridge-cli check` 零报错 |
 | **微信 / 抖音 / TikTok / 快手 / 支付宝小游戏** | `@tinyfizz/fizzjs-host-minigame` | **实验中（Experimental）** | 统一零 DOM 底座（`wx`/`tt`/`TTMinis.game`/`ks`/`my`）+ `HostAudioAdapter` + 胶囊避让安全区 |
-| **单文件 HTML / 海外 H5 门户** | `fizzjs/host/web` | **规划中（Planned）** | 单 HTML 内联构建 + itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord |
+| **单文件 HTML / H5 游戏平台** | `fizzjs/host/web` | **规划中（Planned）** | 单 HTML 内联构建 + itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord |
 
 ---
 
@@ -32,7 +32,7 @@ FizzJS 通过严格约束 Canvas 2D 使用边界、显式 `HostAdapter` 注入�
 | 修改 `CanvasRenderingContext2D.prototype` | 超出 SDK 合同 | 纯工具函数封装，零原型污染 |
 | 高级 `globalCompositeOperation` 混合模式 | 触发 `canvas2d.unsupported-advanced-blend-mode` | 仅使用安全模式（`source-over`、`lighter`） |
 | 离屏命中画布 | 触发 `container.offscreen-canvas-sustained-allocation` | 100% 纯数学几何命中检测（`Node2D` 与 `Circle2D`） |
-| > 200 KB 单体大包 | 触发静态分析 AST 节点预算（> 50,000 节点） | 子路径按需导出，门禁守卫 `≤ 8 / 20 / 35 KB` gzip |
+| > 200 KB 单体大包 | 触发静态分析 AST 节点预算（> 50,000 节点） | 子路径按需导出，门禁守卫 `≤ 9 / 26 / 35 KiB` gzip |
 | `event.canvasX` / `event.canvasY` | 触发 `api.runtime-filtered` | 基于标准 `clientX` / `clientY` 归一化 |
 
 ---
@@ -46,6 +46,8 @@ FizzJS 通过严格约束 Canvas 2D 使用边界、显式 `HostAdapter` 注入�
 ## 4. 发版前验收清单
 
 1. `npm run check`（`node scripts/check-contracts.mjs`）：零 DOM 红线 0 违规且全部 gzip 体积预算通过；
-2. `npm test`（`node --test tests/*.test.js`）：核心、布局、多行中文、World/HUD 相机命中与双场景竞态测试 100% 通过；
+2. `npm run test:all`：核心、布局、多行中文、World/HUD 相机命中与双场景竞态测试 100% 通过；
 3. `examples/douyin-station-demo` 通过 `douyin-interact-bridge-cli check` 输出 0 errors；
-4. 浏览器 DPR 1x / 2x 竖屏与横屏画面验收，以及 v0.2+ 阶段的真机验收。
+4. 浏览器 DPR 1x / 2x 竖屏与横屏画面验收，并在目标设备上复测。
+
+[2D 角色动画](./character-animation.md) — 在目标设备上验证角色动画，检查分层图片加载、关节对齐、横竖屏切换后的触点位置和多角色同屏时的帧耗时。

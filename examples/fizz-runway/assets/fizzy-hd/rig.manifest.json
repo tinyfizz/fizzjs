@@ -4,7 +4,7 @@
   "name": "Fizzy (HD Original Artwork)",
   "lod": "fullBody",
   "bones": 7,
-  "parts": 7,
+  "parts": ["body", "tail", "leftLeg", "rightLeg", "leftArm", "rightArm", "head"],
   "features": ["walk", "run", "jump", "strike", "springTail", "lookAt"],
   "skeleton": [
     {

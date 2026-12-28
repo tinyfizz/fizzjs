@@ -10,9 +10,13 @@ Os tamanhos são aproximados e variam conforme a compilação e os módulos incl
 | KAPLAY | ~150–250 KB+ | WebGL | ❌ DOM | Protótipos ECS |
 | **FizzJS** | ≤ 35 KiB gzip | Canvas 2D | ✅ | Jogos casuais multiplataforma |
 
+O limite de 35 KiB em gzip cobre `core + 2d + juice + host/web`. Meça os pacotes opcionais e as imagens separadamente.
+
 ## Uso recomendado
 
-Use FizzJS para prototipar com IA e compartilhar código entre navegadores e minijogos. Para shaders, considere LittleJS ou Three.js. Para edição visual, experimente Godot.
+O pacote opcional `@tinyfizz/fizzjs-rig` anima sprites em camadas ou formas do Canvas 2D. Defina os ossos e as animações em JavaScript ou em um manifesto do FizzJS. A edição visual de esqueletos e linhas do tempo e a renderização 3D exigem ferramentas externas. [Animação de personagens 2D](./character-animation.md)
+
+Para trocar roupas ou animar por quadros, use `Paperdoll2D` ou `SpriteAnimator` de `@tinyfizz/fizzjs-motion`. Adicione rastros e pausas de impacto com `@tinyfizz/fizzjs-effects`.
 
 ## Tamanho
 

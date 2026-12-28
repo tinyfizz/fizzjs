@@ -35,3 +35,5 @@ Gestiona enlaces externos, códigos QR, anuncios y pantallas de inicio en la cap
 4. Comprueba ambas orientaciones, DPR 1× y 2×, el área segura y los controles táctiles en dispositivos reales.
 
 [Primeros pasos](./getting-started.md)
+
+[Animación de personajes 2D](./character-animation.md) — En el dispositivo de destino, verifica la carga de imágenes, la alineación de articulaciones, los toques al girar la pantalla y el tiempo por fotograma con varios personajes.

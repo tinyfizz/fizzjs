@@ -1,0 +1,43 @@
+# Author a FizzJS character
+
+Use `@tinyfizz/fizzjs-motion` for frame animation (`SpriteAnimator`), clothing slots (`Paperdoll2D`) and spring tweens. Use `@tinyfizz/fizzjs-rig` for articulated characters and pose blending. For hit stop, trails and screen flashes, use `@tinyfizz/fizzjs-effects`. Install only the packages you use.
+
+## Plan the layers
+
+Start with a [working skeleton](../assets/character.json) and a [one-shot nod](../assets/nod.json). Agree on the exported image names and joints before generating clips. Use the same parent-local design coordinates for the art and skeleton. Positive Y points down. Rotation is in radians. Use `zIndex` for back limbs, body and foreground eyes. Set normalized anchors at each image's joint. A resolver must convert `pivotX` and `pivotY` to the visual node's anchor. The manifest does not load images automatically.
+
+Keep the preset names `body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg` and `tail` for affected limbs. Missing limbs receive no motion. For custom names pass `bones` to `createWalkClip`, `createRunClip`, `createJumpClip` or `createStrikeClip` and register with `poses.defineClip`. Use `eyes` for the blink target, or specify `controllers.blink.bone`. Supply a matching bone for every requested controller.
+
+## Validate before binding
+
+The [manifest schema](../../../schemas/rig-manifest.schema.json) references the [clip schema](../../../schemas/animation-clip.schema.json) using its relative filename. Register both in your editor. This JSON authoring profile accepts the built-in features and serializable controller settings. Pass live nodes, attachments and RNG instances in JavaScript. The validator checks named references within a manifest, duplicate bones, frame order and controller targets. Standalone clips have no skeleton to check against. Embed them under `clips` for that check. Verify image files and licenses separately.
+
+From a checkout after `npm ci` run the following commands. In a consumer project install `ajv@8` as a dev dependency, prefix the SDK paths with `node_modules/fizzjs/` and supply your own file paths.
+
+```bash
+node skills/fizzjs/scripts/validate-rig.mjs manifest skills/fizzjs/assets/character.json
+node skills/fizzjs/scripts/validate-rig.mjs clip skills/fizzjs/assets/nod.json
+```
+
+## Bind and animate
+
+Parse JSON in the host layer. Pass the parsed manifest and clip, the mounted scene, the app and a synchronous `resolvePart(def, bone)` returning a preloaded `Sprite` or vector node for each `part` or `image`.
+
+```js
+import { createRigFromManifest } from '@tinyfizz/fizzjs-rig';
+
+export function addCharacter(app, scene, manifest, clip, resolvePart) {
+  const { rig, poses, gaze, blink } = createRigFromManifest(
+    { ...manifest, clips: { ...manifest.clips, nod: clip } },
+    resolvePart,
+    { x: app.designWidth / 2, y: app.designHeight / 2, rng: app.rng },
+  );
+  scene.add(rig);
+  poses.play('nod', { blendMs: 0 });
+  return { rig, poses, gaze, blink };
+}
+```
+
+The scene advances the rig once per update. Do not also tick it manually. `PosePlayer` samples before `SpringFollow`, `LookAt2D` and `BlinkController`. Use a shared coordinate space for gaze targets and origin. Trigger expressions with `poses.transitionTo('curious')` or `blink.triggerBlink()` when available.
+
+Time `t` is a normalized fraction of `durationMs`, ordered strictly from earlier to later. For a one-shot action set `loop: false` and include 0 and 1. Omitted loop defaults to true for custom clips. Position and rotation are rest-pose offsets, scale is a multiplier. For a jump, start at rest, compress, rise with negative Y, land and settle. Use a loop for idle breathing. Check the first, peak and final poses, and verify that a finished one-shot stops. See the [complete Web example](https://fizzjs.tinyfizz.com/en/character-animation.html).

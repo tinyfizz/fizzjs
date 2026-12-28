@@ -114,6 +114,8 @@ app.mount(scene);
 app.start();
 ```
 
+[2D キャラクターアニメーション](./character-animation.md) — タップでジャンプし、自動でまばたきするキャラクターを作ります。
+
 ## 3. Douyin Station (`dy`)
 
 フィードと詳細を別のシーンに分けます。`switchToken` で遅れて読み込まれた古いシーンを破棄し、初回描画後に一度だけ `ready()` を呼びます。

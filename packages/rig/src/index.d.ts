@@ -249,6 +249,8 @@ export interface ManifestBoneDef extends BoneDef {
 }
 
 export interface RigManifest {
+  schemaVersion?: string;
+  name?: string;
   id?: string;
   lod?: string;
   bones?: number;

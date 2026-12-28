@@ -44,6 +44,10 @@ flowchart TD
 
 `Rig2D` を直接作るか `createRigFromManifest(manifest, resolvePart)` で各パーツを `Bone2D` に割り当てます。リグは一度だけシーンに追加します。毎フレーム `PosePlayer` の後に `SpringFollow`、`LookAt2D`、`BlinkController` が動作し、遷移中も効果が続きます。
 
+着せ替えやコマアニメには `@tinyfizz/fizzjs-motion` の `Paperdoll2D` や `SpriteAnimator`、軌跡やヒットストップには `@tinyfizz/fizzjs-effects` を使います。
+
+[2D キャラクターアニメーション](./character-animation.md)
+
 ## 2. 依存関係
 
 外部の実行時依存はありません。`core` は独立し、`2d` と `host/*` は `core` にのみ依存します。`juice` は `core` と `2d` を使用します。広告、課金、共有、クラウド保存はアプリ側で実装します。
@@ -74,3 +78,5 @@ Web では CSS で表示サイズを指定します。画面入力は Canvas の
 | + `fizzjs/2d` | ≤ 26 KiB |
 | + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
 | `fizzjs/input` | ≤ 2 KiB |
+
+gzip で 35 KiB の上限は `core + 2d + juice + host/web` が対象です。追加パッケージと画像は別途計測してください。

@@ -2,7 +2,9 @@
 
 Um motor 2D leve e sem DOM para criar jogos com IA
 
-Crie jogos casuais em JavaScript para a web, Douyin Station, minijogos do WeChat e Douyin ou cartões em um único arquivo HTML.
+Crie jogos casuais em JavaScript para a web e plataformas de minijogos. Adicione animação esquelética, troca de roupas e efeitos visuais conforme o projeto.
+
+**[Animação de personagens 2D](./character-animation.md)** — Toque no personagem para fazê-lo pular e veja como ele pisca sozinho.
 
 ## Crie seu primeiro jogo com IA
 
@@ -19,3 +21,7 @@ Abra a [demonstração](../demo/) e toque na tela. Execute o exemplo e altere a 
 - [Compatibilidade com plataformas](./platform-compatibility.md) — Reproduza as entradas no Node.js com uma semente fixa.
 
 [CHANGELOG](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [English](../en/index.md)
+
+## Para assistentes de programação
+
+[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

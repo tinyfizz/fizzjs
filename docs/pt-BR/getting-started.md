@@ -114,6 +114,8 @@ app.mount(scene);
 app.start();
 ```
 
+[Animação de personagens 2D](./character-animation.md) — Toque no personagem para fazê-lo pular e veja como ele pisca sozinho.
+
 ## 3. Douyin Station (`dy`)
 
 Separe o feed e os detalhes em duas cenas. Use `switchToken` para descartar carregamentos obsoletos e chame `ready()` uma única vez após desenhar o primeiro quadro.

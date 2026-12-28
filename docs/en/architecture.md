@@ -48,6 +48,10 @@ flowchart TD
 
 Use `@tinyfizz/fizzjs-rig` to attach visual nodes to a `Bone2D` hierarchy. Build a `Rig2D` directly or call `createRigFromManifest(manifest, resolvePart)` to map each part to a visual node. Add the rig to the scene once. Each update samples `PosePlayer` before applying `SpringFollow`, `LookAt2D`, and `BlinkController`. These effects remain live during clips and transitions.
 
+For interchangeable outfits or frame animation, use `Paperdoll2D` or `SpriteAnimator` from `@tinyfizz/fizzjs-motion`. Add trails and hit stops with `@tinyfizz/fizzjs-effects`.
+
+[2D character animation](./character-animation.md)
+
 ---
 
 ## 2. Responsibility Boundaries (Engine vs. Platform Layer)
@@ -106,11 +110,13 @@ In fixed-step mode, pending scene changes commit after each `afterFixedUpdate`. 
 
 ## 6. Verified Tiered Bundle Budgets
 
-Enforced automatically by `node scripts/check-contracts.mjs` on unminified source (bundled + minified builds are even smaller):
+Enforced automatically by `node scripts/check-contracts.mjs` on unminified source:
 
 | Tier | Budget (gzip) | Current Unminified Source |
 | :--- | :---: | :---: |
 | `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
-| `fizzjs/core` + `fizzjs/2d` (with Layout & CJK Text) | **≤ 26 KiB** | **~25.40 KiB** |
-| Full `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~30.97 KiB** |
+| `fizzjs/core` + `fizzjs/2d` (with Layout & CJK Text) | **≤ 26 KiB** | **~25.63 KiB** |
+| Full `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~31.28 KiB** |
 | `fizzjs/input` (pure keyboard/gamepad, zero 2D dep) | **≤ 2 KiB** | **~1.31 KiB** |
+
+The 35 KiB gzip limit covers `core + 2d + juice + host/web`. Measure optional packages and artwork separately.

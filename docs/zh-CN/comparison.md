@@ -1,8 +1,8 @@
 # 与主流 2D 游戏 JS SDK 选型对比
 
-在开始写代码前，先用这张表确认 **FizzJS** 是否最适合你的项目。FizzJS 不做全能重装 3D 引擎，也不做设计器画布，而是聚焦在 **AI 生成休闲游戏** 与 **国内外多端受限小游戏容器**。
+**FizzJS** 专注于 **AI 辅助的休闲游戏开发**，尤其适合需要适配**多种受限小游戏运行环境**的项目。下表对比了五款引擎的体积、渲染方式和平台兼容性。
 
-> 如果你是**小白开发者**，可以直接跳到下面的[「一句话怎么选？」](#2-一句话怎么选)；如果你是**专业开发者**，重点关注表格里的**渲染底座、零 DOM 红线与包体上限**。
+> 如果你是初次开发游戏，可以直接跳到下面的[「一句话怎么选？」](#2-一句话怎么选)；如果你是**专业开发者**，重点关注表格里的**渲染底座、零 DOM 红线与包体上限**。
 
 ---
 
@@ -14,21 +14,27 @@
 | **LeaferJS** | ~70 KB+ 核心 | Canvas 2D | ⚠️ 离屏命中画布、`clip`、`ownerDocument` | Figma 级设计器、AI 无限画布、百万图元可视化 |
 | **LittleJS** | ~204 KB gzip（全量） | WebGL2 + C2D + 3D | ❌ 浏览器 DOM + ZzFX 实时音频合成 | 带内置关卡编辑器的全能 2D/3D 网页游戏 |
 | **KAPLAY** | ~150–250 KB+ | 强制 WebGL | ❌ 浏览器 DOM + 强制 WebGL | 桌面/网页端组件化快速原型 |
-| **FizzJS** | **9–35 KiB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **AI 生成与国内外多端受限容器休闲游戏（Web + 小站 + 小游戏）** |
+| **FizzJS** | **≤ 35 KiB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **跨平台 2D 休闲游戏与互动角色** |
 
-> **说明**：如果你的项目是重型 3D、大型编辑器项目或需要完整可视化 IDE（骨骼动画编辑器、物理关节编辑、复杂粒子时间轴），传统重型引擎如 **Cocos Creator / LayaAir / Phaser / PixiJS** 会更合适。FizzJS 专注在“**纯代码、超轻量、AI 易生成、一次编写多端发布**”的 2D 休闲小游戏区间。
+35 KiB 的 gzip 上限适用于 `core + 2d + juice + host/web`。可选扩展包和美术资源需另行计量。
+
+### 需要角色动画时怎么选？
+
+使用可选扩展 `@tinyfizz/fizzjs-rig`，可以用 JavaScript 或 FizzJS 清单定义骨骼和动作，驱动分层精灵或 Canvas 2D 图形。例如，宠物可以边跑边眨眼，尾巴随身体摆动。参见[2D 角色动画](./character-animation.md)。
+
+FizzJS 提供动画运行时。若制作流程依赖可视化绑骨或时间轴编辑，需另配创作工具。以 3D 场景为主的项目应选用具备 3D 渲染能力的引擎。
 
 ---
 
 ## 2. 一句话怎么选？
 
-### 如果你是小白开发者 / 用 AI 做游戏
-- **想让 Claude / Cursor / ChatGPT 一次写出能玩、不重叠、手感不“塑料”的小游戏** → 选 **FizzJS**（内置安全区布局、`fizzjs/juice` 爽感反馈、单页 `REFERENCE.md` 和 `SKILL.md`）。
+### 如果你是初学者 / 用 AI 做游戏
+- 用 AI 制作原型时，可用 `SafeBox2D` 布局固定界面，用 `fizzjs/juice` 添加点击反馈，并将 `REFERENCE.md` 提供给编程助手。
 - **只做网页端简单小 demo、喜欢像搭积木一样的组件写法** → 可以看 **KAPLAY** 或 **Kontra.js**。
-- **想做带拖拽编辑器、重美术资源的商业 2D/3D 大作** → 建议学习 **Cocos Creator**。
+- 只需要换装或序列帧动画时，可选用 `@tinyfizz/fizzjs-motion` 的 `Paperdoll2D` 或 `SpriteAnimator`。拖尾和打击停顿由 `@tinyfizz/fizzjs-effects` 提供。
 
 ### 如果你是专业开发者 / 多端发行团队
-- **需要同时发 Web H5、单文件兴趣卡、抖音小站（`dy`）以及微信/抖音/快手/支付宝小游戏** → 选 **FizzJS**。核心包零外部依赖，且通过 `npm run check` 自动守卫零 DOM 和 Canvas 2D 受限子集红线。
+- 要在 Web 与小游戏之间复用玩法代码，先查看[平台支持状态](./platform-compatibility.md)，再逐一验证目标设备上的宿主适配器。
 - **需要 WebGL 高级 Shader、复杂光照、大规模粒子或重型 Web 渲染** → 选 **LittleJS** 或专业渲染引擎。
 - **做的是画板、流程图、设计稿编辑器而非游戏** → 选 **LeaferJS**。
 
@@ -36,18 +42,18 @@
 
 ## 3. FizzJS 的实测分级体量（gzip 预算）
 
-由 `node scripts/check-contracts.mjs` 针对**未压缩源码**持续校验（打包压缩后实际更小）：
+由 `node scripts/check-contracts.mjs` 针对**未压缩源码**持续校验：
 
 | 使用场景 | 预算上限（gzip） | 当前未压缩源码实测 |
 | :--- | :---: | :---: |
 | `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
-| `fizzjs/core` + `fizzjs/2d`（含声明式布局与多行中文） | **≤ 26 KiB** | **~25.40 KiB** |
-| 完整 `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~30.97 KiB** |
+| `fizzjs/core` + `fizzjs/2d`（含声明式布局与多行中文） | **≤ 26 KiB** | **~25.63 KiB** |
+| 完整 `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~31.28 KiB** |
 | `fizzjs/input`（纯键盘/手柄，零 2D 依赖） | **≤ 2 KiB** | **~1.31 KiB** |
 
 ---
 
 ## 4. 下一步去哪？
 
-- **我是小白 / 用 AI 做游戏**：直接前往 **[快速开始](./getting-started.md)**，复制最小示例并在浏览器里跑起来。
+- **我是初学者 / 用 AI 做游戏**：直接前往 **[快速开始](./getting-started.md)**，复制最小示例并在浏览器里跑起来。
 - **我是专业开发者**：继续阅读 **[架构设计](./architecture.md)** 了解分层与依赖铁律，或查看 **[多端兼容与容器红线](./platform-compatibility.md)**。

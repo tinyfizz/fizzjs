@@ -294,6 +294,8 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 
 ### `@tinyfizz/fizzjs-rig`
 
+Use the [authoring guide](./skills/fizzjs/references/character-animation.md), [manifest schema](./schemas/rig-manifest.schema.json) and [clip schema](./schemas/animation-clip.schema.json) for JSON assets. Run `npm run validate:rig -- manifest path/to/rig.json` or `npm run validate:rig -- clip path/to/clip.json` from a checkout. The CLI uses Ajv only during development. A standalone clip needs a manifest to check bone references.
+
 - Build a `new Rig2D({ bones })` from nested bone definitions. Use `rig.getBone(name)` and `rig.attach(name, node)` for visuals. Position and rotation deltas add to the rest pose, while scale factors multiply it.
 - `createRigFromManifest(manifest, resolvePart?, options?)` returns `{ rig, poses, gaze, blink, springs, features, manifest }`. Supply a resolver that returns a visual node for each part or image. Add the rig to a scene for automatic updates.
 - Register a `PosePlayer` with `rig.use()` when constructing manually. Call `transitionTo(name, { durationMs })` for static poses or `play(name, { blendMs, loop, speed })` for clips. The built-in presets are `createWalkClip`, `createRunClip`, `createJumpClip`, and `createStrikeClip`. A one-shot clip reaches its final keyframe before `onComplete`.

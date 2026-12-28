@@ -44,6 +44,10 @@ flowchart TD
 
 Crie um `Rig2D` diretamente ou use `createRigFromManifest(manifest, resolvePart)` para associar as partes à hierarquia de `Bone2D`. Adicione o rig à cena uma única vez. Cada atualização avalia `PosePlayer` antes de aplicar `SpringFollow`, `LookAt2D` e `BlinkController`, inclusive nas transições.
 
+Para trocar roupas ou animar por quadros, use `Paperdoll2D` ou `SpriteAnimator` de `@tinyfizz/fizzjs-motion`. Adicione rastros e pausas de impacto com `@tinyfizz/fizzjs-effects`.
+
+[Animação de personagens 2D](./character-animation.md)
+
 ## 2. Dependências
 
 Não há dependências externas em tempo de execução. `core` é independente. `2d` e `host/*` dependem apenas de `core`. `juice` usa `core` e `2d`. Gerencie anúncios, pagamentos, compartilhamento e salvamento na nuvem no aplicativo.
@@ -74,3 +78,5 @@ Execute `node scripts/check-contracts.mjs` para conferir os limites de gzip do c
 | + `fizzjs/2d` | ≤ 26 KiB |
 | + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
 | `fizzjs/input` | ≤ 2 KiB |
+
+O limite de 35 KiB em gzip cobre `core + 2d + juice + host/web`. Meça os pacotes opcionais e as imagens separadamente.

@@ -1,19 +1,25 @@
 # @tinyfizz/fizzjs-rig
 
-Zero-DOM, zero-WASM 2D skeletal rigging and Live2D-lite character animation for **FizzJS** — works seamlessly with both layered transparent PNG sprites and pure Canvas 2D vector nodes across Web, Douyin Station, and WeChat/Douyin Minigames.
+An optional zero-DOM, zero-WASM 2D skeletal animation runtime for **FizzJS**. Attach layered PNG sprites or Canvas 2D nodes to bones, then drive them with poses, clips and procedural controllers. Define the skeleton in JavaScript or a FizzJS manifest. Visual timeline editing requires a separate tool.
+
+[Build a blinking character that jumps on tap](https://fizzjs.tinyfizz.com/en/character-animation.html) · [2D 角色动画](https://fizzjs.tinyfizz.com/zh-CN/character-animation.html)
 
 - **`Bone2D` & `Rig2D`** — Declarative JSON bone hierarchy (`root -> body -> head / tail / legs / accessory`) with rest-pose tracking and O(1) bone lookup.
 - **`SpringFollow`** — Secondary spring inertia & follow-through for wagging tails, bouncing head oranges, dangling gold chains, and ears.
 - **`LookAt2D`** — Smooth gaze & head-tilt tracking toward a target point (e.g. a milk tea cup or pointer).
 - **`BlinkController`** — Natural randomized eye-blink controller with deterministic `rng` support (works via `scaleY` squish or open/closed node toggle).
 - **`PosePlayer`** — Smooth pose transition and looping multi-keyframe animation clip state machine with automatic cross-fade blending.
-- **Biomechanical & Comedy Presets** — `createWalkClip`, `createRunClip`, `createJumpClip`, `createStrikeClip` with built-in physical coordination (opposite arm/leg phase, double-frequency torso bounce, 3-beat anticipation/action/follow-through) plus direct comedy knobs (`sameSideArms: true` for goofy 同手同脚 walks, `exaggeration`, `lean`, `direction`).
+- **Biomechanical & Comedy Presets** — `createWalkClip`, `createRunClip`, `createJumpClip`, `createStrikeClip` with built-in physical coordination (opposite arm/leg phase, double-frequency torso bounce, 3-beat anticipation/action/follow-through) plus direct comedy knobs (`sameSideArms: true` for same-side arm and leg motion, `exaggeration`, `lean`, `direction`).
 
 ## Install
 
 ```bash
 npm install fizzjs @tinyfizz/fizzjs-rig
 ```
+
+## Validate JSON assets
+
+Use the [manifest schema](https://fizzjs.tinyfizz.com/schemas/rig-manifest.schema.json) and [clip schema](https://fizzjs.tinyfizz.com/schemas/animation-clip.schema.json). From a game project with `fizzjs` installed, add `ajv@8` as a dev dependency and run `node node_modules/fizzjs/skills/fizzjs/scripts/validate-rig.mjs manifest rig.json`. For a standalone clip use `clip action.json`. Check referenced bones by validating the clip inside the manifest. See the [authoring guide](https://fizzjs.tinyfizz.com/skills/fizzjs/references/character-animation.md).
 
 ## Quick Example
 

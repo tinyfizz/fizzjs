@@ -32,7 +32,7 @@ Enforced on every commit by `node scripts/check-contracts.mjs` (`npm run check`)
 | Mutating `CanvasRenderingContext2D.prototype` | Out of SDK contract | Pure utility functions only |
 | Advanced `globalCompositeOperation` modes | Triggers unsupported blend-mode checks | Stick to `source-over` and `lighter` |
 | Offscreen hit-test canvases | Triggers `container.offscreen-canvas-sustained-allocation` | 100% pure-math hit testing (`Node2D` & `Circle2D`) |
-| Monolithic > 200 KB bundles | Triggers static analysis AST budget (`> 50,000` nodes) | Subpath exports guarded to `≤ 8 / 20 / 35 KB` gzip |
+| Monolithic > 200 KB bundles | Triggers static analysis AST budget (`> 50,000` nodes) | Subpath exports guarded to `≤ 9 / 26 / 35 KiB` gzip |
 | `event.canvasX` / `event.canvasY` | Runtime-filtered non-contract fields | Normalize from standard `clientX` / `clientY` |
 
 ---
@@ -46,6 +46,8 @@ Do not put channel policies (external links, QR overlays, compliance splash scre
 ## 4. Pre-Release Verification Checklist
 
 1. `npm run check` (`node scripts/check-contracts.mjs`) — 0 zero-DOM violations and all tiered gzip budgets pass.
-2. `npm test` (`node --test tests/*.test.js`) — 100% pass across core, layout, CJK text, World/HUD camera hit-testing, and race-safe scene switching.
+2. `npm run test:all` — 100% pass across core, layout, CJK text, World/HUD camera hit-testing, and race-safe scene switching.
 3. Verify `examples/douyin-station-demo` with `douyin-interact-bridge-cli check` (0 errors).
-4. Visual check on portrait & landscape viewports at DPR 1x / 2x, plus real-device verification in v0.2+.
+4. Visual check on portrait & landscape viewports at DPR 1x / 2x, plus real-device verification.
+
+[2D character animation](./character-animation.md) — Test character animation on the target device. Check image loading, joint alignment, tap positions after rotation and frame time with multiple characters.

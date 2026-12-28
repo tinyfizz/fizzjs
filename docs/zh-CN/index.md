@@ -1,22 +1,24 @@
 # FizzJS 中文文档
 
-欢迎阅读 **FizzJS** 官方文档 —— 一款专为 **AI 生成** 与 **多端受限轻游戏容器**（Web H5、单文件 HTML 兴趣卡、抖音小站 `dy`、微信/抖音小游戏 `wx`/`tt` 及海外 H5 门户）打造的超轻、零 DOM、契约安全 2D 休闲游戏引擎。
+**FizzJS** 是一款轻量级、零 DOM 的 2D 休闲游戏引擎，支持 AI 辅助开发。你可以用 JavaScript 和 Canvas 2D 为 Web 与小游戏平台编写游戏，按需加入骨骼动画、角色换装和视觉特效。
 
-> **当前状态**：`v0.8.0` —— 三层引擎边界（`fizzjs` 核心包 + `@tinyfizz/fizzjs-*` 官方扩展包 + 业务平台层），配套自动化零 DOM 红线检查、分级 gzip 体积守卫、Node.js 无头回归测试与 4 包离线打包 + TypeScript 消费校验。
+> **当前状态**：`v0.8.0` —— 三层引擎边界（`fizzjs` 核心包 + `@tinyfizz/fizzjs-*` 官方扩展包 + 业务平台层），配套自动化零 DOM 红线检查、分级 gzip 体积守卫、Node.js 无头回归测试与 5 包离线打包 + TypeScript 消费校验。
 
 [English Documentation](../en/index.md) · [单页速查 (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [更新日志 (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 
 ---
 
+**[2D 角色动画](./character-animation.md)** — 点击角色让它跳起来，观察它如何自动眨眼。
+
 ## 按你的身份快速开始
 
-### 我是小白开发者 / 用 AI 做游戏
+### 初次开发游戏或使用 AI 辅助开发
 不懂底层渲染也没关系，按这个顺序看最快上手：
 
 1. **[引擎选型对比](./comparison.md)** — 30 秒搞懂 FizzJS 和 Kontra / Leafer / LittleJS / KAPLAY 有什么区别，适不适合你的想法。
 2. **[快速开始](./getting-started.md)** — 复制一段声明式代码，直接跑出带安全区布局和爽感特效的小游戏。
 3. **打开 [在线 Demo](../demo/)** — 先直观感受实际跑起来的点击反馈、布局与视觉效果。
-4. **交给 AI 写**：把 [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) 或 [`SKILL.md`](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md) 喂给 Claude / Cursor / ChatGPT，减少手算坐标翻车。
+4. **使用 AI 辅助开发**：把 [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) 或 [`SKILL.md`](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md) 提供给编程助手，帮助它遵循布局和宿主约束。
 
 ### 我是专业开发者 / 多端发行团队
 关心包体预算、架构边界、零 DOM 合同与发布流水线，建议直接看：
@@ -34,6 +36,7 @@
 | :--- | :--- | :--- |
 | 入门与选型 | **[引擎选型对比](./comparison.md)** | 5 款主流 2D JS 引擎对比、选型建议与实测 gzip 体量 |
 | 入门与选型 | **[快速开始](./getting-started.md)** | 按需导入、最小可运行示例、抖音小站双场景接入与素材规范 |
+| 核心文档 | [2D 角色动画](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | 核心文档 | **[架构设计](./architecture.md)** | 分层架构图、`HostAdapter` 契约、声明式布局管线与包体预算 |
 | 核心文档 | **[API 设计规范](./api-design.md)** | `core`、`2d`（含布局容器与多行中文 `Text2D`）、`juice` 与扩展包 |
 | 多端发布 | **[多端兼容与容器红线](./platform-compatibility.md)** | 平台支持矩阵、Canvas 2D 红线、渠道合规隔离与验收清单 |
@@ -44,6 +47,10 @@
 
 - **契约级零 DOM 内核**：所有平台能力通过 `HostAdapter` 注入，`core`/`2d`/`juice` 严格留在可移植 Canvas 2D 安全子集内。
 - **世界层与固定 HUD 分离**：玩法世界随 `camera` 缩放与震屏；`scene.hud` 固定在设计视口/安全区，优先响应点击且不受震屏干扰。
-- **安全区优先的声明式布局**：`SafeBox2D`、`Stack2D`、`Grid2D` 彻底替代手算绝对坐标，自动避让刘海、胶囊区与抖音 `avoidAreas`。
+- **安全区优先的声明式布局**：`SafeBox2D`、`Stack2D`、`Grid2D` 减少手动计算绝对坐标的工作，自动避让刘海、胶囊区与抖音 `avoidAreas`。
 - **作用域自动回收与确定性**：场景级 `tweens` 与 `timers`、确定性 `createRng`、可选 `fixedStepMs` 与 Node.js `headless` 无头测试。
 - **纯粹引擎、边界清晰**：广告、云存档、分享与渠道合规策略交由业务平台层与构建系统，绝不污染 FizzJS 内核。
+
+## AI 编程助手入口
+
+[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

@@ -17,6 +17,7 @@ const DOC_PAGES = [
   { slug: 'index', group: 'start' },
   { slug: 'comparison', group: 'start' },
   { slug: 'getting-started', group: 'start' },
+  { slug: 'character-animation', group: 'core' },
   { slug: 'architecture', group: 'core' },
   { slug: 'api-design', group: 'core' },
   { slug: 'platform-compatibility', group: 'shipping' },
@@ -1077,6 +1078,7 @@ function wrapPage({
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />${localeBootScript}
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
+  <link rel="alternate" type="text/plain" title="llms.txt" href="${base}llms.txt" />
   <link rel="canonical" href="${escapeHtml(canonical)}" />${altLinks}
   <link rel="icon" type="image/svg+xml" href="${base}assets/fizzjs-icon.svg" />
   <meta property="og:title" content="${escapeHtml(title)}" />
@@ -1105,7 +1107,7 @@ function buildLanding(lang, root = false) {
     ['LeaferJS', '~70 KB+', 'Canvas 2D', '⚠️ clip', t.editor],
     ['LittleJS', '~204 KB gzip', 'WebGL2 + C2D + 3D', '❌ DOM', t.full],
     ['KAPLAY', '~150–250 KB+', 'WebGL', '❌ DOM + WebGL', t.proto],
-    ['FizzJS', '≤ 35 KiB gzip', 'Canvas 2D', '✅ Zero-DOM', t.casual],
+    ['FizzJS', 'core + 2d + juice + web ≤ 35 KiB gzip', 'Canvas 2D', '✅ Zero-DOM', t.casual],
   ];
   const body = `<main class="container">
   <section class="hero">
@@ -1114,6 +1116,7 @@ function buildLanding(lang, root = false) {
     <p class="lead">${t.lead}</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="${base}${lang}/getting-started.html">${t.start}</a>
+      <a class="btn" href="${base}${lang}/character-animation.html">${t['character-animation']}</a>
       <a class="btn" href="${base}demo/?lang=${lang}">${t.demo} ↗</a>
       <a class="btn" href="${GITHUB_URL}">GitHub</a>
     </div>
@@ -1127,7 +1130,7 @@ function buildLanding(lang, root = false) {
       <ol class="role-steps">
         <li>${link('comparison')}</li>
         <li>${link('getting-started')}</li>
-        <li><a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md">AI Skill</a></li>
+        <li><a href="${base}skills/fizzjs/SKILL.md">AI Skill</a></li>
       </ol>
     </article>
     <article class="role-card is-pro">
@@ -1237,8 +1240,8 @@ function buildDocsForLocale(locale) {
     <div class="sidebar-group">
       <p class="sidebar-title">${t.resources}</p>
       <a href="../demo/?lang=${locale}" target="_blank" rel="noopener">${t.demo} ↗</a>
-      <a href="${GITHUB_URL}/blob/main/REFERENCE.md" target="_blank" rel="noopener">REFERENCE.md ↗</a>
-      <a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md" target="_blank" rel="noopener">AI Skill ↗</a>
+      <a href="../REFERENCE.md" target="_blank" rel="noopener">REFERENCE.md ↗</a>
+      <a href="../skills/fizzjs/SKILL.md" target="_blank" rel="noopener">AI Skill ↗</a>
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">${t.play} ↗</a>
     </div>
   </aside>
@@ -1285,12 +1288,50 @@ function copyDemo() {
   fs.writeFileSync(indexPath, html, 'utf8');
 }
 
+function buildAgentResources() {
+  const resources = ['llms.txt', 'REFERENCE.md', 'skills/fizzjs', 'schemas'];
+  for (const pkg of ['motion', 'effects', 'rig', 'host-minigame']) {
+    resources.push(`packages/${pkg}/README.md`);
+  }
+  for (const file of resources) {
+    fs.cpSync(path.join(ROOT, file), path.join(OUT, file), { recursive: true });
+  }
+
+  // Keep the expanded context generated from the same sources as the short index.
+  const files = ['skills/fizzjs/SKILL.md', 'REFERENCE.md'];
+  for (const dir of ['skills/fizzjs/references', 'skills/fizzjs/assets', 'skills/fizzjs/assets/tap-game', 'schemas']) {
+    for (const name of fs.readdirSync(path.join(ROOT, dir)).sort()) {
+      if (/\.(md|json|mjs)$/.test(name)) files.push(`${dir}/${name}`);
+    }
+  }
+  files.push(...DOC_PAGES.map(({ slug }) => `docs/en/${slug}.md`));
+  const sections = files.map((file) => {
+    const content = fs.readFileSync(path.join(ROOT, file), 'utf8').trim();
+    const title = `## ${file}\n\n`;
+    if (!file.endsWith('.md')) {
+      const language = file.endsWith('.json') ? 'json' : 'js';
+      return title + '```' + language + '\n' + content + '\n```';
+    }
+    const base = file.startsWith('docs/') ? `${SITE_URL}/en/${path.basename(file, '.md')}.html` : `${SITE_URL}/${file}`;
+    return title + content.replace(/\]\(([^)]+)\)/g, (match, href) => {
+      if (/^https?:/.test(href)) return match;
+      const url = new URL(href, base);
+      if (file.startsWith('docs/')) url.pathname = url.pathname.replace(/\.md$/, '.html');
+      return `](${url.href})`;
+    });
+  });
+  const full = [`# FizzJS ${pkg.version} — Agent reference`, ...sections].join('\n\n---\n\n');
+  fs.writeFileSync(path.join(OUT, 'llms-full.txt'), full + '\n');
+}
+
+
 function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
 
   fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
   copyDemo();
+  buildAgentResources();
   buildLanding('en', true);
   for (const locale of languages) {
     buildDocsForLocale(locale);

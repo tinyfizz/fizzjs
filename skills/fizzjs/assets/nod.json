@@ -1,0 +1,9 @@
+{
+  "durationMs": 400,
+  "loop": false,
+  "keyframes": [
+    { "t": 0, "bones": { "head": { "rotation": 0 } } },
+    { "t": 0.5, "bones": { "head": { "rotation": 0.2 } } },
+    { "t": 1, "bones": { "head": { "rotation": 0 } } }
+  ]
+}

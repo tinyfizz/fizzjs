@@ -2,7 +2,9 @@
 
 AI と作る、DOM に依存しない軽量 2D ゲームエンジン
 
-JavaScript でカジュアルゲームを作り、ブラウザ、Douyin Station、WeChat や Douyin のミニゲーム、単一 HTML ファイルで公開できます。
+JavaScript でブラウザやミニゲーム向けのゲームを開発。必要に応じてボーンアニメーション、着せ替え、エフェクトを追加できます。
+
+**[2D キャラクターアニメーション](./character-animation.md)** — タップでジャンプし、自動でまばたきするキャラクターを作ります。
 
 ## AI と初めてのゲームを作る
 
@@ -19,3 +21,7 @@ JavaScript でカジュアルゲームを作り、ブラウザ、Douyin Station�
 - [プラットフォーム互換性](./platform-compatibility.md) — シードを固定し、Node.js で入力を再現します。
 
 [CHANGELOG](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [English](../en/index.md)
+
+## AI コーディング用
+
+[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

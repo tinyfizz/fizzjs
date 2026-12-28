@@ -1,12 +1,14 @@
 # FizzJS Documentation
 
-Welcome to **FizzJS** — an ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine built for **AI coding workflows** and **multi-channel restricted instant-game containers** (Web H5, single-file HTML cards, Douyin Station `dy`, WeChat/Douyin Minigames `wx`/`tt`, and global H5 portals).
+**FizzJS** is a lightweight, zero-DOM Canvas 2D engine for AI-assisted game development. Build casual games for the web and minigame platforms in JavaScript. Add skeletal animation, outfit changes and visual effects as needed.
 
-> **Status**: `v0.8.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 4-package tarball + TypeScript consumer verification.
+> **Status**: `v0.8.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 5-package tarball + TypeScript consumer verification.
 
 [简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [Changelog (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 
 ---
+
+**[2D character animation](./character-animation.md)** — Tap the character to make it jump and watch it blink on its own.
 
 ## Choose Your Path
 
@@ -34,6 +36,7 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 | :--- | :--- | :--- |
 | Start & Compare | **[SDK Comparison](./comparison.md)** | 5-engine selection matrix, when to pick FizzJS, and verified gzip sizes |
 | Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, race-safe Douyin Station pattern |
+| Core Guides | [2D character animation](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | Core Guides | **[Architecture & Design](./architecture.md)** | Layer diagram, `HostAdapter` contract, declarative layout pipeline |
 | Core Guides | **[API Specification](./api-design.md)** | `core`, `2d` (layouts & CJK `Text2D`), `juice`, and official extensions |
 | Shipping | **[Platform Compatibility](./platform-compatibility.md)** | Platform matrix, Canvas 2D redlines, channel isolation, release checklist |
@@ -47,3 +50,7 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 - **Safe-Area-First Declarative Layout**: `SafeBox2D`, `Stack2D`, and `Grid2D` eliminate fragile hardcoded UI coordinates across notches, capsules, and `avoidAreas`.
 - **Scoped Lifecycle & Determinism**: Scene-scoped `tweens` & `timers`, deterministic `createRng`, optional `fixedStepMs`, and Node.js `headless` testing.
 - **Pure Engine, Clean Boundaries**: Monetization, ads, cloud saves, sharing, and channel policies belong in your application's platform layer — never in FizzJS core.
+
+## For coding agents
+
+[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

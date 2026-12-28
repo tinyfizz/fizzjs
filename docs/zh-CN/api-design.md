@@ -1,6 +1,6 @@
-# API 设计规范（`v0.1`）
+# API 设计规范
 
-本文档与源码 `.d.ts` 类型定义（`src/**/*.d.ts`）及单页速查 [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) 保持完全同步。
+完整签名见 `src/**/*.d.ts` 和 `packages/*/src/*.d.ts`。常用接口见[单页速查](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)。
 
 ---
 
@@ -17,9 +17,18 @@ export interface HostAudioAdapter {
   isMuted(): boolean;
 }
 
+export interface HostStorageAdapter {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  clear(): void;
+}
+
 export interface HostAdapter {
-  canvas: CanvasLike;
+  canvas?: CanvasLike;
+  getCanvas?(): CanvasLike;
   audio?: HostAudioAdapter;
+  storage?: HostStorageAdapter;
   now(): number;
   requestFrame(callback: (timeMs: number) => void): number;
   cancelFrame(id: number): void;
@@ -27,19 +36,22 @@ export interface HostAdapter {
   createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
   getViewport(): Viewport;
   getSafeArea(): SafeAreaSnapshot | null;
+  exportImage?(options?: { type?: string; quality?: number }): Promise<string | null> | string | null;
   onResize(callback: (viewport: Viewport) => void): () => void;
+  onSafeAreaChange?(callback: (snapshot: SafeAreaSnapshot | null) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onKey?(callback: (event: HostKeyEvent) => void): () => void;
+  getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
 }
 ```
 
-内置宿主工厂（`fizzjs/host/*`）：
-- `createWebHost({ canvas, window?, document? })`
-- `createDouyinStationHost({ canvas, dy })`
-- `createHeadlessHost({ width?, height?, dpr?, safeArea? })`
-- *（下一步）* `createMinigameHost({ api, canvas? })` — 统一零 DOM 适配微信 `wx` / 抖音 `tt` / 快手 `ks` / 支付宝 `my`
+- `fizzjs/host/web` → `createWebHost({ canvas })`
+- `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
+- `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
+- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
 
 ---
 
@@ -135,3 +147,12 @@ juice.combo(count, { x, y });
   - `LiquidSurface2D` 的液体明暗效果随波动的液面变化。重置特效时，分别调用 `SpriteParticlePool` 的 `clearParticles()`、`Shockwave2D` 的 `clearRings()`、`LightBurst2D` 的 `clearPulse()` 和 `SpeedLines2D` 的 `clearLines()`。继承的 `clear()` 用于移除子节点。
 - **`fizzjs/host/headless` 扩展**：`tapNode(app, node)`、`swipeNode(app, node, dir)`、`getNodeCenterScreen(app, node)`（自动计入锚点、旋转、父级缩放与世界相机）。
 - **`fizzjs/input`**、**`fizzjs/input/2d`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**。
+
+## 6. 2D 角色动画
+
+`@tinyfizz/fizzjs-rig` · [2D 角色动画](./character-animation.md)
+
+`createRigFromManifest(manifest, resolvePart?, options?)` 返回的 `rig` 和 `poses` 分别是 `Rig2D` 和 `PosePlayer`。用 `rig.attach(name, node)` 将显示节点绑定到 `Bone2D`。用 `poses.transitionTo(name, { durationMs })` 切换姿势，用 `poses.play(name, { blendMs })` 混合播放动作片段。
+
+- `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
+- `SpringFollow` · `LookAt2D` · `BlinkController`
