@@ -834,7 +834,7 @@ function renderHeader({ base, lang, currentSlug }) {
     </a>
     <nav class="nav">
       ${primaryLinks}
-      <a href="${base}demo/" target="_blank" rel="noopener">${t.demo}</a>
+      <a href="${base}demo/?lang=${lang}" target="_blank" rel="noopener">${t.demo}</a>
       <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
       ${switchControl}
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener" class="nav-tinyfizz">TinyFizz ↗</a>
@@ -843,14 +843,14 @@ function renderHeader({ base, lang, currentSlug }) {
 </header>`;
 }
 
-function renderFooter(t, base) {
+function renderFooter(t, base, lang) {
   return `<footer class="site-footer">
   <div class="container footer-inner">
     <span>Apache-2.0 © ${new Date().getFullYear()} <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">TinyFizz</a> · FizzJS</span>
     <span>
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">TinyFizz Arcade</a> ·
       <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a> ·
-      <a href="${base}demo/" target="_blank" rel="noopener">${t.demo}</a>
+      <a href="${base}demo/?lang=${lang}" target="_blank" rel="noopener">${t.demo}</a>
     </span>
   </div>
 </footer>`;
@@ -1087,7 +1087,7 @@ function wrapPage({
 <body>
 ${renderHeader({ base, lang, currentSlug })}
 ${body}
-${renderFooter(t, base)}${mermaidScript}
+${renderFooter(t, base, lang)}${mermaidScript}
 </body>
 </html>`;
 }
@@ -1114,7 +1114,7 @@ function buildLanding(lang, root = false) {
     <p class="lead">${t.lead}</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="${base}${lang}/getting-started.html">${t.start}</a>
-      <a class="btn" href="${base}demo/">${t.demo} ↗</a>
+      <a class="btn" href="${base}demo/?lang=${lang}">${t.demo} ↗</a>
       <a class="btn" href="${GITHUB_URL}">GitHub</a>
     </div>
   </section>
@@ -1195,7 +1195,7 @@ function buildDocsForLocale(locale) {
     const page = DOC_PAGES[idx];
     const mdPath = path.join(dir, `${page.slug}.md`);
     const md = fs.readFileSync(mdPath, 'utf8');
-    const content = renderMarkdown(md, t);
+    const content = renderMarkdown(md, t).replaceAll('href="../demo/"', `href="../demo/?lang=${locale}"`);
     const tocItems = extractToc(md);
     const label = t[page.slug];
 
@@ -1236,7 +1236,7 @@ function buildDocsForLocale(locale) {
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
     <div class="sidebar-group">
       <p class="sidebar-title">${t.resources}</p>
-      <a href="../demo/" target="_blank" rel="noopener">${t.demo} ↗</a>
+      <a href="../demo/?lang=${locale}" target="_blank" rel="noopener">${t.demo} ↗</a>
       <a href="${GITHUB_URL}/blob/main/REFERENCE.md" target="_blank" rel="noopener">REFERENCE.md ↗</a>
       <a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md" target="_blank" rel="noopener">AI Skill ↗</a>
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">${t.play} ↗</a>

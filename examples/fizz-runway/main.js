@@ -17,7 +17,7 @@ import { GridBoard } from 'fizzjs/grid';
 import { createInput } from 'fizzjs/input';
 import { DPad2D, VirtualJoystick2D } from 'fizzjs/input/2d';
 import { createStateMachine } from 'fizzjs/fsm';
-import { createI18n } from 'fizzjs/i18n';
+import { bindLanguagePicker, cycleLanguage, i18n } from './language.js';
 import { createAudioSynth } from 'fizzjs/audio-synth';
 import { createWebHost } from 'fizzjs/host/web';
 import {
@@ -135,12 +135,7 @@ const FEATURES = [
   },
 ];
 
-const GROUPS = [
-  { id: 'motion', zh: '角色与动效', en: 'Motion & Animation' },
-  { id: 'vfx', zh: '视觉特效', en: 'VFX & Shaders' },
-  { id: 'gameplay', zh: '玩法与物理', en: 'Gameplay & Physics' },
-  { id: 'system', zh: 'UI、音效与系统', en: 'UI, Audio & Systems' },
-];
+const GROUPS = ['motion', 'vfx', 'gameplay', 'system'];
 
 const CORE_PALETTES = [
   [
@@ -159,152 +154,6 @@ const CORE_PALETTES = [
     { color: '#fffbeb', colorTop: '#ffffff', ratio: 0.2, foam: true, waveScale: 1.0 },
   ],
 ];
-
-const i18n = createI18n({
-  locale: 'zh-CN',
-  messages: {
-    'zh-CN': {
-      badge: '✦ FIZZJS 官方形象 · FIZZY',
-      title: 'FizzJS 精灵秀场',
-      langSwitch: 'EN',
-      prev: '◀ 上一项',
-      next: '下一项 ▶',
-      autoPlay: '▶ 自动',
-      autoStop: '⏸ 暂停',
-      catalogBtn: '☰ 功能目录',
-      catalogTitle: 'FizzJS 功能目录',
-      catalogClose: '关闭',
-      feat_motion: '弹性换装',
-      feat_rig: '2D 骨骼动画',
-      feat_liquid: '核心液面',
-      feat_particles: '粒子翻片',
-      feat_shocktrail: '光环光轨',
-      feat_dnd: '投喂拖拽',
-      feat_physics: '物理碰撞',
-      feat_grid: '消除网格',
-      feat_input: '输入与摇杆',
-      feat_fsm_audio: '状态与音效',
-      feat_ui_i18n: 'UI 与多语言',
-      feat_finale: '终极爆发',
-      hint_motion: '点击 Fizzy 弹性起跳 · 按钮切换 Paperdoll2D 装扮',
-      hint_rig: '连点「表情」切 6 套微表情 · 点击舞台跳跃 · 拖动指针让 Fizzy 追焦眨眼',
-      hint_liquid: '左右拖动 Fizzy 晃动肚子里的能量液 · 无 ctx.clip()',
-      hint_particles: '点击或滑动天空任意位置，让 Fizzy 施法喷射粒子',
-      hint_shocktrail: '点击舞台放发光波纹 · 让 Fizzy 冲刺拖出双层光轨',
-      hint_dnd: '把两侧星果拖进 Fizzy 怀里投喂，触发磁吸与欢呼！',
-      hint_physics: '点击投放弹力球，体验重力、反弹与球体碰撞解算！',
-      hint_grid: '5×5 晶体消除板：一键匹配消除 + 重力下落填充！',
-      hint_input: '支持键盘 WASD / 方向键、虚拟摇杆与十字键操控 Fizzy！',
-      hint_fsm_audio: '状态机流转驱动 Fizzy 情绪 + 纯代码合成音效！',
-      btnCenterFizzy: '🎯 复位到中心',
-      hint_ui_i18n: '零 DOM 组件预览：徽章 / 富文本 / Toast / 实时多语言',
-      hint_finale: '点击大按钮，看 Fizzy 引爆全套商业手游级打击感！',
-      btnSpawnBall: '🔮 投放弹球',
-      btnClearBalls: '🧹 清空',
-      btnMatch: '💎 消除匹配',
-      btnShuffle: '🔀 洗牌',
-      btnNextState: '🔄 切换状态',
-      btnSynthPop: '🔊 Pop',
-      btnSynthCoin: '🪙 Coin',
-      btnSynthWin: '🏆 Win',
-      btnToast: '💬 弹出 Toast',
-      btnToggleLang: '🌐 切换中/EN',
-      btnJump: '🦘 弹性起跳',
-      btnOutfit: '👑 换装槽',
-      btnRigWalk: '🤪 顺拐走',
-      btnRigRun: '🏃 跑步',
-      btnRigStop: '⏹ 停下',
-      btnRigStrike: '👊 出拳顿帧',
-      btnRigOutline: '✨ 融合描边',
-      btnRigSkin: '🎨 换肤',
-      btnRigSourceHd: '🖼️ 原画版',
-      btnRigSourceVec: '🎨 矢量版',
-      btnRigExpr: '😜 表情',
-      btnSurge: '⚡ 注入能量',
-      btnSplash: '🌊 摇晃溅浪',
-      btnColor: '🎨 切换核心色',
-      btnSparkle: '✨ 星光',
-      btnDroplet: '💧 水滴',
-      btnMist: '☁️ 云雾',
-      btnFlip3d: '🎊 3D彩带',
-      btnPulse: '⭕ 冲击波',
-      btnDash: '🌀 环绕冲刺',
-      btnFinale: '💥 引爆 Fizzy 终极爆发！',
-      toastFed: '😋 能量满满！',
-      toastFinale: '💥 FIZZ SUPERNOVA!',
-    },
-    en: {
-      badge: '✦ OFFICIAL MASCOT · FIZZY',
-      title: 'FizzJS Showcase',
-      langSwitch: '中文',
-      prev: '◀ Prev',
-      next: 'Next ▶',
-      autoPlay: '▶ Auto',
-      autoStop: '⏸ Stop',
-      catalogBtn: '☰ Catalog',
-      catalogTitle: 'FizzJS Features',
-      catalogClose: 'Close',
-      feat_motion: 'Motion',
-      feat_rig: '2D Rig',
-      feat_liquid: 'Liquid Core',
-      feat_particles: 'Particles',
-      feat_shocktrail: 'Shockwave',
-      feat_dnd: 'DnD Feed',
-      feat_physics: 'Physics',
-      feat_grid: 'Grid Match',
-      feat_input: 'Input & Pad',
-      feat_fsm_audio: 'FSM & Audio',
-      feat_ui_i18n: 'UI & i18n',
-      feat_finale: 'HitStop',
-      hint_motion: 'Tap Fizzy to bounce · Cycle Paperdoll2D outfits',
-      hint_rig: 'Tap Face to cycle 6 moods · Tap stage to jump · Drag for LookAt2D',
-      hint_liquid: 'Drag Fizzy to slosh its crystal liquid core (zero clip)',
-      hint_particles: 'Tap or drag anywhere to cast zero-GC particles',
-      hint_shocktrail: 'Tap for glow rings · Dash Fizzy for dual-pass Trail2D',
-      hint_dnd: 'Drag glowing star treats into Fizzy to feed & snap!',
-      hint_physics: 'Drop bouncy orbs with real gravity & circle collisions!',
-      hint_grid: 'Live 5×5 GridBoard: match-3 detection + gravity collapse!',
-      hint_input: 'Move Fizzy with WASD / Arrows, VirtualJoystick2D, or DPad2D!',
-      hint_fsm_audio: 'FSM state drives Fizzy mood + procedural Web Audio synth!',
-      btnCenterFizzy: '🎯 Reset Center',
-      hint_ui_i18n: 'Zero-DOM UI kit: Badge, RichText, Toast & live locales',
-      hint_finale: 'Unleash Fizzy’s full HitStop + SpeedLines + Burst combo!',
-      btnSpawnBall: '🔮 Drop Orb',
-      btnClearBalls: '🧹 Clear',
-      btnMatch: '💎 Match & Drop',
-      btnShuffle: '🔀 Shuffle',
-      btnNextState: '🔄 Next State',
-      btnSynthPop: '🔊 Pop',
-      btnSynthCoin: '🪙 Coin',
-      btnSynthWin: '🏆 Win',
-      btnToast: '💬 Show Toast',
-      btnToggleLang: '🌐 Switch Lang',
-      btnJump: '🦘 Bounce',
-      btnOutfit: '👑 Outfit',
-      btnRigWalk: '🤪 Walk',
-      btnRigRun: '🏃 Run',
-      btnRigStop: '⏹ Stop',
-      btnRigStrike: '👊 Strike',
-      btnRigOutline: '✨ Unified Ink',
-      btnRigSkin: '🎨 Skin',
-      btnRigSourceHd: '🖼️ HD Art',
-      btnRigSourceVec: '🎨 Vector',
-      btnRigExpr: '😜 Face',
-      btnSurge: '⚡ Charge',
-      btnSplash: '🌊 Splash',
-      btnColor: '🎨 Color',
-      btnSparkle: '✨ Sparkle',
-      btnDroplet: '💧 Droplet',
-      btnMist: '☁️ Mist',
-      btnFlip3d: '🎊 Flip 3D',
-      btnPulse: '⭕ Shockwave',
-      btnDash: '🌀 Orbit Dash',
-      btnFinale: '💥 Fizzy Supernova Combo!',
-      toastFed: '😋 YUMMY BOOST!',
-      toastFinale: '💥 FIZZ SUPERNOVA!',
-    },
-  },
-});
 
 // ---------- Procedural Offscreen Sprites ----------
 function makeSprite(host, size, drawFn) {
@@ -1163,14 +1012,7 @@ scene.add(fizzy);
 
 // ---------- 2D Skeletal Rig Mascots (@tinyfizz/fizzjs-rig — HD Art Manifest + Vector) ----------
 const RIG_PALETTES = ['soda', 'peach', 'yuzu'];
-const RIG_EXPRESSIONS = [
-  { id: 'idle', zh: '😊 灵动默认', en: '😊 Happy Idle', btnZh: '😊 表情', btnEn: '😊 Face' },
-  { id: 'starry', zh: '🤩 星星眼', en: '🤩 Starry Eyes', btnZh: '🤩 星星', btnEn: '🤩 Star' },
-  { id: 'wink', zh: '😉 俏皮 Wink', en: '😉 Playful Wink', btnZh: '😉 Wink', btnEn: '😉 Wink' },
-  { id: 'goofy', zh: '🤪 调皮吐舌', en: '🤪 Goofy Tongue', btnZh: '🤪 吐舌', btnEn: '🤪 Goof' },
-  { id: 'shy', zh: '🥺 委屈泪眼', en: '🥺 Shy & Teary', btnZh: '🥺 委屈', btnEn: '🥺 Shy' },
-  { id: 'angry', zh: '😤 气鼓鼓', en: '😤 Pouty Angry', btnZh: '😤 生气', btnEn: '😤 Mad' },
-];
+const RIG_EXPRESSIONS = ['idle', 'starry', 'wink', 'goofy', 'shy', 'angry'];
 let rigPaletteIdx = 0;
 let rigExprIdx = 0;
 let rigActionMode = 'idle';
@@ -1247,7 +1089,7 @@ fetch('./assets/fizzy-hd/rig.manifest.json')
     const hdFaceOverlay = new CustomNode2D({
       zIndex: 10,
       draw(ctx) {
-        const expr = RIG_EXPRESSIONS[rigExprIdx].id;
+        const expr = RIG_EXPRESSIONS[rigExprIdx];
         const isBlink = hdBlink.isBlinking;
         const t = globalTime * 0.001;
         const lex = -34.5, rex = 34.5, ey = -32.5;
@@ -1577,23 +1419,11 @@ const apiBadge = new Badge2D({
 headerBox.add(topKicker, titleText, featTitleText, apiBadge);
 scene.hud.add(headerBox);
 
-const langBox = new SafeBox2D({ mode: 'safe', direction: 'row', align: 'start', justify: 'end', padding: [42, 24, 0, 24] });
-const langBtn = new Button2D({
-  text: i18n.t('langSwitch'), width: 72, height: 38, fontSize: 16, fill: 'rgba(30,41,59,0.78)', radius: 19, depth: 0,
-  onTap: () => {
-    audio.playEffect('click');
-    i18n.setLocale(i18n.locale === 'zh-CN' ? 'en' : 'zh-CN');
-    refreshLabels();
-  },
-});
-langBox.add(langBtn);
-scene.hud.add(langBox);
-
 // ---------- Scalable Bottom Console (only 2 clean rows! Scales to 50+ features!) ----------
 const consoleBox = new SafeBox2D({
   mode: 'safe', direction: 'column', align: 'center', justify: 'end', padding: [0, 22, 34, 22], gap: 16,
 });
-const hintText = new Text2D({ text: i18n.t('hint_motion'), fontSize: 17, fill: 'rgba(203,213,225,0.88)' });
+const hintText = new Text2D({ text: i18n.t('hint_motion'), width: 660, wrap: true, maxLines: 2, align: 'center', fontSize: 17, fill: 'rgba(203,213,225,0.88)' });
 const actionRow = new Stack2D({ direction: 'row', gap: 12, align: 'center', justify: 'center' });
 
 // Compact Carousel Nav Bar: Prev | Catalog Drawer | Auto | Next
@@ -1741,7 +1571,7 @@ const dpad = new DPad2D({
   x: 570, y: 865, size: 152, activeFill: '#10b981', visible: false, zIndex: 40,
 });
 const inputBadge = new Badge2D({
-  x: 360, y: 392, text: 'Input: idle', fill: 'rgba(15,23,42,0.82)', stroke: '#10b981', fontSize: 16, visible: false, zIndex: 25,
+  x: 360, y: 392, text: i18n.t('controls'), fill: 'rgba(15,23,42,0.82)', stroke: '#10b981', fontSize: 16, visible: false, zIndex: 25,
 });
 scene.hud.add(joystick, dpad, inputBadge);
 
@@ -1756,7 +1586,7 @@ const demoFsm = createStateMachine({
   },
 });
 const FSM_ORDER = ['IDLE', 'CHARGED', 'FEVER', 'VICTORY'];
-const fsmBadge = new Badge2D({ x: 360, y: 392, text: 'FSM: IDLE', fill: 'rgba(15,23,42,0.82)', stroke: '#c084fc', fontSize: 18, visible: false, zIndex: 25 });
+const fsmBadge = new Badge2D({ x: 360, y: 392, text: `FSM: ${i18n.t(demoFsm.state)}`, fill: 'rgba(15,23,42,0.82)', stroke: '#c084fc', fontSize: 18, visible: false, zIndex: 25 });
 scene.hud.add(fsmBadge);
 
 // ---------- NEW: UI & i18n Live Showcase Card (fizzjs/ui + fizzjs/i18n) ----------
@@ -1764,12 +1594,7 @@ const uiShowcase = new Stack2D({
   x: 360, y: 392, direction: 'row', gap: 12, align: 'center', justify: 'center', visible: false, zIndex: 25,
 });
 const uiChip = new Badge2D({ text: 'Badge2D', fill: 'rgba(59,130,246,0.32)', stroke: '#60a5fa', fontSize: 16 });
-const uiRich = new RichText2D({
-  segments: [
-    { text: 'Score ', color: '#cbd5e1' },
-    { text: '+999', color: '#fde047', bold: true },
-  ],
-});
+const uiRich = new RichText2D();
 uiShowcase.add(uiChip, uiRich);
 scene.hud.add(uiShowcase);
 
@@ -1963,7 +1788,7 @@ function rebuildActions() {
   actionRow.clear();
   activeActions = [];
   const id = curFeat().id;
-  const mk = (text, fill, onTap, w = 188) => {
+  const mk = (text, fill, onTap, w = 188, includeInTour = true) => {
     const btn = new Button2D({
       text, width: w, height: 52, fontSize: 20, fill, radius: 16, depth: 4,
       onTap: () => {
@@ -1971,7 +1796,7 @@ function rebuildActions() {
         onTap();
       },
     });
-    activeActions.push({ btn, run: onTap, baseFill: fill });
+    if (includeInTour) activeActions.push({ btn, run: onTap, baseFill: fill });
     return btn;
   };
 
@@ -1981,11 +1806,11 @@ function rebuildActions() {
     const isHd = rigRenderSource === 'hd' && Boolean(fizzyHd);
     const movement = rigActionMode === 'goofyWalk' ? 'btnRigRun' : rigActionMode === 'run' ? 'btnRigStop' : 'btnRigWalk';
     const curExp = RIG_EXPRESSIONS[rigExprIdx];
-    const exprLabel = `${i18n.locale === 'zh-CN' ? curExp.btnZh : curExp.btnEn} ${rigExprIdx + 1}/${RIG_EXPRESSIONS.length}`;
+    const exprLabel = `${i18n.t(`face_${curExp}`)} ${rigExprIdx + 1}/${RIG_EXPRESSIONS.length}`;
     actionRow.add(
       mk(i18n.t(isHd ? 'btnRigSourceHd' : 'btnRigSourceVec'), isHd ? '#0284c7' : '#0d9488', () => {
         if (!fizzyHd) {
-          toast.show(i18n.locale === 'zh-CN' ? '原画暂不可用' : 'HD art unavailable', 1100);
+          toast.show(i18n.t('unavailable'), 1100);
           return;
         }
         stopRigAction();
@@ -2000,9 +1825,9 @@ function rebuildActions() {
       mk(exprLabel, '#ec4899', () => {
         rigExprIdx = (rigExprIdx + 1) % RIG_EXPRESSIONS.length;
         const exp = RIG_EXPRESSIONS[rigExprIdx];
-        fizzRig.setExpression(exp.id);
+        fizzRig.setExpression(exp);
         impulseActiveRig(0.85);
-        toast.show(`${i18n.locale === 'zh-CN' ? exp.zh : exp.en} (${rigExprIdx + 1}/${RIG_EXPRESSIONS.length})`, 1100);
+        toast.show(`${i18n.t(`face_${exp}`)} (${rigExprIdx + 1}/${RIG_EXPRESSIONS.length})`, 1100);
         audio.playEffect('pop');
         rebuildActions();
       }, 134),
@@ -2095,7 +1920,7 @@ function rebuildActions() {
         const cur = FSM_ORDER.indexOf(demoFsm.state);
         const next = FSM_ORDER[(cur + 1) % FSM_ORDER.length];
         demoFsm.transition(next);
-        fsmBadge.text = `FSM: ${demoFsm.state}`;
+        fsmBadge.text = `FSM: ${i18n.t(demoFsm.state)}`;
         happyTimer = 500;
         squashStretch(fizzy, springs, { scaleX: 1.18, scaleY: 0.84 });
         audio.playEffect(next === 'VICTORY' ? 'win' : 'coin');
@@ -2108,10 +1933,7 @@ function rebuildActions() {
   } else if (id === 'ui_i18n') {
     actionRow.add(
       mk(i18n.t('btnToast'), '#2563eb', () => { toast.show(i18n.t('toastFed'), 1300); audio.playEffect('pop'); }, 210),
-      mk(i18n.t('btnToggleLang'), '#4f46e5', () => {
-        i18n.setLocale(i18n.locale === 'zh-CN' ? 'en' : 'zh-CN');
-        refreshLabels();
-      }, 210),
+      mk(i18n.t('btnToggleLang'), '#4f46e5', cycleLanguage, 210, false),
     );
   } else if (id === 'finale') {
     actionRow.add(mk(i18n.t('btnFinale'), { type: 'linear', stops: [{ offset: 0, color: '#fbbf24' }, { offset: 1, color: '#ea580c' }] }, triggerFinale, 490));
@@ -2170,7 +1992,11 @@ function refreshLabels() {
   featTitleText.fill = f.accent;
   apiBadge.text = f.api;
   hintText.text = i18n.t(`hint_${f.id}`);
-  langBtn.text = i18n.t('langSwitch');
+  fsmBadge.text = `FSM: ${i18n.t(demoFsm.state)}`;
+  uiRich.segments = [
+    { text: i18n.t('score') + ' ', color: '#cbd5e1' },
+    { text: '+999', color: '#fde047', bold: true },
+  ];
   catalogTitle.text = i18n.t('catalogTitle');
   catalogCloseBtn.text = i18n.t('catalogClose');
   catalogBtn.text = `☰  ${featIdx + 1} / ${FEATURES.length} · ${i18n.t(`feat_${f.id}`)}`;
@@ -2184,36 +2010,23 @@ function refreshLabels() {
   syncSidebar();
 }
 
-// ---------- Desktop Sidebar Sync (keeps wide webpage showing ALL 10 features!) ----------
+// ---------- Desktop Sidebar Sync ----------
 const sbGroupsEl = document.getElementById('sb-groups');
-const sbLangBtn = document.getElementById('sb-lang');
-const sbAutoBtn = document.getElementById('sb-auto');
-const sbSubEl = document.getElementById('sb-sub');
-const homeLabel = document.getElementById('home-label');
 
 function syncSidebar() {
   if (!sbGroupsEl) return;
-  const isZh = i18n.locale === 'zh-CN';
-  homeLabel.textContent = isZh ? '返回 FizzJS 首页' : 'Back to FizzJS home';
-  homeLabel.lang = i18n.locale;
-  if (sbSubEl) sbSubEl.textContent = isZh ? '零 DOM 2D 游戏引擎功能浏览器' : 'Zero-DOM 2D Engine Explorer';
-  if (sbLangBtn) sbLangBtn.textContent = i18n.t('langSwitch');
-  if (sbAutoBtn) {
-    sbAutoBtn.textContent = i18n.t(autoTour ? 'autoStop' : 'autoPlay');
-    sbAutoBtn.classList.toggle('running', autoTour);
-  }
   sbGroupsEl.innerHTML = '';
   for (const grp of GROUPS) {
     const title = document.createElement('div');
     title.className = 'sb-group-title';
-    title.textContent = isZh ? grp.zh : grp.en;
+    title.textContent = i18n.t(`group_${grp}`);
     sbGroupsEl.appendChild(title);
 
     const list = document.createElement('div');
     list.className = 'sb-list';
     for (let i = 0; i < FEATURES.length; i++) {
       const f = FEATURES[i];
-      if (f.group !== grp.id) continue;
+      if (f.group !== grp) continue;
       const btn = document.createElement('button');
       btn.className = `sb-item${i === featIdx ? ' active' : ''}`;
       btn.style.setProperty('--accent', f.accent);
@@ -2228,26 +2041,7 @@ function syncSidebar() {
   }
 }
 
-if (sbLangBtn) {
-  sbLangBtn.onclick = () => {
-    audio.playEffect('click');
-    i18n.setLocale(i18n.locale === 'zh-CN' ? 'en' : 'zh-CN');
-    refreshLabels();
-  };
-}
-if (sbAutoBtn) {
-  sbAutoBtn.onclick = () => {
-    audio.playEffect('click');
-    autoTour = !autoTour;
-    autoTimer = 0;
-    autoStepIdx = 0;
-    autoBtn.text = i18n.t(autoTour ? 'autoStop' : 'autoPlay');
-    autoBtn.fill = autoTour ? '#e11d48' : '#4f46e5';
-    if (autoTour) stepAutoTour();
-    else clearAutoHighlights();
-    syncSidebar();
-  };
-}
+bindLanguagePicker(refreshLabels);
 
 let fizzBubbleTimer = 0;
 
@@ -2290,10 +2084,10 @@ scene.onUpdate = (dtMs) => {
     if (Math.abs(ix) > 0.05 || Math.abs(iy) > 0.05) {
       trailA.color = '#10b981';
       trailA.push(fizzy.x, fizzy.y);
-      const src = joystick.active ? 'joystick' : (dpad.direction ? `dpad:${dpad.direction}` : (kb.direction || 'key'));
+      const src = i18n.t(joystick.active ? 'joystick' : dpad.direction ? 'pad' : 'keyboard');
       inputBadge.text = `x:${ix.toFixed(1)} y:${iy.toFixed(1)} · ${src}`;
     } else {
-      inputBadge.text = 'WASD / Arrows / Joystick / DPad';
+      inputBadge.text = i18n.t('controls');
     }
   } else if (curFeat().id === 'grid') {
     const hoverX = HOME_X + Math.sin(t * 1.4) * 26;

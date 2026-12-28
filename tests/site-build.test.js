@@ -58,6 +58,7 @@ test('Every locale has matching pages, working relative links and a page-preserv
       const dir = path.join(site, code);
       const html = fs.readFileSync(path.join(dir, file), 'utf8');
       assert.ok(html.includes(`<html lang="${code}"`));
+      assert.ok(html.includes(`demo/?lang=${code}"`));
       assert.ok(html.includes(`value="${code}" selected`));
       assert.doesNotMatch(html, /undefined|github\.com\/tinyfizz\/fizzjs\/blob\/main\/REFERENCE\.html/);
       const handler = html.match(/onchange="([^"]+)"/)[1];
@@ -70,7 +71,7 @@ test('Every locale has matching pages, working relative links and a page-preserv
       for (const [, url] of html.matchAll(/href="([^"]+)"/g)) {
         if (url.startsWith('https:')) continue;
         if (url.startsWith('#')) assert.ok(html.includes(`id="${url.slice(1)}"`), url);
-        else assert.ok(fs.existsSync(path.resolve(dir, url.split('#')[0])), url);
+        else assert.ok(fs.existsSync(path.resolve(dir, url.split(/[?#]/)[0])), url);
       }
     }
   }

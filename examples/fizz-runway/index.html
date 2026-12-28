@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -43,17 +43,23 @@
       padding-bottom: 12px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
+    .demo-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
     .home-link {
       display: inline-flex;
       align-items: center;
       align-self: flex-start;
       min-height: 44px;
       gap: 8px;
-      padding: 0 12px;
+      padding: 0 6px;
       border-radius: 12px;
       color: #c4b5fd;
       background: rgba(139, 92, 246, 0.12);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       text-decoration: none;
     }
@@ -78,6 +84,9 @@
       color: #94a3b8;
     }
     .sb-lang {
+      width: 106px;
+      min-height: 38px;
+      flex-shrink: 0;
       background: rgba(30, 41, 59, 0.9);
       color: #e2e8f0;
       border: 1px solid rgba(148, 163, 184, 0.24);
@@ -265,6 +274,7 @@
       }
       .sb-head, #sb-groups { display: none; }
       .home-link { background: transparent; }
+      .sb-lang { width: min(40vw, 150px); }
       .stage-wrap { min-height: 0; height: auto; }
     }
   </style>
@@ -293,13 +303,16 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="home-link" href="https://fizzjs.tinyfizz.com/">
-        <span aria-hidden="true">←</span>
-        <span id="home-label">返回 FizzJS 首页</span>
-      </a>
+      <nav class="demo-nav">
+        <a class="home-link" href="https://fizzjs.tinyfizz.com/">
+          <span aria-hidden="true">←</span>
+          <span id="home-label">Home</span>
+        </a>
+        <select class="sb-lang" id="demo-language" aria-label="Language"></select>
+      </nav>
       <div class="sb-head">
         <div class="sb-brand">
-          <strong>FizzJS Showcase</strong>
+          <strong id="sb-title">FizzJS Showcase</strong>
           <span id="sb-sub">Zero-DOM 2D Engine Explorer</span>
         </div>
       </div>
@@ -312,11 +325,12 @@
           <div class="boot-orb"></div>
           <div class="boot-bubbles"><i></i><i></i><i></i></div>
         </div>
-        <div class="boot-title">FizzJS Showcase</div>
-        <div class="boot-sub">正在加载互动演示…</div>
+        <div class="boot-title">FizzJS</div>
+        <div class="boot-sub"></div>
       </div>
     </main>
   </div>
+  <script type="module" src="./language.js"></script>
   <script type="module" src="./main.js"></script>
 </body>
 </html>
