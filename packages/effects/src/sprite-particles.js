@@ -57,7 +57,10 @@ export class SpriteParticlePool extends Node2D {
   _rand() {
     if (this._rng) return this._rng.next();
     const scene = this._getScene();
-    if (scene && scene.app && scene.app.rng) return scene.app.rng.next();
+    if (scene?.app?.rng) {
+      this._rng = scene.app.rng.fork('effects');
+      return this._rng.next();
+    }
     if (!this._fallbackRng) this._fallbackRng = createRng(0x1337c0de);
     return this._fallbackRng.next();
   }
@@ -82,36 +85,36 @@ export class SpriteParticlePool extends Node2D {
     }
   }
 
-  emit(opts = {}) {
-    const x = Number.isFinite(opts.x) ? opts.x : 0;
-    const y = Number.isFinite(opts.y) ? opts.y : 0;
-    const count = Math.max(1, Math.floor(opts.count !== undefined ? opts.count : 12));
-    const baseAngle = opts.angle !== undefined ? opts.angle : 0;
-    const spread = opts.spread !== undefined ? opts.spread : TWO_PI;
-    const speed = opts.speed !== undefined ? opts.speed : 220;
-    const speedSpread = opts.speedSpread !== undefined ? opts.speedSpread : 0.45;
-    const gravity = opts.gravity !== undefined ? opts.gravity : 0;
-    const drag = opts.drag !== undefined ? opts.drag : 1;
-    const lifeMs = Math.max(16, opts.lifeMs !== undefined ? opts.lifeMs : 520);
-    const lifeSpread = opts.lifeSpread !== undefined ? opts.lifeSpread : 0.3;
-    const size = opts.size !== undefined ? opts.size : 18;
-    const startScale = opts.startScale !== undefined ? opts.startScale : 1;
-    const endScale = opts.endScale !== undefined ? opts.endScale : 0.1;
-    const startAlpha = opts.startAlpha !== undefined ? opts.startAlpha : 1;
-    const endAlpha = opts.endAlpha !== undefined ? opts.endAlpha : 0;
-    const fadeIn = Math.max(0, Math.min(0.5, opts.fadeIn !== undefined ? opts.fadeIn : 0));
-    const vrotBase = opts.vrot !== undefined ? opts.vrot : 0;
-    const vrotSpread = opts.vrotSpread !== undefined ? opts.vrotSpread : 0;
-    const rotBase = opts.rot;
-    const flip3d = Boolean(opts.flip3d);
-    const flipSpeedBase = opts.flipSpeed !== undefined ? opts.flipSpeed : 8.5;
-    const sprite = opts.sprite !== undefined ? opts.sprite : (opts.texture !== undefined ? opts.texture : this.defaultSprite);
-    const colors = Array.isArray(opts.colors) && opts.colors.length > 0 ? opts.colors : null;
-    const singleColor = opts.color || null;
-    const blendMode = opts.blendMode === 'lighter' ? 'lighter' : (opts.blendMode === 'source-over' ? 'source-over' : null);
+  emit(options = {}) {
+    const x = Number.isFinite(options.x) ? options.x : 0;
+    const y = Number.isFinite(options.y) ? options.y : 0;
+    const count = Math.max(1, Math.floor(options.count !== undefined ? options.count : 12));
+    const baseAngle = options.angle !== undefined ? options.angle : 0;
+    const spread = options.spread !== undefined ? options.spread : TWO_PI;
+    const speed = options.speed !== undefined ? options.speed : 220;
+    const speedSpread = options.speedSpread !== undefined ? options.speedSpread : 0.45;
+    const gravity = options.gravity !== undefined ? options.gravity : 0;
+    const drag = options.drag !== undefined ? options.drag : 1;
+    const lifeMs = Math.max(16, options.lifeMs !== undefined ? options.lifeMs : 520);
+    const lifeSpread = options.lifeSpread !== undefined ? options.lifeSpread : 0.3;
+    const size = options.size !== undefined ? options.size : 18;
+    const startScale = options.startScale !== undefined ? options.startScale : 1;
+    const endScale = options.endScale !== undefined ? options.endScale : 0.1;
+    const startAlpha = options.startAlpha !== undefined ? options.startAlpha : 1;
+    const endAlpha = options.endAlpha !== undefined ? options.endAlpha : 0;
+    const fadeIn = Math.max(0, Math.min(0.5, options.fadeIn !== undefined ? options.fadeIn : 0));
+    const vrotBase = options.vrot !== undefined ? options.vrot : 0;
+    const vrotSpread = options.vrotSpread !== undefined ? options.vrotSpread : 0;
+    const rotBase = options.rot;
+    const flip3d = Boolean(options.flip3d);
+    const flipSpeedBase = options.flipSpeed !== undefined ? options.flipSpeed : 8.5;
+    const sprite = options.sprite !== undefined ? options.sprite : (options.texture !== undefined ? options.texture : this.defaultSprite);
+    const colors = Array.isArray(options.colors) && options.colors.length > 0 ? options.colors : null;
+    const singleColor = options.color || null;
+    const blendMode = options.blendMode === 'lighter' ? 'lighter' : (options.blendMode === 'source-over' ? 'source-over' : null);
 
     let spawned = 0;
-    const jitter = opts.jitter !== undefined ? opts.jitter : 0;
+    const jitter = options.jitter !== undefined ? options.jitter : 0;
     for (let i = 0; i < this._particles.length && spawned < count; i++) {
       const p = this._particles[i];
       if (p.active) continue;
@@ -155,74 +158,74 @@ export class SpriteParticlePool extends Node2D {
     return spawned;
   }
 
-  burst(opts = {}) {
-    return this.emit(opts);
+  burst(options = {}) {
+    return this.emit(options);
   }
 
-  splash(opts = {}) {
+  splash(options = {}) {
     return this.emit({
-      count: opts.count !== undefined ? opts.count : 14,
-      angle: opts.angle !== undefined ? opts.angle : -Math.PI / 2,
-      spread: opts.spread !== undefined ? opts.spread : Math.PI * 0.72,
-      speed: opts.speed !== undefined ? opts.speed : 300,
-      speedSpread: opts.speedSpread !== undefined ? opts.speedSpread : 0.4,
-      gravity: opts.gravity !== undefined ? opts.gravity : 780,
-      drag: opts.drag !== undefined ? opts.drag : 0.98,
-      lifeMs: opts.lifeMs !== undefined ? opts.lifeMs : 560,
-      size: opts.size !== undefined ? opts.size : 14,
-      startScale: opts.startScale !== undefined ? opts.startScale : 1.05,
-      endScale: opts.endScale !== undefined ? opts.endScale : 0.25,
-      startAlpha: opts.startAlpha !== undefined ? opts.startAlpha : 0.95,
-      endAlpha: opts.endAlpha !== undefined ? opts.endAlpha : 0,
-      vrotSpread: opts.vrotSpread !== undefined ? opts.vrotSpread : 6,
-      colors: opts.colors || ['#bae6fd', '#e0f2fe', '#7dd3fc', '#ffffff'],
-      ...opts,
+      count: options.count !== undefined ? options.count : 14,
+      angle: options.angle !== undefined ? options.angle : -Math.PI / 2,
+      spread: options.spread !== undefined ? options.spread : Math.PI * 0.72,
+      speed: options.speed !== undefined ? options.speed : 300,
+      speedSpread: options.speedSpread !== undefined ? options.speedSpread : 0.4,
+      gravity: options.gravity !== undefined ? options.gravity : 780,
+      drag: options.drag !== undefined ? options.drag : 0.98,
+      lifeMs: options.lifeMs !== undefined ? options.lifeMs : 560,
+      size: options.size !== undefined ? options.size : 14,
+      startScale: options.startScale !== undefined ? options.startScale : 1.05,
+      endScale: options.endScale !== undefined ? options.endScale : 0.25,
+      startAlpha: options.startAlpha !== undefined ? options.startAlpha : 0.95,
+      endAlpha: options.endAlpha !== undefined ? options.endAlpha : 0,
+      vrotSpread: options.vrotSpread !== undefined ? options.vrotSpread : 6,
+      colors: options.colors || ['#bae6fd', '#e0f2fe', '#7dd3fc', '#ffffff'],
+      ...options,
     });
   }
 
-  steam(opts = {}) {
+  steam(options = {}) {
     return this.emit({
-      count: opts.count !== undefined ? opts.count : 5,
-      angle: opts.angle !== undefined ? opts.angle : -Math.PI / 2,
-      spread: opts.spread !== undefined ? opts.spread : 0.48,
-      speed: opts.speed !== undefined ? opts.speed : 48,
-      speedSpread: opts.speedSpread !== undefined ? opts.speedSpread : 0.35,
-      gravity: opts.gravity !== undefined ? opts.gravity : -52,
-      drag: opts.drag !== undefined ? opts.drag : 0.985,
-      lifeMs: opts.lifeMs !== undefined ? opts.lifeMs : 1100,
-      lifeSpread: opts.lifeSpread !== undefined ? opts.lifeSpread : 0.25,
-      size: opts.size !== undefined ? opts.size : 24,
-      startScale: opts.startScale !== undefined ? opts.startScale : 0.55,
-      endScale: opts.endScale !== undefined ? opts.endScale : 1.65,
-      startAlpha: opts.startAlpha !== undefined ? opts.startAlpha : 0.42,
-      endAlpha: opts.endAlpha !== undefined ? opts.endAlpha : 0,
-      fadeIn: opts.fadeIn !== undefined ? opts.fadeIn : 0.22,
-      vrotSpread: opts.vrotSpread !== undefined ? opts.vrotSpread : 0.8,
-      jitter: opts.jitter !== undefined ? opts.jitter : 26,
-      colors: opts.colors || ['#ffffff', '#fff7ed', '#f1f5f9'],
-      ...opts,
+      count: options.count !== undefined ? options.count : 5,
+      angle: options.angle !== undefined ? options.angle : -Math.PI / 2,
+      spread: options.spread !== undefined ? options.spread : 0.48,
+      speed: options.speed !== undefined ? options.speed : 48,
+      speedSpread: options.speedSpread !== undefined ? options.speedSpread : 0.35,
+      gravity: options.gravity !== undefined ? options.gravity : -52,
+      drag: options.drag !== undefined ? options.drag : 0.985,
+      lifeMs: options.lifeMs !== undefined ? options.lifeMs : 1100,
+      lifeSpread: options.lifeSpread !== undefined ? options.lifeSpread : 0.25,
+      size: options.size !== undefined ? options.size : 24,
+      startScale: options.startScale !== undefined ? options.startScale : 0.55,
+      endScale: options.endScale !== undefined ? options.endScale : 1.65,
+      startAlpha: options.startAlpha !== undefined ? options.startAlpha : 0.42,
+      endAlpha: options.endAlpha !== undefined ? options.endAlpha : 0,
+      fadeIn: options.fadeIn !== undefined ? options.fadeIn : 0.22,
+      vrotSpread: options.vrotSpread !== undefined ? options.vrotSpread : 0.8,
+      jitter: options.jitter !== undefined ? options.jitter : 26,
+      colors: options.colors || ['#ffffff', '#fff7ed', '#f1f5f9'],
+      ...options,
     });
   }
 
-  sparkle(opts = {}) {
+  sparkle(options = {}) {
     return this.emit({
-      count: opts.count !== undefined ? opts.count : 12,
-      spread: opts.spread !== undefined ? opts.spread : TWO_PI,
-      speed: opts.speed !== undefined ? opts.speed : 170,
-      speedSpread: opts.speedSpread !== undefined ? opts.speedSpread : 0.5,
-      gravity: opts.gravity !== undefined ? opts.gravity : -30,
-      drag: opts.drag !== undefined ? opts.drag : 0.93,
-      lifeMs: opts.lifeMs !== undefined ? opts.lifeMs : 580,
-      size: opts.size !== undefined ? opts.size : 20,
-      startScale: opts.startScale !== undefined ? opts.startScale : 1.25,
-      endScale: opts.endScale !== undefined ? opts.endScale : 0,
-      startAlpha: opts.startAlpha !== undefined ? opts.startAlpha : 1,
-      endAlpha: opts.endAlpha !== undefined ? opts.endAlpha : 0,
-      fadeIn: opts.fadeIn !== undefined ? opts.fadeIn : 0.08,
-      vrotSpread: opts.vrotSpread !== undefined ? opts.vrotSpread : 4,
-      blendMode: opts.blendMode !== undefined ? opts.blendMode : 'lighter',
-      colors: opts.colors || ['#fef08a', '#fde047', '#ffffff', '#fed7aa'],
-      ...opts,
+      count: options.count !== undefined ? options.count : 12,
+      spread: options.spread !== undefined ? options.spread : TWO_PI,
+      speed: options.speed !== undefined ? options.speed : 170,
+      speedSpread: options.speedSpread !== undefined ? options.speedSpread : 0.5,
+      gravity: options.gravity !== undefined ? options.gravity : -30,
+      drag: options.drag !== undefined ? options.drag : 0.93,
+      lifeMs: options.lifeMs !== undefined ? options.lifeMs : 580,
+      size: options.size !== undefined ? options.size : 20,
+      startScale: options.startScale !== undefined ? options.startScale : 1.25,
+      endScale: options.endScale !== undefined ? options.endScale : 0,
+      startAlpha: options.startAlpha !== undefined ? options.startAlpha : 1,
+      endAlpha: options.endAlpha !== undefined ? options.endAlpha : 0,
+      fadeIn: options.fadeIn !== undefined ? options.fadeIn : 0.08,
+      vrotSpread: options.vrotSpread !== undefined ? options.vrotSpread : 4,
+      blendMode: options.blendMode !== undefined ? options.blendMode : 'lighter',
+      colors: options.colors || ['#fef08a', '#fde047', '#ffffff', '#fed7aa'],
+      ...options,
     });
   }
 
@@ -286,11 +289,14 @@ export class SpriteParticlePool extends Node2D {
         const flipScaleX = p.flip3d ? Math.cos(p.flipPhase) : 1;
         if (p.rot !== 0 || p.flip3d) {
           ctx.save();
-          ctx.translate(p.x, p.y);
-          if (p.rot !== 0) ctx.rotate(p.rot);
-          if (p.flip3d) ctx.scale(Math.abs(flipScaleX) < 0.08 ? 0.08 : flipScaleX, 1);
-          ctx.drawImage(p.sprite, -half, -half, drawSize, drawSize);
-          ctx.restore();
+          try {
+            ctx.translate(p.x, p.y);
+            if (p.rot !== 0) ctx.rotate(p.rot);
+            if (p.flip3d) ctx.scale(Math.abs(flipScaleX) < 0.08 ? 0.08 : flipScaleX, 1);
+            ctx.drawImage(p.sprite, -half, -half, drawSize, drawSize);
+          } finally {
+            ctx.restore();
+          }
         } else {
           ctx.drawImage(p.sprite, p.x - half, p.y - half, drawSize, drawSize);
         }
@@ -299,12 +305,15 @@ export class SpriteParticlePool extends Node2D {
         const h = Math.max(1, p.size * scale * 0.52);
         const flipScaleX = Math.cos(p.flipPhase);
         ctx.save();
-        ctx.translate(p.x, p.y);
-        if (p.rot !== 0) ctx.rotate(p.rot);
-        ctx.scale(Math.abs(flipScaleX) < 0.1 ? 0.1 : flipScaleX, 1);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
-        ctx.restore();
+        try {
+          ctx.translate(p.x, p.y);
+          if (p.rot !== 0) ctx.rotate(p.rot);
+          ctx.scale(Math.abs(flipScaleX) < 0.1 ? 0.1 : flipScaleX, 1);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+        } finally {
+          ctx.restore();
+        }
       } else {
         const r = Math.max(0.5, p.size * 0.5 * scale);
         if (typeof ctx.createRadialGradient === 'function') {

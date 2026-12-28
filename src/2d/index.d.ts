@@ -105,6 +105,8 @@ export declare class Node2D {
   maxHeight: number;
   parent: Node2D | null;
   children: Node2D[];
+  /** Borrowed render order. Do not mutate or retain across tree changes. */
+  getRenderChildren(): readonly Node2D[];
   readonly destroyed: boolean;
   onUpdate?: ((dtMs: number) => void) | null;
   setScale(sx: number, sy?: number): this;
@@ -183,18 +185,19 @@ export declare class Scene2D extends Node2D implements SceneLike {
   tweens: TweenManager;
   timers: TimerManager;
   hud: Node2D;
-  app: FizzApp<any> | null;
+  app: FizzApp | null;
   after(delayMs: number, fn: () => void): TimerHandle;
   every(intervalMs: number, fn: (count: number) => void, maxCount?: number): TimerHandle;
   designToWorld(designX: number, designY: number, layout?: SafeLayout): { x: number; y: number };
   trackMount<T>(item: T): T;
   untrackMount(item: unknown): void;
   cancelPointers(immediate?: boolean): void;
-  onMount(app: FizzApp<any>): void;
+  onMount(app: FizzApp): void;
   onUnmount(): void;
   dispose(): void;
-  override _update(dtMs: number): void;
-  _render(ctx: Context2DLike, layout: SafeLayout): void;
+  update(dtMs: number): void;
+  handlePointer(type: 'down' | 'up' | 'move' | 'cancel', designX: number, designY: number, id?: number, layout?: SafeLayout): boolean;
+  render(ctx: Context2DLike, layout: SafeLayout): void;
 }
 
 export interface BoxSurfaceProps {
@@ -468,5 +471,5 @@ export declare function drawBoxSurface(
   y: number,
   w: number,
   h: number,
-  opts?: BoxSurfaceProps,
+  style?: BoxSurfaceProps,
 ): void;

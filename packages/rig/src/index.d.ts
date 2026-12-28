@@ -2,7 +2,7 @@
 
 import type { Rng } from 'fizzjs/core';
 import { Node2D } from 'fizzjs/2d';
-import type { Node2DProps } from 'fizzjs/2d';
+import type { Node2DProps, Scene2D } from 'fizzjs/2d';
 
 export interface Bone2DProps extends Node2DProps {
   name?: string;
@@ -34,6 +34,8 @@ export interface BoneDelta {
 export type PoseMap = Record<string, BoneDelta>;
 
 export interface RigController {
+  /** Set before registration. Custom controllers default to constraint. */
+  readonly phase?: 'pose' | 'constraint';
   active?: boolean;
   update(dtMs: number): void;
   dispose?(): void;
@@ -77,7 +79,7 @@ export declare class Rig2D extends Node2D {
   tick(dtMs: number): this;
   protected override _drawSelf(ctx: any): void;
   protected override _update(dtMs: number): void;
-  override destroy(): void;
+  override destroy(ownerScene?: Scene2D | null): void;
 }
 
 export interface SpringFollowOptions {
@@ -99,7 +101,7 @@ export declare class SpringFollow implements RigController {
   maxRotation: number;
   inertiaGain: number;
   active: boolean;
-  impulse(opts?: { x?: number; y?: number; rotation?: number }): this;
+  impulse(options?: { x?: number; y?: number; rotation?: number }): this;
   reset(): this;
   update(dtMs: number): void;
   dispose(): void;
@@ -174,6 +176,7 @@ export interface PoseClipDef {
 }
 
 export declare class PosePlayer implements RigController {
+  readonly phase: 'pose';
   constructor(rig: Rig2D | null, options?: { poses?: Record<string, PoseMap>; clips?: Record<string, PoseClipDef> });
   rig: Rig2D | null;
   poses: Record<string, PoseMap>;

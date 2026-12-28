@@ -22,11 +22,15 @@ Para trocar roupas ou animar por quadros, use `Paperdoll2D` ou `SpriteAnimator` 
 
 Execute `node scripts/check-contracts.mjs` para conferir os limites de gzip do código sem minificação.
 
-| FizzJS | gzip |
-| --- | --- |
-| `fizzjs/core` | ≤ 9 KiB |
-| + `fizzjs/2d` | ≤ 26 KiB |
-| + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
-| `fizzjs/input` | ≤ 2 KiB |
+<!-- fizzjs:budgets -->
+
+| FizzJS | Limite gzip (KiB) | Código (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 [Primeiros passos](./getting-started.md) · [Arquitetura](./architecture.md)

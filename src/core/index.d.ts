@@ -68,6 +68,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -92,6 +95,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -159,7 +164,7 @@ export interface AppOptions {
   timeScale?: number;
   /**
    * Renderer mode. `'2d'` (default) acquires a 2D context and manages canvas backing dimensions.
-   * `'none'` (@experimental) runs loop/time/events/assets/layout without acquiring a 2D context or resizing an external canvas.
+   * `'none'` (@experimental) runs loop/time/events/assets/layout without requesting a canvas or acquiring a 2D context.
    */
   renderer?: '2d' | 'none';
   seed?: number | string;
@@ -167,17 +172,17 @@ export interface AppOptions {
 }
 
 /** Public lifecycle contract implemented by Scene2D and custom scenes mounted via app.mount(). */
-export interface SceneLike {
+export interface SceneLike<Ctx extends Context2DLike | null = Context2DLike, Host extends Partial<HostAdapter> = HostAdapter> {
   readonly destroyed?: boolean;
   tweens?: TweenManager;
   timers?: TimerManager;
-  onMount?(app: FizzApp<any>): void;
+  onMount?: (app: FizzApp<Ctx, Host>) => void;
   onUnmount?(): void;
   dispose?(): void;
   cancelPointers?(immediate?: boolean): void;
-  _update?(dtMs: number): void;
-  _render?(ctx: Context2DLike, layout: SafeLayout): void;
-  _handlePointer?(
+  update?(dtMs: number): void;
+  render?(ctx: Context2DLike, layout: SafeLayout): void;
+  handlePointer?(
     type: HostPointerEvent['type'],
     designX: number,
     designY: number,
@@ -186,19 +191,24 @@ export interface SceneLike {
   ): boolean;
 }
 
-export type AppEventName =
-  | 'resize'
-  | 'safeAreaChange'
-  | 'metricsChange'
-  | 'firstRender'
-  | 'pause'
-  | 'resume'
-  | 'sceneChange'
-  | 'muteChange'
-  | 'beforeTick'
-  | 'afterFixedUpdate'
-  | 'afterUpdate'
-  | 'afterRender';
+export interface AppEvents<Ctx extends Context2DLike | null = Context2DLike, Host extends Partial<HostAdapter> = HostAdapter> {
+  unhandledPointerDown: [designX: number, designY: number, id: number];
+  tickEnd: [];
+  resize: [layout: SafeLayout];
+  safeAreaChange: [layout: SafeLayout];
+  metricsChange: [metrics: ResponsiveMetrics];
+  firstRender: [];
+  pause: [];
+  resume: [];
+  sceneChange: [scene: SceneLike<Ctx, Host> | null, previous: SceneLike<Ctx, Host> | null];
+  muteChange: [muted: boolean];
+  beforeTick: [realDtMs: number];
+  afterFixedUpdate: [fixedStepMs: number];
+  afterUpdate: [scaledDtMs: number];
+  afterRender: [ctx: Context2DLike, layout: SafeLayout];
+}
+
+export type AppEventName = keyof AppEvents;
 
 export declare class EventBus {
   on(event: string, fn: (...args: any[]) => void): () => void;
@@ -209,6 +219,7 @@ export declare class EventBus {
 }
 
 export interface Rng {
+  fork(name: string): Rng;
   next(): number;
   range(min: number, max: number): number;
   int(min: number, max: number): number;
@@ -301,12 +312,12 @@ export declare class SafeLayout {
   clampToSafe(x: number, y: number): { x: number; y: number };
 }
 
-export interface FizzApp<Ctx extends Context2DLike | null = Context2DLike> {
-  readonly host: HostAdapter;
+export interface FizzApp<Ctx extends Context2DLike | null = Context2DLike, Host extends Partial<HostAdapter> = HostAdapter> {
+  readonly host: Host;
   readonly ctx: Ctx;
   readonly layout: SafeLayout;
   readonly metrics: ResponsiveMetrics;
-  readonly assets: AssetLoader;
+  readonly assets: Host extends Pick<HostAdapter, 'createImage'> ? AssetLoader : Omit<AssetLoader, 'load'>;
   readonly tweens: TweenManager;
   readonly timers: TimerManager;
   readonly rng: Rng;
@@ -314,19 +325,24 @@ export interface FizzApp<Ctx extends Context2DLike | null = Context2DLike> {
   readonly designHeight: number;
   readonly fontFamily: string;
   dp(pt: number): number;
-  readonly scene: SceneLike | null;
+  readonly scene: SceneLike<Ctx, Host> | null;
+  readonly tickCount: number;
+  readonly droppedMs: number;
+  readonly baseTimeScale: number;
+  setTimeScaleLimit(limit: number | null): void;
+  advanceTicks(count: number): void;
   readonly isRunning: boolean;
   readonly isPaused: boolean;
   timeScale: number;
-  on(event: AppEventName | string, fn: (...args: any[]) => void): () => void;
-  once(event: AppEventName | string, fn: (...args: any[]) => void): () => void;
-  off(event: AppEventName | string, fn: (...args: any[]) => void): void;
+  on<K extends AppEventName>(event: K, fn: (...args: AppEvents<Ctx, Host>[K]) => void): () => void;
+  once<K extends AppEventName>(event: K, fn: (...args: AppEvents<Ctx, Host>[K]) => void): () => void;
+  off<K extends AppEventName>(event: K, fn: (...args: AppEvents<Ctx, Host>[K]) => void): void;
   track<T>(item: T): T;
   untrack(item: unknown): void;
-  mount(scene: SceneLike | null, options?: { disposePrev?: boolean }): void;
-  replaceScene(scene: SceneLike | null): void;
+  mount(scene: SceneLike<Ctx, Host> | null, options?: { disposePrev?: boolean }): void;
+  replaceScene(scene: SceneLike<Ctx, Host> | null): void;
   cancelPointers(immediate?: boolean): void;
-  start(): void;
+  start: Host extends Pick<HostAdapter, 'now' | 'requestFrame' | 'cancelFrame'> ? () => void : never;
   stop(): void;
   pause(): void;
   resume(): void;
@@ -337,7 +353,7 @@ export interface FizzApp<Ctx extends Context2DLike | null = Context2DLike> {
   destroy(): void;
 }
 
-/** @experimental Create a headless/external-renderer app with `ctx === null`. */
-export declare function createApp(options: AppOptions & { renderer: 'none' }): FizzApp<null>;
+/** Manual simulation can omit the host clock, viewport, images and input. */
+export declare function createApp<H extends Partial<HostAdapter>>(options: Omit<AppOptions, 'host'> & { host: H; renderer: 'none' }): FizzApp<null, H>;
 export declare function createApp(options: AppOptions & { renderer?: '2d' }): FizzApp<Context2DLike>;
 export declare function createApp(options: AppOptions): FizzApp<Context2DLike | null>;

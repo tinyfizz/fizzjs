@@ -14,7 +14,7 @@ export function buddy(app, world) {
     }],
     features: ['blink', 'jump', 'springTail', 'lookAt'],
     controllers: { lookAt: { bone: 'head', originX: 0, originY: -134 } },
-  }, null, { rng: app.rng });
+  }, null, { rng: app.rng.fork('character') });
   const { rig } = actor;
   const body = disc(0, 22, 106, colors[1]);
   body.add(disc(0, 46, 62, '#fff9e7'));

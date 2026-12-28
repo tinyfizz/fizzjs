@@ -163,7 +163,7 @@ test('Scene2D supports clear: false with transparent background and cover-fit im
   transparentScene.add(new Button2D({ text: 'tmp' }));
   transparentScene.clear();
   assert.equal(transparentScene.children.length, 0, 'Scene2D.clear() must remain inherited Node2D.clear() method');
-  transparentScene._render(ctx, layout);
+  transparentScene.render(ctx, layout);
   assert.ok(!ctx.calls.includes('clearRect'));
   assert.ok(!ctx.calls.includes('fillRect'));
 
@@ -172,7 +172,7 @@ test('Scene2D supports clear: false with transparent background and cover-fit im
     clear: false,
     background: { type: 'image', image: { width: 360, height: 780 } },
   });
-  imgScene._render(ctx2, layout);
+  imgScene.render(ctx2, layout);
   assert.ok(ctx2.calls.includes('drawImage'));
 });
 
@@ -203,6 +203,7 @@ test('createDouyinStationHost prefers PointerEvent when present, binds native on
 
   const host = createDouyinStationHost({
     canvas,
+    inputMode: 'dom',
     dy: mockDy,
     window: { PointerEvent: function PointerEvent() {}, ontouchstart: null },
     document: null,

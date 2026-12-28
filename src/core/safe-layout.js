@@ -4,6 +4,15 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
+function copyRect(r) {
+  return {
+    left: Number(r.left) || 0,
+    top: Number(r.top) || 0,
+    right: Number(r.right) || 0,
+    bottom: Number(r.bottom) || 0,
+  };
+}
+
 export class SafeLayout {
   constructor(designWidth, designHeight) {
     this.designWidth = designWidth;
@@ -61,26 +70,10 @@ export class SafeLayout {
   }
 
   updateSafeArea(snapshot) {
-    if (!snapshot || !snapshot.safeArea) {
-      this._snapshot = null;
-      return;
-    }
-    this._snapshot = {
-      safeArea: {
-        left: Number(snapshot.safeArea.left) || 0,
-        top: Number(snapshot.safeArea.top) || 0,
-        right: Number(snapshot.safeArea.right) || 0,
-        bottom: Number(snapshot.safeArea.bottom) || 0,
-      },
-      avoidAreas: Array.isArray(snapshot.avoidAreas)
-        ? snapshot.avoidAreas.map((r) => ({
-            left: Number(r.left) || 0,
-            top: Number(r.top) || 0,
-            right: Number(r.right) || 0,
-            bottom: Number(r.bottom) || 0,
-          }))
-        : [],
-    };
+    this._snapshot = snapshot?.safeArea ? {
+      safeArea: copyRect(snapshot.safeArea),
+      avoidAreas: Array.isArray(snapshot.avoidAreas) ? snapshot.avoidAreas.map(copyRect) : [],
+    } : null;
   }
 
   screenToDesign(screenX, screenY) {

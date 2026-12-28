@@ -44,12 +44,16 @@ Visual rigging and timeline editing require separate authoring tools. For projec
 
 Enforced continuously by `node scripts/check-contracts.mjs` against **unminified source**.
 
-| Tier | Budget (gzip) | Current Unminified Source |
-| :--- | :---: | :---: |
-| `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
-| `fizzjs/core` + `fizzjs/2d` (with Layout & CJK Text) | **≤ 26 KiB** | **~25.63 KiB** |
-| Full `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~31.28 KiB** |
-| `fizzjs/input` (pure keyboard/gamepad, zero 2D dep) | **≤ 2 KiB** | **~1.31 KiB** |
+<!-- fizzjs:budgets -->
+
+| FizzJS | Limit gzip (KiB) | Source (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 ---
 

@@ -5,7 +5,7 @@ import { createHeadlessHost, getNodeCenterScreen } from 'fizzjs/host/headless';
 import { createWebHost } from 'fizzjs/host/web';
 import { createGameScene } from '../skills/fizzjs/assets/templates/merge.mjs';
 
-function fixture(t, pointer = true) {
+function fixture(t, pointer = true, pointerInput) {
   const win = new EventTarget();
   const canvas = new EventTarget();
   const captured = new Set();
@@ -14,7 +14,7 @@ function fixture(t, pointer = true) {
     canvas.setPointerCapture = (id) => captured.add(id);
     canvas.releasePointerCapture = (id) => captured.delete(id);
   }
-  const host = createWebHost({ canvas, window: win });
+  const host = createWebHost({ canvas, window: win, pointerInput });
   t.after(() => host.dispose());
   const events = [];
   host.onPointer((event) => events.push([event.type, event.id]));
@@ -23,6 +23,14 @@ function fixture(t, pointer = true) {
   }));
   return { win, canvas, host, captured, events, emit };
 }
+
+test('an external renderer can own input without WebHost capture or delivery', (t) => {
+  const { captured, events, emit } = fixture(t, true, false);
+  emit('pointerdown', 1);
+  emit('pointermove', 1);
+  assert.equal(captured.size, 0);
+  assert.deepEqual(events, []);
+});
 
 test('Web host captures each pointer and handles capture loss, cancellation, blur and disposal once', (t) => {
   const { win, captured, events, emit, host } = fixture(t);

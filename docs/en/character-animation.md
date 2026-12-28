@@ -1,5 +1,7 @@
 # 2D character animation
 
+> Use `fizzjs@0.9.0` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+
 [Change the red panda’s expression and hat](https://fizzjs.tinyfizz.com/character-slots/?lang=en) · [Scene source](../../skills/fizzjs/assets/character-slots/scene.mjs) · [Art manifest](../../skills/fizzjs/assets/character-slots/character-art.json)
 
 ## Prepare layered artwork
@@ -80,7 +82,7 @@ const { rig, poses } = createRigFromManifest({
     { name: 'body', children: [{ name: 'eyes', y: -18, zIndex: 1 }] },
   ],
   features: ['jump', 'blink'],
-}, null, { rng: app.rng });
+}, null, { rng: app.rng.fork('character') });
 
 const body = new Circle2D({ radius: 96, anchor: 'center', fill: '#34d399' });
 rig.attach('body', body);

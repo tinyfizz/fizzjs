@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" alt="Version: v0.8.0" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.0-blue.svg" alt="Version: v0.9.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20source-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
@@ -65,6 +65,8 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 ```bash
 npm install fizzjs
 ```
+
+[Choose modules and external renderers](./skills/fizzjs/references/extensions.md) or inspect the [capability catalog](./skills/fizzjs/assets/extensions.json). Use `fizzjs/core` with `renderer: 'none'` for simulation-only projects. Build a separate entry per target.
 
 Install the project skill with `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs`. See [the skill](./skills/fizzjs/SKILL.md) for JSON diagnostics. In a checkout, run `npx --no-install playwright-core install chromium` then `npm run test:browser` for six-language visual and input regression. Compare multiple benchmark reports with `npm run perf:trend -- before.json after.json`.
 

@@ -13,7 +13,7 @@ export interface HitStopController {
   dispose(): void;
 }
 
-export declare function createHitStop(app: Pick<FizzApp, 'timeScale'> & Partial<Pick<FizzApp, 'on'>>): HitStopController;
+export declare function createHitStop(app: Pick<FizzApp, 'baseTimeScale' | 'setTimeScaleLimit' | 'on'>): HitStopController;
 
 export declare class Trail2D extends Node2D {
   constructor(props?: Node2DProps & {
@@ -102,11 +102,11 @@ export declare class SpriteParticlePool extends Node2D {
   defaultSprite: any;
   readonly maxParticles: number;
   readonly activeCount: number;
-  emit(opts?: SpriteParticleEmitOptions): number;
-  burst(opts?: SpriteParticleEmitOptions): number;
-  splash(opts?: SpriteParticleEmitOptions): number;
-  steam(opts?: SpriteParticleEmitOptions): number;
-  sparkle(opts?: SpriteParticleEmitOptions): number;
+  emit(options?: SpriteParticleEmitOptions): number;
+  burst(options?: SpriteParticleEmitOptions): number;
+  splash(options?: SpriteParticleEmitOptions): number;
+  steam(options?: SpriteParticleEmitOptions): number;
+  sparkle(options?: SpriteParticleEmitOptions): number;
   clearParticles(): void;
 }
 
@@ -130,7 +130,7 @@ export declare class Shockwave2D extends Node2D {
   });
   readonly maxRings: number;
   readonly activeCount: number;
-  emit(opts?: ShockwaveEmitOptions): boolean;
+  emit(options?: ShockwaveEmitOptions): boolean;
   clearRings(): void;
 }
 
@@ -144,6 +144,7 @@ export interface LiquidLayer {
 
 export declare class LiquidSurface2D extends Node2D {
   constructor(props?: Node2DProps & {
+    createMask?: typeof createOffscreenMask;
     host?: { createOffscreenCanvas?: (w: number, h: number) => any };
     width?: number;
     height?: number;

@@ -24,6 +24,24 @@ function checkDocs() {
   }
   for (const file of guides) {
     const html = read('dist/site/' + file.slice(5).replace(/\.md$/, '.html'));
+    if (/\/(architecture|comparison)\.md$/.test(file)) {
+      assert.ok(!html.includes('fizzjs:budgets') && html.includes('<th>gzip (KiB)</th>'), file + ' budget table');
+    }
+    if (/\/(architecture|api-design)\.md$/.test(file)) {
+      for (const term of ['createSimulationStep', 'unhandledPointerDown', 'tickEnd', 'inputMode']) {
+        assert.ok(html.includes(term), file + ' missing simulation contract ' + term);
+      }
+      if (file.endsWith('/api-design.md')) assert.ok(html.includes('onFocus'), file + ' missing focus subscription');
+    }
+    if (file.endsWith('/architecture.md')) {
+      assert.ok(!html.includes('fizzjs:entries') && html.includes('<td><code>@tinyfizz/fizzjs-host-minigame/douyin-station</code></td>'), file + ' entry table');
+      for (const term of ['createMountScope', 'planId', 'artifactId', 'bridge-delivery.md', 'pointerInput', 'getRenderChildren', 'select-modules.mjs',
+        'advanceTicks', 'tickCount', 'droppedMs', 'baseTimeScale', 'rng.fork', 'keyboardInput', 'AppEvents',
+        'SceneLike.update', 'temporary', 'probe.json', 'keep-engine', 'verified', 'blocked', 'simulated',
+        'platform-game/three.mjs', 'platform-game/leafer.mjs', 'platform-game/canvas.mjs']) {
+        assert.ok(html.includes(term), file + ' missing integration guidance for ' + term);
+      }
+    }
     for (const [, href] of html.matchAll(/href="https:\/\/fizzjs\.tinyfizz\.com\/([^"?#]*)/g)) {
       assert.ok(fs.existsSync(path.join(root, 'dist/site', href)), `${file}: missing hosted resource ${href}`);
     }
@@ -44,7 +62,7 @@ function checkSkills() {
   execFileSync(process.execPath, [
     `${skill}/scripts/check-api.mjs`, `${skill}/assets/tap-game/scene.mjs`,
     `${skill}/scripts/check-character.mjs`, `${skill}/scripts/character-worker.mjs`, `${skill}/assets/character-slots/scene.mjs`,
-    `${skill}/assets/character-slots/web.mjs`,
+    `${skill}/assets/character-slots/web.mjs`, `${skill}/assets/bounce-scene.mjs`,
     `${skill}/scripts/acceptance.mjs`, `${skill}/assets/tap-game/verify.mjs`,
     ...fs.readdirSync(path.join(root, templates)).filter((name) => name.endsWith('.mjs')).map((name) => `${templates}/${name}`),
   ], { cwd: root, stdio: 'inherit' });

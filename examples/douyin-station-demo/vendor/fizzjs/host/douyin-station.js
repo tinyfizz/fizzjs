@@ -1,19 +1,21 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-function exportStationImage(dy, canvas, opts = {}) {
+import { createHostResources, createNativeStorage } from './host-resources.js';
+
+function exportStationImage(dy, canvas, options = {}) {
   if (dy && typeof dy.canvasToTempFilePath === 'function') {
     return new Promise((resolve) => {
       dy.canvasToTempFilePath({
         canvas,
-        fileType: opts.type === 'image/jpeg' ? 'jpg' : 'png',
-        quality: opts.quality !== undefined ? opts.quality : 0.92,
+        fileType: options.type === 'image/jpeg' ? 'jpg' : 'png',
+        quality: options.quality !== undefined ? options.quality : 0.92,
         success: (res) => resolve(res && res.tempFilePath ? res.tempFilePath : null),
         fail: () => resolve(null),
       });
     });
   }
   if (canvas && typeof canvas.toDataURL === 'function') {
-    return Promise.resolve(canvas.toDataURL(opts.type || 'image/png', opts.quality !== undefined ? opts.quality : 0.92));
+    return Promise.resolve(canvas.toDataURL(options.type || 'image/png', options.quality !== undefined ? options.quality : 0.92));
   }
   return Promise.resolve(null);
 }
@@ -70,10 +72,23 @@ function getPointerPoints(e, canvas, allowTouchesFallback = false) {
   }];
 }
 
-function createStationAudio(dy, win, audioMap, opts = {}) {
+function stationStorage(dy, win, memory = new Map()) {
+  const storage = createNativeStorage(dy);
+  if (storage) return storage;
+  try { if (win?.localStorage) return win.localStorage; } catch { /* Storage access denied. */ }
+  return {
+    temporary: true,
+    getItem(key) { return memory.get(key) ?? null; },
+    setItem(key, value) { memory.set(key, String(value)); },
+    removeItem(key) { memory.delete(key); },
+    clear() { memory.clear(); },
+  };
+}
+
+function createStationAudio(dy, win, audioMap, options = {}) {
   const cache = new Map();
-  const maxSfxCache = opts.maxSfxCache !== undefined ? Math.max(1, opts.maxSfxCache) : 8;
-  const maxConcurrent = opts.maxConcurrentAudio !== undefined ? Math.max(1, opts.maxConcurrentAudio) : 9;
+  const maxSfxCache = options.maxSfxCache !== undefined ? Math.max(1, options.maxSfxCache) : 8;
+  const maxConcurrent = options.maxConcurrentAudio !== undefined ? Math.max(1, options.maxConcurrentAudio) : 9;
   let bgm = null;
   let bgmSrc = '';
   let bgmPlaying = false;
@@ -290,7 +305,17 @@ export function createDouyinStationHost(options = {}) {
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
   const muteListeners = new Set();
-  const cleanups = [];
+  const storage = stationStorage(dy, win);
+  const resources = createHostResources(audio, resizeListeners, visibilityListeners, pointerListeners, muteListeners);
+  const initialWidth = Number(canvas.width) || 390;
+  const initialHeight = Number(canvas.height) || 844;
+  // A restricted runtime may provide an HTMLCanvasElement shim with no DOM events.
+  const inputMode = options.inputMode ?? (typeof win?.EventTarget === 'function' && canvas instanceof win.EventTarget &&
+    typeof win?.HTMLCanvasElement === 'function' && canvas instanceof win.HTMLCanvasElement &&
+    typeof canvas.addEventListener === 'function' && typeof canvas.removeEventListener === 'function'
+    ? 'dom' : 'native');
+  if (inputMode !== 'dom' && inputMode !== 'native') throw new TypeError('Unknown station input mode');
+  const domCanvas = inputMode === 'dom' ? canvas : null;
 
   const getViewport = () => {
     if (dy && typeof dy.getSystemInfoSync === 'function') {
@@ -306,8 +331,8 @@ export function createDouyinStationHost(options = {}) {
       } catch (_err) {}
     }
     return {
-      width: Math.max(1, (win && win.innerWidth) || canvas.clientWidth || canvas.width || 390),
-      height: Math.max(1, (win && win.innerHeight) || canvas.clientHeight || canvas.height || 844),
+      width: Math.max(1, (win && win.innerWidth) || domCanvas?.clientWidth || initialWidth),
+      height: Math.max(1, (win && win.innerHeight) || domCanvas?.clientHeight || initialHeight),
       dpr: (win && win.devicePixelRatio) || 1,
     };
   };
@@ -317,47 +342,8 @@ export function createDouyinStationHost(options = {}) {
     resizeListeners.forEach((fn) => fn(vp));
   };
 
-  if (dy && typeof dy.watchSafeArea === 'function') {
-    const off = dy.watchSafeArea((snapshot) => {
-      latestSafeArea = normalizeSafeSnapshot(snapshot, getViewport());
-      emitResize();
-    });
-    if (typeof off === 'function') cleanups.push(off);
-    else if (off && typeof off.unsubscribe === 'function') cleanups.push(() => off.unsubscribe());
-  }
-
-  if (win && typeof win.addEventListener === 'function') {
-    win.addEventListener('resize', emitResize);
-    cleanups.push(() => win.removeEventListener('resize', emitResize));
-  } else if (dy && typeof dy.onWindowResize === 'function') {
-    dy.onWindowResize(emitResize);
-    if (typeof dy.offWindowResize === 'function') {
-      cleanups.push(() => dy.offWindowResize(emitResize));
-    }
-  }
-
-  if (doc && typeof doc.addEventListener === 'function') {
-    const onVis = () => {
-      const visible = doc.visibilityState !== 'hidden';
-      visibilityListeners.forEach((fn) => fn(visible));
-    };
-    doc.addEventListener('visibilitychange', onVis);
-    cleanups.push(() => doc.removeEventListener('visibilitychange', onVis));
-  } else if (dy) {
-    if (typeof dy.onShow === 'function') {
-      const onShow = () => visibilityListeners.forEach((fn) => fn(true));
-      dy.onShow(onShow);
-      if (typeof dy.offShow === 'function') cleanups.push(() => dy.offShow(onShow));
-    }
-    if (typeof dy.onHide === 'function') {
-      const onHide = () => visibilityListeners.forEach((fn) => fn(false));
-      dy.onHide(onHide);
-      if (typeof dy.offHide === 'function') cleanups.push(() => dy.offHide(onHide));
-    }
-  }
-
   const emitPointer = (type, e) => {
-    const pts = getPointerPoints(e, canvas, type === 'down' || type === 'move');
+    const pts = getPointerPoints(e, domCanvas, type === 'down' || type === 'move');
     for (let i = 0; i < pts.length; i++) {
       const pt = pts[i];
       const payload = { type, clientX: pt.clientX, clientY: pt.clientY, id: pt.id };
@@ -365,39 +351,44 @@ export function createDouyinStationHost(options = {}) {
     }
   };
 
-  const bindDomEvent = (target, name, handler, opts) => {
-    if (!target || typeof target.addEventListener !== 'function') return false;
-    target.addEventListener(name, handler, opts);
-    cleanups.push(() => target.removeEventListener(name, handler, opts));
-    return true;
-  };
-
-  if (canvas && typeof canvas.addEventListener === 'function') {
-    const hasPointer = Boolean(win && 'PointerEvent' in win);
-    const useTouch = !hasPointer && Boolean(win && 'ontouchstart' in win);
-    if (useTouch) {
-      bindDomEvent(canvas, 'touchstart', (e) => emitPointer('down', e), { passive: true });
-      bindDomEvent(canvas, 'touchmove', (e) => emitPointer('move', e), { passive: true });
-      bindDomEvent(canvas, 'touchend', (e) => emitPointer('up', e), { passive: true });
-      bindDomEvent(canvas, 'touchcancel', (e) => emitPointer('cancel', e), { passive: true });
-    } else {
-      bindDomEvent(canvas, 'pointerdown', (e) => emitPointer('down', e));
-      bindDomEvent(canvas, 'pointermove', (e) => emitPointer('move', e));
-      bindDomEvent(canvas, 'pointerup', (e) => emitPointer('up', e));
-      bindDomEvent(canvas, 'pointercancel', (e) => emitPointer('cancel', e));
-    }
-  } else if (dy) {
-    const bindDyTouch = (onName, offName, type) => {
-      if (typeof dy[onName] !== 'function') return;
-      const fn = (e) => emitPointer(type, e);
-      dy[onName](fn);
-      if (typeof dy[offName] === 'function') cleanups.push(() => dy[offName](fn));
+  resources.install(() => {
+    const bindDom = (target, name, callback, options) => {
+      resources.track(() => target.removeEventListener(name, callback, options));
+      target.addEventListener(name, callback, options);
     };
-    bindDyTouch('onTouchStart', 'offTouchStart', 'down');
-    bindDyTouch('onTouchMove', 'offTouchMove', 'move');
-    bindDyTouch('onTouchEnd', 'offTouchEnd', 'up');
-    bindDyTouch('onTouchCancel', 'offTouchCancel', 'cancel');
-  }
+    if (typeof dy?.watchSafeArea === 'function') {
+      const off = dy.watchSafeArea((snapshot) => {
+        latestSafeArea = normalizeSafeSnapshot(snapshot, getViewport());
+        emitResize();
+      });
+      if (typeof off === 'function') resources.track(off);
+      else if (typeof off?.unsubscribe === 'function') resources.track(() => off.unsubscribe());
+    }
+    if (typeof win?.addEventListener === 'function') bindDom(win, 'resize', emitResize);
+    else resources.bind(dy, 'WindowResize', emitResize);
+
+    const visible = (show) => visibilityListeners.forEach((fn) => fn(show));
+    if (typeof doc?.addEventListener === 'function') {
+      bindDom(doc, 'visibilitychange', () => visible(doc.visibilityState !== 'hidden'));
+    } else {
+      resources.bind(dy, 'Show', () => visible(true));
+      resources.bind(dy, 'Hide', () => visible(false));
+    }
+
+    if (domCanvas) {
+      const touch = win && !('PointerEvent' in win) && 'ontouchstart' in win;
+      const names = touch ? ['touchstart', 'touchmove', 'touchend', 'touchcancel']
+        : ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
+      ['down', 'move', 'up', 'cancel'].forEach((type, index) => {
+        bindDom(domCanvas, names[index], (event) => emitPointer(type, event), touch ? { passive: true } : undefined);
+      });
+    } else {
+      resources.bind(dy, 'TouchStart', (event) => emitPointer('down', event));
+      resources.bind(dy, 'TouchMove', (event) => emitPointer('move', event));
+      resources.bind(dy, 'TouchEnd', (event) => emitPointer('up', event));
+      resources.bind(dy, 'TouchCancel', (event) => emitPointer('cancel', event));
+    }
+  });
 
   let nextFallbackId = 1;
   const fallbackTimers = new Map();
@@ -410,14 +401,14 @@ export function createDouyinStationHost(options = {}) {
 
     now,
 
-    requestFrame(cb) {
-      if (dy && typeof dy.requestAnimationFrame === 'function') return dy.requestAnimationFrame(cb);
-      if (win && typeof win.requestAnimationFrame === 'function') return win.requestAnimationFrame(cb);
-      if (typeof g.requestAnimationFrame === 'function') return g.requestAnimationFrame(cb);
+    requestFrame(callback) {
+      if (dy && typeof dy.requestAnimationFrame === 'function') return dy.requestAnimationFrame(callback);
+      if (win && typeof win.requestAnimationFrame === 'function') return win.requestAnimationFrame(callback);
+      if (typeof g.requestAnimationFrame === 'function') return g.requestAnimationFrame(callback);
       const id = nextFallbackId++;
       const t = setTimeout(() => {
         fallbackTimers.delete(id);
-        cb(now());
+        callback(now());
       }, 16);
       fallbackTimers.set(id, t);
       return id;
@@ -471,49 +462,11 @@ export function createDouyinStationHost(options = {}) {
       return latestSafeArea;
     },
 
-    exportImage(opts = {}) {
-      return exportStationImage(dy, canvas, opts);
+    exportImage(options = {}) {
+      return exportStationImage(dy, canvas, options);
     },
 
-    storage: {
-      getItem(key) {
-        try {
-          if (dy && typeof dy.getStorageSync === 'function') {
-            const v = dy.getStorageSync(key);
-            return v === undefined || v === null || v === '' ? null : String(v);
-          }
-          if (win && win.localStorage) return win.localStorage.getItem(key);
-        } catch (_err) {}
-        return null;
-      },
-      setItem(key, value) {
-        try {
-          if (dy && typeof dy.setStorageSync === 'function') {
-            dy.setStorageSync(key, String(value));
-          } else if (win && win.localStorage) {
-            win.localStorage.setItem(key, String(value));
-          }
-        } catch (_err) {}
-      },
-      removeItem(key) {
-        try {
-          if (dy && typeof dy.removeStorageSync === 'function') {
-            dy.removeStorageSync(key);
-          } else if (win && win.localStorage) {
-            win.localStorage.removeItem(key);
-          }
-        } catch (_err) {}
-      },
-      clear() {
-        try {
-          if (dy && typeof dy.clearStorageSync === 'function') {
-            dy.clearStorageSync();
-          } else if (win && win.localStorage) {
-            win.localStorage.clear();
-          }
-        } catch (_err) {}
-      },
-    },
+    storage,
 
     onResize(fn) {
       resizeListeners.add(fn);
@@ -538,15 +491,7 @@ export function createDouyinStationHost(options = {}) {
     dispose() {
       fallbackTimers.forEach((t) => clearTimeout(t));
       fallbackTimers.clear();
-      for (let i = 0; i < cleanups.length; i++) {
-        cleanups[i]();
-      }
-      cleanups.length = 0;
-      resizeListeners.clear();
-      visibilityListeners.clear();
-      pointerListeners.clear();
-      muteListeners.clear();
-      audio.dispose();
+      resources.dispose();
     },
   };
 }
@@ -565,23 +510,21 @@ export function createStationBridgeHost(stationApp, options = {}) {
   const storageMap = new Map();
   let rafCb = null;
 
-  const getViewport = () => {
-    const pw = (stationApp.canvas && stationApp.canvas.width) || designWidth;
-    const ph = (stationApp.canvas && stationApp.canvas.height) || designHeight;
-    const rawDpr = Number(stationApp.dpr);
-    const logicalW = Number(stationApp.w || stationApp.logicalW);
-    let dpr = 1;
-    if (Number.isFinite(rawDpr) && rawDpr >= 1) {
-      dpr = rawDpr;
-    } else if (Number.isFinite(logicalW) && logicalW > 0 && pw > logicalW) {
-      dpr = Math.max(1, Math.round((pw / logicalW) * 100) / 100);
-    }
-    return {
-      width: pw / dpr,
-      height: ph / dpr,
-      dpr,
-    };
-  };
+  // Read the initial buffer once, before createApp applies its render DPR cap.
+  const size = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0;
+  const readWidth = () => size(stationApp.logicalW) || size(stationApp.w);
+  const readHeight = () => size(stationApp.logicalH) || size(stationApp.h);
+  const bufferWidth = size(stationApp.canvas?.width);
+  const bufferHeight = size(stationApp.canvas?.height);
+  const inferred = readWidth() ? bufferWidth / readWidth() : readHeight() ? bufferHeight / readHeight() : 1;
+  const initialDpr = Math.max(1, size(stationApp.dpr) || inferred);
+  const initialWidth = bufferWidth / initialDpr || designWidth;
+  const initialHeight = bufferHeight / initialDpr || designHeight;
+  const getViewport = () => ({
+    width: readWidth() || initialWidth,
+    height: readHeight() || initialHeight,
+    dpr: Math.max(1, size(stationApp.dpr) || initialDpr),
+  });
 
   const getSafeArea = () => {
     const vp = getViewport();
@@ -603,48 +546,15 @@ export function createStationBridgeHost(stationApp, options = {}) {
   return {
     canvas: stationApp.canvas,
     audio,
-    storage: {
-      getItem(k) {
-        try {
-          if (dy && typeof dy.getStorageSync === 'function') {
-            const v = dy.getStorageSync(k);
-            return v === undefined || v === null || v === '' ? null : String(v);
-          }
-          if (win && win.localStorage) return win.localStorage.getItem(k);
-        } catch (_err) {}
-        return storageMap.has(k) ? storageMap.get(k) : null;
-      },
-      setItem(k, v) {
-        const s = String(v);
-        storageMap.set(k, s);
-        try {
-          if (dy && typeof dy.setStorageSync === 'function') dy.setStorageSync(k, s);
-          else if (win && win.localStorage) win.localStorage.setItem(k, s);
-        } catch (_err) {}
-      },
-      removeItem(k) {
-        storageMap.delete(k);
-        try {
-          if (dy && typeof dy.removeStorageSync === 'function') dy.removeStorageSync(k);
-          else if (win && win.localStorage) win.localStorage.removeItem(k);
-        } catch (_err) {}
-      },
-      clear() {
-        storageMap.clear();
-        try {
-          if (dy && typeof dy.clearStorageSync === 'function') dy.clearStorageSync();
-          else if (win && win.localStorage) win.localStorage.clear();
-        } catch (_err) {}
-      },
-    },
+    storage: stationStorage(dy, win, storageMap),
     getCanvas: () => stationApp.canvas,
     getViewport,
     getSafeArea,
-    exportImage(opts = {}) {
-      return exportStationImage(dy, stationApp.canvas, opts);
+    exportImage(options = {}) {
+      return exportStationImage(dy, stationApp.canvas, options);
     },
     now: () => Date.now(),
-    requestFrame(cb) { rafCb = cb; return 1; },
+    requestFrame(callback) { rafCb = callback; return 1; },
     cancelFrame() { rafCb = null; },
     createImage() {
       if (dy && typeof dy.createImage === 'function') return dy.createImage();
@@ -704,9 +614,9 @@ export function createStationBridgeHost(stationApp, options = {}) {
 
     flushFrame() {
       if (rafCb) {
-        const cb = rafCb;
+        const callback = rafCb;
         rafCb = null;
-        cb(Date.now());
+        callback(Date.now());
       }
     },
 

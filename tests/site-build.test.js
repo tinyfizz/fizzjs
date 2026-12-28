@@ -17,7 +17,7 @@ function buildSite(t) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fizz-site-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   fs.mkdirSync(path.join(tmp, 'scripts'));
-  for (const file of ['build-site.mjs', 'site-locales.mjs']) {
+  for (const file of ['build-site.mjs', 'site-locales.mjs', 'workspaces.mjs']) {
     fs.copyFileSync(path.join(root, 'scripts', file), path.join(tmp, 'scripts', file));
   }
   fs.copyFileSync(path.join(root, 'package.json'), path.join(tmp, 'package.json'));

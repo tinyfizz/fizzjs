@@ -20,6 +20,11 @@ const ZERO_DELTA = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
  * with automatic cross-fade blending so pose switches never pop harshly.
  */
 export class PosePlayer {
+  get phase() {
+    return 'pose';
+  }
+
+  /** @param {import('./bone.js').Rig2D} rig */
   constructor(rig, options = {}) {
     this.rig = rig || null;
     this.poses = options.poses ? { ...options.poses } : {};
@@ -118,9 +123,9 @@ export class PosePlayer {
     this._startBlend(this._transDuration === 0);
     if (this._transDuration === 0) {
       this._mode = 'idle';
-      const cb = this._onComplete;
+      const callback = this._onComplete;
       this._onComplete = null;
-      if (cb) cb(poseName);
+      if (callback) callback(poseName);
     }
     return true;
   }
@@ -263,10 +268,10 @@ export class PosePlayer {
       this._applyTransition(this._transEasing(raw));
       if (raw >= 1) {
         const finishedName = this._currentName;
-        const cb = this._onComplete;
+        const callback = this._onComplete;
         this._mode = 'idle';
         this._onComplete = null;
-        if (cb) cb(finishedName);
+        if (callback) callback(finishedName);
       }
       return;
     }
@@ -290,11 +295,11 @@ export class PosePlayer {
         this._sampleClip(normT, finished ? 1 : blendAlpha);
         if (finished) {
           const finishedName = this._currentName;
-          const cb = this._onComplete;
+          const callback = this._onComplete;
           this._mode = 'idle';
           this._clip = null;
           this._onComplete = null;
-          if (cb) cb(finishedName);
+          if (callback) callback(finishedName);
         }
       }
     }

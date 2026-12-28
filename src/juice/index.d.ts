@@ -6,7 +6,7 @@ import type { Camera2D, Scene2D } from '../2d/index.js';
 
 export declare class ParticlePool extends Node2D {
   constructor(props?: { max?: number; maxTexts?: number; zIndex?: number; rng?: Rng | null });
-  burst(opts: {
+  burst(options: {
     x: number;
     y: number;
     count?: number;
@@ -17,8 +17,8 @@ export declare class ParticlePool extends Node2D {
     size?: number;
     shape?: 'circle' | 'confetti';
   }): void;
-  confetti(opts?: { x?: number; y?: number; count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
-  floatText(opts: {
+  confetti(options?: { x?: number; y?: number; count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
+  floatText(options: {
     x: number;
     y: number;
     text: string;
@@ -35,13 +35,13 @@ export declare class ParticlePool extends Node2D {
 
 export interface JuiceController {
   particles: ParticlePool;
-  pop(node: Node2D, opts?: { scale?: number; scaleX?: number; scaleY?: number; pressMs?: number; durationMs?: number }): void;
+  pop(node: Node2D, options?: { scale?: number; scaleX?: number; scaleY?: number; pressMs?: number; durationMs?: number }): void;
   shake(targetOrCamera: Camera2D | Node2D, intensity?: number, durationMs?: number): void;
-  burst(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number; shape?: 'circle' | 'confetti' }): void;
-  confetti(pos: { x: number; y: number }, opts?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
-  floatText(pos: { x: number; y: number }, text: string, opts?: { color?: string; stroke?: string; fontSize?: number; vy?: number; durationMs?: number }): void;
+  burst(pos: { x: number; y: number }, options?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number; shape?: 'circle' | 'confetti' }): void;
+  confetti(pos: { x: number; y: number }, options?: { count?: number; colors?: string[]; speed?: number; gravity?: number; lifeMs?: number; size?: number }): void;
+  floatText(pos: { x: number; y: number }, text: string, options?: { color?: string; stroke?: string; fontSize?: number; vy?: number; durationMs?: number }): void;
   countUp(from: number, to: number, durationMs: number, onUpdate: (value: number) => void): TweenHandle | null;
-  pulse(node: Node2D, opts?: { minScale?: number; maxScale?: number; periodMs?: number }): { cancel(): void };
+  pulse(node: Node2D, options?: { minScale?: number; maxScale?: number; periodMs?: number }): { cancel(): void };
   combo(count: number, pos: { x: number; y: number }): void;
 }
 

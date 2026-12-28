@@ -382,29 +382,29 @@ export class Text2D extends Node2D {
     const startY = boxTop + (h - totalTextH) * 0.5 + linePx * 0.5;
 
     const hasShadow = Boolean(this.shadowColor);
-    if (hasShadow) {
-      ctx.save();
-      ctx.shadowColor = this.shadowColor;
-      ctx.shadowBlur = this.shadowBlur;
-      ctx.shadowOffsetX = this.shadowOffsetX;
-      ctx.shadowOffsetY = this.shadowOffsetY;
-    }
-
-    for (let i = 0; i < this._lines.length; i++) {
-      const line = this._lines[i];
-      const y = startY + i * linePx;
-      if (this.stroke && this.strokeWidth > 0) {
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = this.strokeWidth;
-        ctx.strokeStyle = this.stroke;
-        ctx.strokeText(line, drawX, y);
+    if (hasShadow) ctx.save();
+    try {
+      if (hasShadow) {
+        ctx.shadowColor = this.shadowColor;
+        ctx.shadowBlur = this.shadowBlur;
+        ctx.shadowOffsetX = this.shadowOffsetX;
+        ctx.shadowOffsetY = this.shadowOffsetY;
       }
-      ctx.fillStyle = this.fill;
-      ctx.fillText(line, drawX, y);
-    }
 
-    if (hasShadow) {
-      ctx.restore();
+      for (let i = 0; i < this._lines.length; i++) {
+        const line = this._lines[i];
+        const y = startY + i * linePx;
+        if (this.stroke && this.strokeWidth > 0) {
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = this.strokeWidth;
+          ctx.strokeStyle = this.stroke;
+          ctx.strokeText(line, drawX, y);
+        }
+        ctx.fillStyle = this.fill;
+        ctx.fillText(line, drawX, y);
+      }
+    } finally {
+      if (hasShadow) ctx.restore();
     }
   }
 }

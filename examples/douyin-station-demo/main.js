@@ -5,11 +5,9 @@ import { createDouyinStationHost } from './vendor/fizzjs/host/douyin-station.js'
 import { createFeedScene } from './scenes/feed.js';
 
 const ready = dy.deferFeedReady();
-const canvas = document.createElement('canvas');
-document.body.appendChild(canvas);
 
 const app = createApp({
-  host: createDouyinStationHost({ canvas, dy }),
+  host: createDouyinStationHost({ dy }),
   designWidth: 720,
   designHeight: 1560,
   maxDpr: 2,

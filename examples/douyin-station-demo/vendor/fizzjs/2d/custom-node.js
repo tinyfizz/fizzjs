@@ -13,8 +13,11 @@ export class CustomNode2D extends Node2D {
     const ox = -this.width * this.anchor[0];
     const oy = -this.height * this.anchor[1];
     ctx.save();
-    if (ox !== 0 || oy !== 0) ctx.translate(ox, oy);
-    this.draw(ctx, this);
-    ctx.restore();
+    try {
+      if (ox !== 0 || oy !== 0) ctx.translate(ox, oy);
+      this.draw(ctx, this);
+    } finally {
+      ctx.restore();
+    }
   }
 }

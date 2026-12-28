@@ -18,6 +18,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -42,6 +45,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -56,6 +61,8 @@ export interface HostAdapter {
 ---
 
 ## 2. `fizzjs/core`
+
+[选型与回放契约](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
 
 ### `createApp(options)`
 
@@ -77,7 +84,7 @@ export interface AppOptions {
 
 核心方法与属性：
 - 生命周期：`start()`、`stop()`、`pause()`、`resume()`、`mount(scene, { disposePrev? })`（固定步长下每个子步结束时处理切换，绘制中请求的切换在绘制结束后处理）、`replaceScene(scene)`、`update(dtMs)`、`render()`、`step(dtMs)`、`cancelPointers(immediate?)`、`afterNextRender(fn)`、`track(item)` / `untrack(item)`、`destroy()`。
-- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'metricsChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`、`'beforeTick'`、`'afterFixedUpdate'`、`'afterUpdate'`、`'afterRender'`。
+- 事件总线：`app.on(event, fn)`、`app.once(event, fn)`、`app.off(event, fn)`，支持 `'resize'`、`'safeAreaChange'`、`'metricsChange'`、`'firstRender'`、`'pause'`、`'resume'`、`'sceneChange'`、`'muteChange'`、`'beforeTick'`、`'afterFixedUpdate'`、`'afterUpdate'`、`'afterRender'`, `'tickEnd'`, `'unhandledPointerDown'`。
 - 子系统：`app.layout`（`SafeLayout`，含 `dp(pt)` 与 `sizeClass`）、`app.metrics`（`ResponsiveMetrics`）、`app.dp(pt)`、`app.assets`（`AssetLoader`）、`app.tweens`（`TweenManager`）、`app.timers`（`TimerManager`）、`app.rng`（`Rng`）、`app.timeScale`。
 
 ### `TimerManager`、`TweenManager`、`createRng`、`EventBus`
@@ -87,6 +94,14 @@ export interface AppOptions {
 - **`EventBus`**：极简 `on` / `once` / `off` / `emit` / `clear`。
 
 ---
+
+### `fizzjs/extensions`
+
+将 `fizzjs/extensions` 的 `createSimulationStep` 绑定到 `SceneLike.update` 或 `Scene2D.onUpdate`。按下列顺序同步执行选中的阶段，仅在接入第三方库时转换一次毫秒单位。用 `afterFixedUpdate` 记录结果。某阶段抛错后立即停止后续阶段，禁止在同一步中途换库。
+
+`input → decide → physics → resolve → present`
+
+`renderer: 'none'` 手动模拟保留传入的宿主类型。自动启动需要宿主时钟，加载图片需要图片工厂。只有通过安全区检查且未被 HUD 和世界层消费的按下事件才会触发 `unhandledPointerDown(designX, designY, id)`。实时更新即使模拟抛错也会触发 `tickEnd` 执行收尾，严格回放跳过帧级事件。Station 原生触摸使用 `inputMode: 'native'`，浏览器画布可选 `'dom'`。逻辑坐标与 DPR 分开处理，失焦时清空按键状态。
 
 ## 3. `fizzjs/2d`
 
@@ -135,7 +150,7 @@ juice.combo(count, { x, y });
 
 ---
 
-## 5. 全品类按需子路径与官方扩展包（`v0.8.0`）
+## 5. 全品类按需子路径与官方扩展包（`v0.9.0`）
 
 按游戏品类按需引入（全部零 DOM、零 `ctx.clip()`）：
 

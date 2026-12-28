@@ -5,7 +5,32 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - Unreleased
+
+### Changed
+- Add ordered simulation phases in `fizzjs/extensions`, unconsumed pointer events, live tick cleanup and capability-aware manual app types.
+- Isolate bridge peer installs, test actual consumer behavior and track plan, artifact, runtime and device evidence separately.
+- Use public SceneLike methods and typed AppEvents. Require exclusive live hosts, scenes, clocks and Rig controllers. Roll back failed registrations and mounts.
+- Scope save clearing to the game namespace and report storage failures. Reset held inputs on focus loss. Reject cycles and stale presses during scene mutations.
+- Select providers by target entry, installed versions and probe evidence. Generate six-language budget and compatibility tables from the checked sources.
+
+### Added
+- Added named RNG streams, strict fixed-tick replay, live time accounting, temporary time scale limits and opt-out keyboard capture.
+- Added `fizzjs/extensions` for mount-scoped ownership, `Node2D.getRenderChildren()` for ordered traversal, and `pointerInput: false` for WebHost integrations. Core can run without a canvas with `renderer: 'none'`.
+- Added a capability catalog, a module planner, four private extension starters, isolated peer and entry checks and separate Canvas, Leafer and Three game entries. External renderers remain application dependencies.
+- Documented how to select optional extensions and replace behavior per scene. Added a tested bounce example, workspace import checks and automatic ESM and TypeScript checks for packaged entry points.
+- Reset particles and floating text with `juice.particles.clearEffects()`.
+- Start from ten playable templates with localized game text. The docs, home page and demos support English, Simplified Chinese, Japanese, Korean, Spanish and Brazilian Portuguese.
+- The bundled FizzJS skill includes offline JSON schemas for rig manifests, character artwork and acceptance checks, structured diagnostics and headless gameplay tests. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later.
+- Added performance benchmarks, fault injection with passing controls, browser tests for packed consumers and visual regression checks across animation frames.
+
+### Fixed
+- Consume interrupted fixed steps once and unwind Canvas state when a draw hook fails.
+- Share concurrent asset loads and allow retries after failure without stale cleanup removing a newer request.
+- Preserve short confirm and cancel presses between input reads. Process the final pointer displacement on release and stop dispatch after a gesture handler cancels the pointer.
+- Correct drag bounds, snapping and cancellation across transformed world and HUD nodes. Clean up web pointer state on interruption.
+
+## [@tinyfizz/fizzjs-rig 0.1.0] - 2026-12-28
 
 ### Added
 - **`@tinyfizz/fizzjs-rig` 0.1.0**: Added an optional zero-DOM 2D rigging package with `Bone2D` and `Rig2D` hierarchies, visual attachments, rest poses, and unified outlines.

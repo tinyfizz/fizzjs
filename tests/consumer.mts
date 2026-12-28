@@ -1,3 +1,4 @@
+import { createMountScope, createSimulationStep } from 'fizzjs/extensions';
 // Compile the complete public surface from the installed packages.
 import 'fizzjs';
 import 'fizzjs/audio-synth';
@@ -48,7 +49,15 @@ class CustomGlowNode extends Node2D {
 
 const host = createHeadlessHost();
 const app2d = createApp({ host });
-const appNone = createApp({ host, renderer: 'none' });
+const appNone = createApp({ host: {}, renderer: 'none', fixedStepMs: 10 });
+const simulation: SceneLike<null, {}> = { update(dtMs) { dtMs.toFixed(); } };
+appNone.mount(simulation);
+createMountScope(simulation).dispose();
+appNone.on('afterFixedUpdate', (dtMs) => dtMs.toFixed());
+// @ts-expect-error Mute changes never report a frame delta.
+appNone.on('muteChange', (dtMs: number) => dtMs.toFixed());
+appNone.advanceTicks(2);
+appNone.rng.fork('fx').next();
 const _nullCtx: null = appNone.ctx;
 const scene = new Scene2D();
 scene.add(
@@ -66,6 +75,14 @@ scene.add(
 );
 const mounted: SceneLike = scene;
 app2d.mount(mounted);
+const scope = createMountScope(scene);
+const current: boolean = scope.isCurrent();
+scope.own({ close() {} }, (resource) => resource.close());
+const order: readonly Node2D[] = scene.getRenderChildren();
+const phaseRig = new Rig2D();
+phaseRig.use({ phase: 'pose', update(dtMs: number) { void dtMs; } });
+void order;
+void current;
 app2d.replaceScene(new Scene2D());
 createJuice(scene).particles.clearEffects();
 createInput(host);
@@ -85,3 +102,29 @@ void createWebHost;
 void createMinigameHost;
 void createDouyinStationHost;
 void _nullCtx;
+
+// The manual app has neither a frame driver nor an image factory or a canvas.
+appNone.mount({
+  onMount(current) {
+    // @ts-expect-error A manual host has no viewport contract.
+    current.host.getViewport();
+    // @ts-expect-error Canvas access requires a 2D app.
+    current.ctx.save();
+    // @ts-expect-error The clock capability did not enter through the host.
+    current.start();
+  },
+});
+// @ts-expect-error Automatic stepping requires all three clock functions.
+appNone.start();
+// @ts-expect-error Image loading needs a host image factory.
+appNone.assets.load({});
+// @ts-expect-error Hit stop requires a rate cap and lifecycle observers.
+createHitStop({ timeScale: 1 }).trigger();
+createHitStop(appNone).dispose();
+app2d.on('unhandledPointerDown', (x, y, id) => [x, y, id].map((v) => v.toFixed()));
+app2d.on('tickEnd', () => {});
+// @ts-expect-error A canvas scene requires a canvas-capable app.
+appNone.mount(new Scene2D());
+appNone.mount({ update: createSimulationStep({ physics(dtMs) { dtMs.toFixed(); } }) });
+// @ts-expect-error Unknown phases must be rejected.
+createSimulationStep({ collision() {} });

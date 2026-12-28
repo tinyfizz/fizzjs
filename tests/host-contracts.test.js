@@ -17,7 +17,7 @@ test('station layout works for a minimal SceneLike without 2D-specific methods',
   const host = createStationBridgeHost({ canvas });
   const app = createApp({ host });
   t.after(() => app.destroy());
-  app.mount({ _update() {} });
+  app.mount({ update() {} });
   host.syncLayout(app);
 });
 test('WebHost maps CSS canvas center to design center inside a larger window', (t) => {

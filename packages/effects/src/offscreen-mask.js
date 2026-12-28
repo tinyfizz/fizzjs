@@ -18,13 +18,16 @@ export function createOffscreenMask(host, width, height) {
     apply(drawContent, drawMask, compositeMode = 'destination-in') {
       const mode = compositeMode === 'source-in' ? 'source-in' : 'destination-in';
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, w, h);
-      if (typeof drawContent === 'function') drawContent(ctx, w, h);
-      ctx.globalCompositeOperation = mode;
-      if (typeof drawMask === 'function') drawMask(ctx, w, h);
-      ctx.restore();
+      try {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.clearRect(0, 0, w, h);
+        if (typeof drawContent === 'function') drawContent(ctx, w, h);
+        ctx.globalCompositeOperation = mode;
+        if (typeof drawMask === 'function') drawMask(ctx, w, h);
+      } finally {
+        ctx.restore();
+      }
       return canvas;
     },
     dispose() {

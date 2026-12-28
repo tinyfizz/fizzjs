@@ -124,7 +124,7 @@ test('HitStop integrates partial frames across overlapping expirations', t => {
   const app = createApp({ host: createHeadlessHost(), timeScale: 0.8 });
   t.after(() => app.destroy());
   let elapsed = 0;
-  app.mount({ _update(dt) { elapsed += dt; } });
+  app.mount({ update(dt) { elapsed += dt; } });
   const hold = app.track(createHitStop(app));
   const slow = app.track(createHitStop(app));
   hold.trigger(60, 0);
@@ -148,4 +148,21 @@ test('HitStop does not speed up timeScale above baseScale when already frozen or
   assert.equal(app.timeScale, 0, 'must not raise timeScale from 0 to 0.05');
   app.step(60);
   assert.equal(app.timeScale, 0);
+});
+
+test('a throwing mask callback cannot leak the compositing state', () => {
+  let depth = 0;
+  const ctx = {
+    save() { depth++; },
+    restore() { depth--; },
+    setTransform() {},
+    clearRect() {},
+  };
+  const mask = createOffscreenMask({ createOffscreenCanvas: () => ({ getContext: () => ctx }) }, 32, 32);
+  const fail = () => { throw new Error('invalid mask'); };
+  const draw = () => {};
+  assert.throws(() => mask.apply(draw, fail), /invalid mask/);
+  assert.throws(() => mask.apply(fail, draw), /invalid mask/);
+  mask.apply(draw, draw);
+  assert.equal(depth, 0);
 });

@@ -344,12 +344,14 @@ export class Button2D extends Node2D {
 
     const img = resolveTexture(this.texture, this);
     if (img && img.width && img.height) {
-      if (this._disabled) {
-        ctx.save();
-        ctx.globalAlpha *= 0.5;
+      const disabled = this._disabled;
+      if (disabled) ctx.save();
+      try {
+        if (disabled) ctx.globalAlpha *= 0.5;
+        drawNineSlice(ctx, img, this.slice, dx, dy, w, h);
+      } finally {
+        if (disabled) ctx.restore();
       }
-      drawNineSlice(ctx, img, this.slice, dx, dy, w, h);
-      if (this._disabled) ctx.restore();
     } else {
       const pressed = this._pressed && !this._disabled;
       const activeFill = this._disabled

@@ -108,33 +108,28 @@ export function drawBoxSurface(ctx, x, y, w, h, style) {
   const rawDepth = Number(style.depth);
   const depth = Number.isFinite(rawDepth) && rawDepth > 0 ? rawDepth : 0;
   const hasShadow = Boolean(style.shadowColor);
-  if (depth > 0 && style.fill) {
+  const raised = depth > 0 && style.fill;
+  if (hasShadow) ctx.save();
+  try {
     if (hasShadow) {
-      ctx.save();
       ctx.shadowColor = style.shadowColor;
       ctx.shadowBlur = style.shadowBlur || 0;
       ctx.shadowOffsetX = style.shadowOffsetX || 0;
       ctx.shadowOffsetY = style.shadowOffsetY || 0;
     }
-    drawRoundedRectPath(ctx, x, y + depth, w, h, r);
-    ctx.fillStyle = style.depthColor || 'rgba(0,0,0,0.28)';
-    ctx.fill();
+    drawRoundedRectPath(ctx, x, raised ? y + depth : y, w, h, r);
+    if (style.fill) {
+      ctx.fillStyle = raised ? (style.depthColor || 'rgba(0,0,0,0.28)') : buildFill(ctx, style.fill, x, y, w, h);
+      ctx.fill();
+    }
+  } finally {
     if (hasShadow) ctx.restore();
   }
-  const shadowOnTop = hasShadow && !(depth > 0 && style.fill);
-  if (shadowOnTop) {
-    ctx.save();
-    ctx.shadowColor = style.shadowColor;
-    ctx.shadowBlur = style.shadowBlur || 0;
-    ctx.shadowOffsetX = style.shadowOffsetX || 0;
-    ctx.shadowOffsetY = style.shadowOffsetY || 0;
-  }
-  drawRoundedRectPath(ctx, x, y, w, h, r);
-  if (style.fill) {
+  if (raised) {
+    drawRoundedRectPath(ctx, x, y, w, h, r);
     ctx.fillStyle = buildFill(ctx, style.fill, x, y, w, h);
     ctx.fill();
   }
-  if (shadowOnTop) ctx.restore();
   if (style.gloss && h > 10 && w > 12) {
     const a = typeof style.gloss === 'number' ? style.gloss : 0.18;
     const p = Math.max(2, Math.min(4, (style.strokeWidth || 0) + 1));

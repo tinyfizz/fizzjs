@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" alt="Version: v0.8.0" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.0-blue.svg" alt="Version: v0.9.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20源码-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
@@ -67,6 +67,8 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 ```bash
 npm install fizzjs
 ```
+
+查看[模块选型与第三方接入规范](./skills/fizzjs/references/extensions.md)和[能力清单](./skills/fizzjs/assets/extensions.json)。只需要模拟时，从 `fizzjs/core` 导入并设置 `renderer: 'none'`。同一游戏可按平台构建不同入口。
 
 在项目中运行 `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` 安装独立 [Skill](./skills/fizzjs/SKILL.md)。在源码仓库运行 `npx --no-install playwright-core install chromium` 和 `npm run test:browser` 检查六语画面和输入，用 `npm run perf:trend -- before.json after.json` 查看耗时与内存变化。
 

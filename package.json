@@ -1,6 +1,6 @@
 {
   "name": "fizzjs",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games across Web, Douyin Station, and Minigames.",
   "author": "TinyFizz",
   "license": "Apache-2.0",
@@ -66,6 +66,10 @@
       "types": "./src/dnd/index.d.ts",
       "import": "./src/dnd/index.js"
     },
+    "./extensions": {
+      "types": "./src/extensions/index.d.ts",
+      "import": "./src/extensions/index.js"
+    },
     "./physics": {
       "types": "./src/physics/index.d.ts",
       "import": "./src/physics/index.js"
@@ -114,10 +118,11 @@
     "test": "node --test tests/*.test.js",
     "test:packages": "node scripts/link-local.mjs && node --test packages/*/tests/*.test.js",
     "test:all": "npm test && npm run test:packages",
-    "check": "node scripts/check-contracts.mjs",
+    "catalog": "node scripts/catalog.mjs --write",
+    "check": "node scripts/catalog.mjs && node scripts/check-contracts.mjs && node --test scripts/extension-contracts.test.mjs",
     "verify:pack": "node scripts/verify-tarballs.mjs",
     "build:site": "node scripts/build-site.mjs",
-    "verify": "npm run link:local && npm run test:all && npm run check && npm run check:ai && npm run check:perf && npm run verify:pack",
+    "verify": "npm run link:local && npm run test:all && npm run check && npm run check:ai && npm run check:perf && npm run check:size && node scripts/check-platforms.mjs && npm run check:extensions && npm run verify:pack",
     "prepublishOnly": "npm run verify",
     "release": "node scripts/release.mjs",
     "validate:rig": "node skills/fizzjs/scripts/validate-rig.mjs",
@@ -126,13 +131,19 @@
     "check:docs": "npm run build:site && node scripts/check-ai.mjs docs",
     "check:skills": "node scripts/check-ai.mjs skills",
     "check:examples": "node scripts/check-ai.mjs examples",
-    "test:faults:node": "node --test tests/*-faults.test.js tests/character-slots.test.js tests/template-lifecycle.test.js tests/browser-visual.test.js tests/performance.test.js scripts/rig-schema.test.mjs",
+    "test:faults:node": "node --test tests/architecture.test.js tests/module-routes.test.js tests/*-faults.test.js tests/character-slots.test.js tests/template-lifecycle.test.js tests/browser-visual.test.js tests/performance.test.js scripts/rig-schema.test.mjs",
     "test:acceptance-faults": "npm run link:local && npm run test:faults:node && npm run build:site && node scripts/browser-regression.mjs --faults-only && node scripts/character-browser.mjs",
     "test:consumer-browser": "node scripts/verify-tarballs.mjs --browser",
     "test:character-browser": "npm run build:site && node scripts/character-browser.mjs",
-    "test:browser": "npm run build:site && node scripts/browser-regression.mjs && node scripts/character-browser.mjs",
+    "test:browser": "npm run build:site && node scripts/check-station.mjs && node scripts/browser-regression.mjs && node scripts/character-browser.mjs",
     "perf:trend": "node scripts/perf-trend.mjs",
     "benchmark": "node --expose-gc scripts/benchmark.mjs",
+    "new:extension": "node skills/fizzjs/scripts/create-extension.mjs",
+    "check:compat": "node scripts/extension-matrix.mjs --compat",
+    "check:extensions": "node scripts/extension-matrix.mjs",
+    "check:bridges:web": "node scripts/extension-matrix.mjs --web",
+    "check:renderers": "node scripts/check-renderers.mjs",
+    "check:size": "node scripts/check-production-size.mjs",
     "check:perf": "node --expose-gc scripts/benchmark.mjs --check",
     "check:character": "node skills/fizzjs/assets/character-slots/sync-art.mjs --check && node skills/fizzjs/scripts/check-character.mjs",
     "check:games": "node skills/fizzjs/scripts/check-games.mjs",
@@ -143,6 +154,7 @@
     "ajv": "8.20.0",
     "fizzjs": "file:.",
     "playwright-core": "1.66.1",
+    "rolldown": "1.4.0",
     "typescript": "5.9.3",
     "vite": "8.4.3"
   },

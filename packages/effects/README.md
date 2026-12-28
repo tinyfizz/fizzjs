@@ -2,7 +2,7 @@
 
 Zero-DOM, contract-safe visual effects for **FizzJS**:
 
-- **`createHitStop(app)`** — Auto-subscribes to `app.on('beforeTick', rawDtMs)` so hit-stop recovers cleanly even when `app.timeScale === 0`.
+- **`createHitStop(app)`** — Requires `baseTimeScale`, `setTimeScaleLimit` and `on`. Uses `beforeTick` and `tickEnd` to restore the rate cap even after a failed live step.
 - **`Trail2D extends Node2D`** — Zero-GC fixed ring-buffer trail node with dual-pass glow and safe `'lighter'` blend mode (`scene.add(trail)`).
 - **`ScreenFX2D extends Node2D`** — Full-viewport flash, tint, and radial vignette overlay (`scene.hud.add(fx)`).
 - **`createOffscreenMask(host, w, h)`** — Safe offscreen `destination-in` / `source-in` masking without `ctx.clip()`.

@@ -22,21 +22,16 @@ export class TimerManager {
   }
 
   after(delayMs, fn) {
-    if (typeof fn !== 'function') return new TimerHandle({ cancelled: true, done: true });
     return this._add(Math.max(0, delayMs || 0), fn, 1);
   }
 
   every(intervalMs, fn, maxCount = Infinity) {
-    if (typeof fn !== 'function') return new TimerHandle({ cancelled: true, done: true });
-    const safeInterval = Math.max(1, intervalMs || 1);
-    const count = maxCount === undefined ? Infinity : Math.max(0, maxCount);
-    return this._add(safeInterval, fn, count);
+    return this._add(Math.max(1, intervalMs || 1), fn, Math.max(0, maxCount));
   }
 
   clear() {
     this._generation += 1;
-    for (let i = 0; i < this._items.length; i++) {
-      const it = this._items[i];
+    for (const it of this._items) {
       it.cancelled = true;
       it.fn = null;
     }
@@ -45,8 +40,7 @@ export class TimerManager {
 
   get count() {
     let n = 0;
-    for (let i = 0; i < this._items.length; i++) {
-      const it = this._items[i];
+    for (const it of this._items) {
       if (!it.cancelled && !it.done) n++;
     }
     return n;
@@ -94,18 +88,14 @@ export class TimerManager {
     if (this._generation !== gen) return;
 
     let writeIdx = 0;
-    for (let i = 0; i < this._items.length; i++) {
-      const item = this._items[i];
-      if (!item.cancelled && !item.done) {
-        this._items[writeIdx++] = item;
-      } else {
-        item.fn = null;
-      }
+    for (const item of this._items) {
+      if (!item.cancelled && !item.done) this._items[writeIdx++] = item;
     }
     this._items.length = writeIdx;
   }
 
   _add(interval, fn, maxCount) {
+    if (typeof fn !== 'function' || maxCount <= 0) return new TimerHandle({ cancelled: true });
     const item = {
       interval,
       elapsed: 0,
@@ -113,11 +103,9 @@ export class TimerManager {
       maxCount,
       fired: 0,
       cancelled: false,
-      done: maxCount <= 0,
+      done: false,
     };
-    if (!item.done) {
-      this._items.push(item);
-    }
+    this._items.push(item);
     return new TimerHandle(item);
   }
 }

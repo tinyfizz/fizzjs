@@ -4,35 +4,40 @@ import { Node2D } from 'fizzjs/2d';
 
 const HIT_STOP_ARBITERS = new WeakMap();
 
+function rollbackHitStop(error, release) {
+  try { release(); } catch (cleanup) { console.error('Hit stop cleanup failed', cleanup); }
+  throw error;
+}
+
 function getHitStopArbiter(app) {
   if (HIT_STOP_ARBITERS.has(app)) return HIT_STOP_ARBITERS.get(app);
   const entries = new Set();
-  let baseScale = null;
   let restore = false;
   let unsubscribe = null;
 
   function recompute() {
     if (!entries.size) {
-      if (baseScale !== null) app.timeScale = baseScale;
-      baseScale = null;
-      unsubscribe?.();
+      app.setTimeScaleLimit(null);
+      const off = unsubscribe;
       unsubscribe = null;
+      off?.();
       return;
     }
-    let scale = baseScale !== null ? baseScale : Infinity;
+    let scale = Infinity;
     for (const entry of entries) scale = Math.min(scale, entry.scale);
-    app.timeScale = scale;
+    app.setTimeScaleLimit(scale);
   }
 
   // Integrate each interval up to the next expiry. Only the remaining part
   // of a long frame runs at the restored scale.
-  function tick(dt) {
-    if (!entries.size || !(dt > 0)) return;
-    let left = dt;
+  function tick(rawDtMs) {
+    if (!entries.size || !(rawDtMs > 0)) return;
+    const baseScale = app.baseTimeScale;
+    let left = rawDtMs;
     let elapsed = 0;
     while (left > 0 && entries.size) {
       let span = left;
-      let scale = baseScale !== null ? baseScale : Infinity;
+      let scale = baseScale;
       for (const entry of entries) {
         span = Math.min(span, entry.remaining);
         scale = Math.min(scale, entry.scale);
@@ -44,23 +49,28 @@ function getHitStopArbiter(app) {
         if (entry.remaining <= 0) entries.delete(entry);
       }
     }
-    app.timeScale = (elapsed + left * baseScale) / dt;
+    app.setTimeScaleLimit((elapsed + left * baseScale) / rawDtMs);
     restore = true;
   }
 
   const arb = {
     add(entry) {
-      if (!unsubscribe && typeof app.on === 'function') {
+      if (!unsubscribe) {
         const offTick = app.on('beforeTick', tick);
-        const offUpdate = app.on('afterUpdate', () => {
-          if (restore) {
-            restore = false;
-            recompute();
-          }
-        });
-        unsubscribe = () => { offTick?.(); offUpdate?.(); };
+        try {
+          const offEnd = app.on('tickEnd', () => {
+            if (restore) {
+              restore = false;
+              recompute();
+            }
+          });
+          unsubscribe = () => {
+            try { offTick(); } finally { offEnd(); }
+          };
+        } catch (error) {
+          rollbackHitStop(error, offTick);
+        }
       }
-      if (baseScale === null) baseScale = app.timeScale;
       entries.add(entry);
       recompute();
     },
@@ -73,8 +83,11 @@ function getHitStopArbiter(app) {
 }
 
 export function createHitStop(app) {
+  if (!Number.isFinite(app?.baseTimeScale) || typeof app.setTimeScaleLimit !== 'function' || typeof app.on !== 'function') {
+    throw new TypeError('Hit stop requires baseTimeScale, setTimeScaleLimit and on');
+  }
   const entry = { scale: 1, remaining: 0 };
-  let arb = app && getHitStopArbiter(app);
+  let arb = getHitStopArbiter(app);
   const cancel = () => {
     entry.remaining = 0;
     arb?.remove(entry);
@@ -87,7 +100,10 @@ export function createHitStop(app) {
       if (!arb || !Number.isFinite(duration) || duration <= 0) return;
       entry.remaining = Math.max(entry.remaining, duration);
       entry.scale = Math.max(0, Math.min(1, Number(scale) || 0));
-      arb.add(entry);
+      try { arb.add(entry); } catch (error) {
+        entry.remaining = 0;
+        rollbackHitStop(error, () => arb.remove(entry));
+      }
     },
     update(rawDtMs) {
       if (entry.remaining <= 0 || !(rawDtMs > 0)) return;

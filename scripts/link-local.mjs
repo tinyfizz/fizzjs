@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extensionCatalog } from './workspaces.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -24,17 +25,9 @@ function ensureSymlink(linkPath, targetPath) {
 
 ensureSymlink(path.join(NODE_MODULES, 'fizzjs'), ROOT);
 
-const packagesDir = path.join(ROOT, 'packages');
-if (fs.existsSync(packagesDir)) {
-  for (const entry of fs.readdirSync(packagesDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const pkgDir = path.join(packagesDir, entry.name);
-    const pkgJsonPath = path.join(pkgDir, 'package.json');
-    if (!fs.existsSync(pkgJsonPath)) continue;
-    const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
-    if (!pkg.name) continue;
-    ensureSymlink(path.join(NODE_MODULES, ...pkg.name.split('/')), pkgDir);
-  }
+for (const { dir, name, kind } of extensionCatalog(ROOT)) {
+  if (kind === 'bridge') continue;
+  ensureSymlink(path.join(NODE_MODULES, ...name.split('/')), path.join(ROOT, dir));
 }
 
 console.log('Linked local fizzjs root and workspace packages into node_modules/.');

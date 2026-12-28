@@ -1,5 +1,7 @@
 # FizzJS · Resumen
 
+FizzJS `v0.9.0` · [Rig `v0.2.0`](./character-animation.md)
+
 Un motor 2D ligero y sin DOM para crear juegos con IA
 
 Crea juegos casuales en JavaScript para la web y plataformas de minijuegos. Añade animación esquelética, cambios de vestuario y efectos visuales según tu proyecto.

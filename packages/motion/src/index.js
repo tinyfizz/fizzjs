@@ -98,7 +98,7 @@ export class SpringManager {
     let n = 0;
     for (let i = 0; i < this._items.length; i++) {
       const it = this._items[i];
-      if (!it.cancelled && !it.done && !it.target?.destroyed && !it.target?._destroyed) n += 1;
+      if (!it.cancelled && !it.done && !it.target?.destroyed) n += 1;
     }
     return n;
   }
@@ -112,7 +112,7 @@ export class SpringManager {
     for (let i = 0; i < snapshotLen; i++) {
       if (this._generation !== gen) return;
       const item = this._items[i];
-      if (!item || item.cancelled || item.done || !item.target || item.target.destroyed || item.target._destroyed) {
+      if (!item || item.cancelled || item.done || !item.target || item.target.destroyed) {
         if (item) {
           item.cancelled = true;
           item.target = null;
@@ -244,7 +244,7 @@ export function createMicroMotion(target, options = {}) {
     get phase() { return phase; },
     get active() { return active; },
     update(dtMs) {
-      if (!active || !target || target.destroyed || target._destroyed || dtMs <= 0) return;
+      if (!active || !target || target.destroyed || dtMs <= 0) return;
       phase += dtMs * speed;
       const wave = Math.sin(phase);
       if (mode === 'breathe') {
@@ -329,9 +329,9 @@ export class SpriteAnimator {
         this.frameIndex = 0;
       } else {
         this._playing = false;
-        const cb = this._onComplete;
+        const callback = this._onComplete;
         this._onComplete = null;
-        if (cb) cb(this.currentClip);
+        if (callback) callback(this.currentClip);
         break;
       }
     }
@@ -355,28 +355,23 @@ export class Paperdoll2D extends Node2D {
     }
   }
 
+  /** @param {Node2D | null} node */
   setSlot(name, node, { destroyPrevious = false } = {}) {
-    let zIdx = this._slotOrder.indexOf(name);
-    if (zIdx === -1) {
-      zIdx = this._slotOrder.length;
-      this._slotOrder.push(name);
-    }
-    if (node) {
-      if (node.parent instanceof Paperdoll2D && node.parent !== this) {
-        node.parent._forget(node);
-      }
-      this._forget(node, name);
-    }
+    if (this.destroyed || node?.destroyed) throw new Error('Cannot assign a destroyed slot or node');
     const prev = this.getSlot(name);
-    if (prev && prev !== node) {
-      if (destroyPrevious) prev.destroy();
-      else prev.remove();
-    }
+    if (prev === node) return this;
     if (node) {
-      node.zIndex = zIdx;
-      this.add(node);
+      const source = node.parent;
+      // A rejected transfer must preserve both slots, including the old visual.
+      if (source !== this) this.add(node);
+      if (node.parent !== this) return this;
+      if (source instanceof Paperdoll2D) source._forget(node);
+      if (!this._slotOrder.includes(name)) this._slotOrder.push(name);
+      node.zIndex = this._slotOrder.indexOf(name);
     }
     this._slotNodes.set(name, node || null);
+    if (destroyPrevious) prev?.destroy();
+    else prev?.remove();
     return this;
   }
 
@@ -391,8 +386,8 @@ export class Paperdoll2D extends Node2D {
     return node && node.parent === this ? node : null;
   }
 
-  clearSlot(name, opts) {
-    return this.setSlot(name, null, opts);
+  clearSlot(name, options) {
+    return this.setSlot(name, null, options);
   }
 
   destroy(ownerScene = null) {

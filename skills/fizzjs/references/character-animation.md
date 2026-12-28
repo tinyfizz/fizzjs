@@ -1,5 +1,7 @@
 # Author a FizzJS character
 
+Use `fizzjs@0.9.0` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+
 Use `@tinyfizz/fizzjs-motion` for frame animation (`SpriteAnimator`), clothing slots (`Paperdoll2D`) and spring tweens. Use `@tinyfizz/fizzjs-rig` for articulated characters and pose blending. For hit stop, trails and screen flashes, use `@tinyfizz/fizzjs-effects`. Install only the packages you use.
 
 For final characters and showcase scenes, start with [layered transparent PNG art](character-art.md) and preloaded `Sprite` nodes. Reserve primitive shapes for tests or explicitly requested geometric designs. See [expressions and accessories](character-slots.md) for the running Rig2D example and regression checks.
@@ -32,7 +34,7 @@ export function addCharacter(app, scene, manifest, clip, resolvePart) {
   const { rig, poses, gaze, blink } = createRigFromManifest(
     { ...manifest, clips: { ...manifest.clips, nod: clip } },
     resolvePart,
-    { x: app.designWidth / 2, y: app.designHeight / 2, rng: app.rng },
+    { x: app.designWidth / 2, y: app.designHeight / 2, rng: app.rng.fork('character') },
   );
   scene.add(rig);
   poses.play('nod', { blendMs: 0 });

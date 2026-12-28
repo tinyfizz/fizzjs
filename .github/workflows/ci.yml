@@ -30,7 +30,13 @@ jobs:
         if: matrix.node-version == '24'
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          if [ -d bridges ]; then npx --no-install playwright-core install --with-deps chromium; fi
+          for lock in bridges/*/tests/providers/package-lock.json; do
+            [ -f "$lock" ] || continue
+            npm ci --prefix "$(dirname "$lock")" --ignore-scripts --no-audit --no-fund
+          done
           npm run verify
+          npm run check:compat
 
   browser:
     runs-on: ubuntu-latest
@@ -43,7 +49,18 @@ jobs:
       - run: npx --no-install playwright-core install --with-deps chromium
       - run: sudo apt-get install -y fonts-noto-cjk
       - run: npm run test:browser
-      - run: npm run test:consumer-browser
+      - name: Verify isolated browser consumers
+        run: |
+          for lock in bridges/*/tests/providers/package-lock.json; do
+            [ -f "$lock" ] || continue
+            npm ci --prefix "$(dirname "$lock")" --ignore-scripts --no-audit --no-fund
+          done
+          npm run test:consumer-browser
+      - name: Verify isolated external renderer builds
+        run: |
+          npm install --prefix "$RUNNER_TEMP/renderers" --no-audit --no-fund --ignore-scripts three@0.188.0 leafer-ui@2.3.6 littlejsengine@1.31.6
+          npm run check:renderers -- "$RUNNER_TEMP/renderers/node_modules"
+          npm run check:bridges:web -- "$RUNNER_TEMP/renderers/node_modules"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

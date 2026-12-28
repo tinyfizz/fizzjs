@@ -40,16 +40,42 @@ export function createInput(host, options = {}) {
   let prevCancel = false;
   let pendingConfirm = false;
   let pendingCancel = false;
-  let unsubKey = null;
+  let hidden = false;
+  let blurred = false;
+  let disposed = false;
+  let syncButtons = false;
+  const subscriptions = [];
+  const inactive = () => hidden || blurred || disposed;
+
+  function release(...errors) {
+    disposed = true;
+    clearKeys();
+    listeners.clear();
+    while (subscriptions.length) {
+      try { subscriptions.pop()?.(); } catch (error) { errors.push(error); }
+    }
+    if (errors.length) throw errors[0];
+  }
 
   function clearKeys() {
     downKeys.clear();
     prevConfirm = prevCancel = pendingConfirm = pendingCancel = false;
   }
 
-  if (host && typeof host.onKey === 'function') {
-    unsubKey = host.onKey((evt) => {
-      if (!evt || !evt.code) return;
+  try {
+    subscriptions.push(host?.onBlur?.(() => {
+      blurred = Boolean(host.onFocus);
+      syncButtons = true;
+      clearKeys();
+    }));
+    subscriptions.push(host?.onFocus?.(() => { blurred = false; }));
+    subscriptions.push(host?.onVisibilityChange?.((visible) => {
+      hidden = !visible;
+      syncButtons = true;
+      clearKeys();
+    }));
+    subscriptions.push(host?.onKey?.((evt) => {
+      if (inactive() || !evt?.code) return;
       if (evt.type === 'down') {
         // Preserve sub-frame presses until the next read, ignoring auto-repeat.
         if (!evt.repeat && !downKeys.has(evt.code)) {
@@ -61,7 +87,9 @@ export function createInput(host, options = {}) {
         downKeys.delete(evt.code);
       }
       listeners.forEach((fn) => fn(evt));
-    });
+    }));
+  } catch (error) {
+    release(error);
   }
 
   function anyKey(codes) {
@@ -76,7 +104,7 @@ export function createInput(host, options = {}) {
       return downKeys.has(code);
     },
     onKey(fn) {
-      if (typeof fn !== 'function') return () => {};
+      if (disposed || typeof fn !== 'function') return () => {};
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
@@ -93,7 +121,7 @@ export function createInput(host, options = {}) {
       let cancel = anyKey(keyMap.cancel);
       let gamepadConnected = false;
 
-      if (host && typeof host.getGamepad === 'function') {
+      if (!inactive() && host?.getGamepad) {
         const pad = host.getGamepad(gamepadIndex);
         if (pad && pad.connected) {
           gamepadConnected = true;
@@ -122,8 +150,9 @@ export function createInput(host, options = {}) {
         y /= len;
       }
 
-      const confirmJustPressed = pendingConfirm || (confirm && !prevConfirm);
-      const cancelJustPressed = pendingCancel || (cancel && !prevCancel);
+      const confirmJustPressed = pendingConfirm || (!syncButtons && confirm && !prevConfirm);
+      const cancelJustPressed = pendingCancel || (!syncButtons && cancel && !prevCancel);
+      if (!inactive()) syncButtons = false;
       pendingConfirm = pendingCancel = false;
       prevConfirm = confirm;
       prevCancel = cancel;
@@ -140,13 +169,6 @@ export function createInput(host, options = {}) {
       };
     },
     reset: clearKeys,
-    dispose() {
-      if (unsubKey) {
-        unsubKey();
-        unsubKey = null;
-      }
-      clearKeys();
-      listeners.clear();
-    },
+    dispose() { release(); },
   };
 }

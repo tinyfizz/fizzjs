@@ -72,7 +72,7 @@ export function createAudioSynth(options = {}) {
     return ctx;
   };
 
-  const playTone = (freqOrNote, opts = {}) => {
+  const playTone = (freqOrNote, options = {}) => {
     if (muted) return false;
     const ac = ensureContext();
     if (!ac || typeof ac.createOscillator !== 'function' || typeof ac.createGain !== 'function') {
@@ -80,15 +80,15 @@ export function createAudioSynth(options = {}) {
     }
     const freq = noteToFreq(freqOrNote);
     const now = typeof ac.currentTime === 'number' ? ac.currentTime : 0;
-    const dur = Math.max(0.02, (opts.durationMs !== undefined ? opts.durationMs : 140) * 0.001);
-    const attack = Math.max(0.002, (opts.attackMs !== undefined ? opts.attackMs : 8) * 0.001);
-    const vol = opts.volume !== undefined ? opts.volume : 0.25;
+    const dur = Math.max(0.02, (options.durationMs !== undefined ? options.durationMs : 140) * 0.001);
+    const attack = Math.max(0.002, (options.attackMs !== undefined ? options.attackMs : 8) * 0.001);
+    const vol = options.volume !== undefined ? options.volume : 0.25;
     const osc = ac.createOscillator();
     const gain = ac.createGain();
-    osc.type = opts.type || 'sine';
+    osc.type = options.type || 'sine';
     osc.frequency.setValueAtTime(freq, now);
-    if (opts.endFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.endFreq), now + dur);
+    if (options.endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, options.endFreq), now + dur);
     }
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(vol, now + attack);

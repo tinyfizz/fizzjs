@@ -3,6 +3,8 @@
 > Ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine for Web H5, Douyin Station, WeChat/Douyin Minigames, single-file HTML cards, and global HTML5 portals.
 
 ## Start here
+- [Architecture and external libraries](./skills/fizzjs/references/extensions.md) covers ownership, renderer integration and acceptance.
+- [Capability catalog](./skills/fizzjs/assets/extensions.json) and [module planner](./skills/fizzjs/scripts/select-modules.mjs) guide import selection.
 - [Performance benchmarks](./skills/fizzjs/references/performance.md) cover ten games, nodes, layout, particles and Rig.
 - [Ten game templates](./skills/fizzjs/references/templates.md) map genres to playable source and assertions. [Try the gallery](https://fizzjs.tinyfizz.com/starters/).
 - [Acceptance harness](./skills/fizzjs/scripts/acceptance.mjs) and [gameplay cases](./skills/fizzjs/scripts/check-games.mjs) exercise real inputs in Node.

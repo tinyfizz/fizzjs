@@ -9,6 +9,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extensionCatalog } from './workspaces.mjs';
+import { verifyBridge } from './bridge-consumers.mjs';
+import { checkValues, declaredValues } from './public-api.mjs';
 
 import { checkCharacterConsumer } from './consumer-character.mjs';
 import { checkAdaptation } from './consumer-game.mjs';
@@ -49,23 +52,31 @@ fs.mkdirSync(tarDir, { recursive: true });
 fs.mkdirSync(path.join(consumerDir, 'node_modules'), { recursive: true });
 
 try {
-  const pkgDirs = [
-    ROOT,
-    path.join(ROOT, 'packages/motion'),
-    path.join(ROOT, 'packages/effects'),
-    path.join(ROOT, 'packages/rig'),
-    path.join(ROOT, 'packages/host-minigame'),
-  ];
-
-  const tarballs = [];
+  const catalog = extensionCatalog(ROOT);
+  const pkgDirs = [ROOT, ...catalog.filter((entry) => entry.kind !== 'bridge').map(({ dir }) => path.join(ROOT, dir))];
+  const types = [];
+  const entries = [];
   for (const dir of pkgDirs) {
-    const out = execFileSync(npmBin, ['pack', '--pack-destination', tarDir], {
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    for (const [key, target] of Object.entries(pkg.exports)) {
+      entries.push(pkg.name + key.slice(1));
+      types.push(path.join(consumerDir, 'node_modules', pkg.name, target.types));
+    }
+  }
+
+  function pack(dir) {
+    const out = execFileSync(npmBin, ['pack', '--ignore-scripts', '--pack-destination', tarDir], {
       cwd: dir,
       encoding: 'utf8',
       env: { ...npmEnv, npm_config_cache: path.join(tmpDir, 'npm-cache') },
     }).trim().split('\n').pop().trim();
-    const tgzPath = path.join(tarDir, out);
-    tarballs.push(tgzPath);
+    return path.join(tarDir, out);
+  }
+  const tarballs = pkgDirs.map(pack);
+  const archives = process.argv.slice(2).filter((arg) => arg.endsWith('.tgz')).map((arg) => path.resolve(arg));
+  for (const entry of catalog.filter((item) => item.kind === 'bridge')) {
+    const dir = path.join(ROOT, entry.dir);
+    verifyBridge({ root: ROOT, dir, sdk: tarballs[0], bridge: pack(dir), tmp: tmpDir, npm: npmBin, env: npmEnv, archives });
   }
 
   fs.writeFileSync(
@@ -82,6 +93,13 @@ try {
     env: { ...npmEnv, npm_config_cache: path.join(tmpDir, 'consumer-cache') },
     stdio: 'inherit',
   });
+  const declarations = declaredValues(types);
+  const actual = execFileSync(process.execPath, ['--input-type=module', '-e', `
+    const names = ${JSON.stringify(entries)};
+    const modules = await Promise.all(names.map((name) => import(name)));
+    process.stdout.write(JSON.stringify(modules.map((item) => Object.keys(item))));
+  `], { cwd: consumerDir, encoding: 'utf8' });
+  JSON.parse(actual).forEach((keys, index) => checkValues(entries[index], declarations[index], keys));
   const installed = path.join(consumerDir, 'node_modules/fizzjs');
   checkResources(installed);
   execFileSync(process.execPath, [path.join(installed, 'skills/fizzjs/assets/tap-game/verify.mjs')], {
@@ -93,11 +111,24 @@ try {
     stdio: 'inherit',
   });
   fs.copyFileSync(path.join(ROOT, 'tests/consumer.mts'), path.join(consumerDir, 'consumer.mts'));
+  // Exercise every published entry, including newly added extensions and subpaths.
+  fs.appendFileSync(path.join(consumerDir, 'consumer.mts'),
+    entries.map((name) => '\nimport ' + JSON.stringify(name) + ';').join('') + '\n');
+  const samples = [];
+  for (const [index, dir] of pkgDirs.entries()) {
+    const file = path.join(dir, 'tests/consumer.mts');
+    if (!index || !fs.existsSync(file)) continue;
+    const dest = path.join(consumerDir, 'consumer-' + index + '.mts');
+    fs.copyFileSync(file, dest);
+    samples.push(dest);
+  }
   const tsc = process.env.TSC || path.join(ROOT, 'node_modules/typescript/bin/tsc');
   execFileSync(process.execPath, [
-    tsc, 'consumer.mts', '--noEmit', '--strict', '--noUncheckedSideEffectImports', '--noImplicitOverride', '--verbatimModuleSyntax',
+    tsc, 'consumer.mts', ...samples, '--noEmit', '--strict', '--noUncheckedSideEffectImports', '--noImplicitOverride', '--verbatimModuleSyntax',
     '--module', 'nodenext', '--moduleResolution', 'nodenext', '--target', 'es2022',
   ], { cwd: consumerDir, stdio: 'inherit' });
+  fs.copyFileSync(path.join(ROOT, 'tests/installed-composition.mjs'), path.join(consumerDir, 'installed-composition.mjs'));
+  execFileSync(process.execPath, ['installed-composition.mjs'], { cwd: consumerDir, stdio: 'inherit' });
 
   const verifyScript = `
 import assert from 'node:assert/strict';
@@ -124,6 +155,7 @@ import { createMinigameHost } from '@tinyfizz/fizzjs-host-minigame';
 import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
 
 assert.equal(typeof rootEntry.createApp, 'function');
+console.log('Verified ${entries.length} public ESM entries and TypeScript resolution.');
 assert.equal(typeof createInput, 'function');
 assert.equal(typeof createStorage, 'function');
 assert.equal(typeof makeDraggable, 'function');
@@ -181,7 +213,7 @@ assert.equal(hat.x, 50);
 
 app.destroy();
 assert.equal(hat.destroyed, true);
-console.log('Tarball verification passed across all ${tarballs.length} packages.');
+console.log('Tarball verification passed across all ${catalog.length + 1} packages.');
 `;
 
   const entryPath = path.join(consumerDir, 'verify.mjs');
@@ -199,6 +231,10 @@ console.log('Tarball verification passed across all ${tarballs.length} packages.
   run([installer], 1);
   const portable = '.agents/skills/fizzjs';
   const script = (name) => `${portable}/scripts/${name}.mjs`;
+  const selection = JSON.parse(run([script('select-modules'), 'web', 'animated-character']));
+  assert.ok(selection.plan.some((item) => item.entry === '@tinyfizz/fizzjs-rig'));
+  run([script('create-extension'), 'simulation', 'example-simulation', 'example-simulation']);
+  run(['--test', 'example-simulation/tests/smoke.test.js']);
   // Hide the original skill and root schemas so parent-relative lookups cannot pass.
   fs.renameSync(path.join(installed, 'skills'), path.join(tmpDir, 'original-skills'));
   fs.renameSync(path.join(installed, 'schemas'), path.join(tmpDir, 'original-schemas'));

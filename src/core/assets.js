@@ -13,13 +13,11 @@ export class AssetLoader {
   }
 
   color(name, fallback = '#ffffff') {
-    const colors = this._theme && this._theme.colors;
-    return (colors && colors[name]) || fallback;
+    return this._theme.colors?.[name] || fallback;
   }
 
   string(name, fallback = '') {
-    const strings = this._theme && this._theme.strings;
-    return (strings && strings[name]) || fallback;
+    return this._theme.strings?.[name] || fallback;
   }
 
   get(key) {
@@ -42,7 +40,7 @@ export class AssetLoader {
 
   async load(manifest) {
     const entries = Object.entries(manifest || {});
-    const overrides = (this._theme && this._theme.textures) || {};
+    const overrides = this._theme.textures || {};
 
     await Promise.all(
       entries.map(([key, defaultUrl]) => {

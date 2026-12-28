@@ -1,5 +1,12 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { finish } from './scope.js';
+
+export function emitCleanup(bus, event, ...errors) {
+  const set = bus._map.get(event);
+  if (set || errors.length) finish(set || [], ...errors);
+}
+
 export class EventBus {
   constructor() {
     this._map = new Map();

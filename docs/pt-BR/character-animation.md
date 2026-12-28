@@ -1,5 +1,7 @@
 # Animação de personagens 2D
 
+> Para validar personagens, use `fizzjs@0.9.0` e `@tinyfizz/fizzjs-rig@0.2.0`. Os testes leem o tempo de reprodução com `PosePlayer.clipTimeMs`. Ao atualizar, mantenha no máximo uma mola por osso. Alvos duplicados geram um erro.
+
 [Troque a expressão e o chapéu do panda-vermelho](https://fizzjs.tinyfizz.com/character-slots/?lang=pt-BR) · [Código da cena](../../skills/fizzjs/assets/character-slots/scene.mjs) · [Lista de recursos](../../skills/fizzjs/assets/character-slots/character-art.json)
 
 ## Preparar a arte em camadas
@@ -80,7 +82,7 @@ const { rig, poses } = createRigFromManifest({
     { name: 'body', children: [{ name: 'eyes', y: -18, zIndex: 1 }] },
   ],
   features: ['jump', 'blink'],
-}, null, { rng: app.rng });
+}, null, { rng: app.rng.fork('character') });
 
 const body = new Circle2D({ radius: 96, anchor: 'center', fill: '#34d399' });
 rig.attach('body', body);

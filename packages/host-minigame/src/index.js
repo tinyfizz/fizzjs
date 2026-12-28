@@ -1,5 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { createHostResources, createNativeStorage } from './host-resources.js';
+
 function resolveMinigameApi(explicitApi) {
   if (explicitApi) return explicitApi;
   const g = typeof globalThis !== 'undefined' ? globalThis : null;
@@ -31,10 +33,10 @@ function getTouchPoints(e, allowTouchesFallback = false) {
   }];
 }
 
-function createMinigameAudio(api, audioMap, opts = {}) {
+function createMinigameAudio(api, audioMap, options = {}) {
   const sfxCache = new Map();
-  const maxSfxCache = opts.maxSfxCache !== undefined ? Math.max(1, opts.maxSfxCache) : 8;
-  const maxConcurrent = opts.maxConcurrentAudio !== undefined ? Math.max(1, opts.maxConcurrentAudio) : 9;
+  const maxSfxCache = options.maxSfxCache !== undefined ? Math.max(1, options.maxSfxCache) : 8;
+  const maxConcurrent = options.maxConcurrentAudio !== undefined ? Math.max(1, options.maxConcurrentAudio) : 9;
   let bgmCtx = null;
   let bgmSrc = '';
   let bgmPlaying = false;
@@ -226,7 +228,10 @@ export function createMinigameHost(options = {}) {
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
   const muteListeners = new Set();
-  const cleanups = [];
+  const storage = createNativeStorage(api);
+  const resources = createHostResources(audio, resizeListeners, visibilityListeners, pointerListeners, muteListeners);
+  const initialWidth = Number(canvas.width) || 390;
+  const initialHeight = Number(canvas.height) || 844;
 
   const readSysInfo = () => {
     try {
@@ -244,8 +249,8 @@ export function createMinigameHost(options = {}) {
   let sys = readSysInfo();
 
   const getViewport = () => ({
-    width: Math.max(1, Number(sys.windowWidth) || canvas.width || 390),
-    height: Math.max(1, Number(sys.windowHeight) || canvas.height || 844),
+    width: Math.max(1, Number(sys.windowWidth) || initialWidth),
+    height: Math.max(1, Number(sys.windowHeight) || initialHeight),
     dpr: Number(sys.pixelRatio) || 1,
   });
 
@@ -294,44 +299,36 @@ export function createMinigameHost(options = {}) {
     }
   };
 
-  const bindApiEvent = (onName, offName, handler) => {
-    if (typeof api[onName] !== 'function') return;
-    api[onName](handler);
-    cleanups.push(() => {
-      if (typeof api[offName] === 'function') {
-        api[offName](handler);
+  resources.install(() => {
+    resources.bind(api, 'TouchStart', (e) => emitPointer('down', e));
+    resources.bind(api, 'TouchMove', (e) => emitPointer('move', e));
+    resources.bind(api, 'TouchEnd', (e) => emitPointer('up', e));
+    resources.bind(api, 'TouchCancel', (e) => emitPointer('cancel', e));
+
+    resources.bind(api, 'WindowResize', (res) => {
+      sys = readSysInfo();
+      if (res && res.windowWidth) {
+        sys = { ...sys, windowWidth: res.windowWidth, windowHeight: res.windowHeight };
       }
+      const vp = getViewport();
+      resizeListeners.forEach((fn) => fn(vp));
     });
-  };
 
-  bindApiEvent('onTouchStart', 'offTouchStart', (e) => emitPointer('down', e));
-  bindApiEvent('onTouchMove', 'offTouchMove', (e) => emitPointer('move', e));
-  bindApiEvent('onTouchEnd', 'offTouchEnd', (e) => emitPointer('up', e));
-  bindApiEvent('onTouchCancel', 'offTouchCancel', (e) => emitPointer('cancel', e));
+    resources.bind(api, 'Show', () => {
+      visibilityListeners.forEach((fn) => fn(true));
+    });
 
-  bindApiEvent('onWindowResize', 'offWindowResize', (res) => {
-    sys = readSysInfo();
-    if (res && res.windowWidth) {
-      sys = { ...sys, windowWidth: res.windowWidth, windowHeight: res.windowHeight };
-    }
-    const vp = getViewport();
-    resizeListeners.forEach((fn) => fn(vp));
-  });
+    resources.bind(api, 'Hide', () => {
+      visibilityListeners.forEach((fn) => fn(false));
+    });
 
-  bindApiEvent('onShow', 'offShow', () => {
-    visibilityListeners.forEach((fn) => fn(true));
-  });
+    resources.bind(api, 'AudioInterruptionBegin', () => {
+      muteListeners.forEach((fn) => fn(true));
+    });
 
-  bindApiEvent('onHide', 'offHide', () => {
-    visibilityListeners.forEach((fn) => fn(false));
-  });
-
-  bindApiEvent('onAudioInterruptionBegin', 'offAudioInterruptionBegin', () => {
-    muteListeners.forEach((fn) => fn(true));
-  });
-
-  bindApiEvent('onAudioInterruptionEnd', 'offAudioInterruptionEnd', () => {
-    muteListeners.forEach((fn) => fn(false));
+    resources.bind(api, 'AudioInterruptionEnd', () => {
+      muteListeners.forEach((fn) => fn(false));
+    });
   });
 
   const g = typeof globalThis !== 'undefined' ? globalThis : {};
@@ -346,17 +343,17 @@ export function createMinigameHost(options = {}) {
 
     now,
 
-    requestFrame(cb) {
+    requestFrame(callback) {
       if (typeof api.requestAnimationFrame === 'function') {
-        return api.requestAnimationFrame(cb);
+        return api.requestAnimationFrame(callback);
       }
       if (typeof g.requestAnimationFrame === 'function') {
-        return g.requestAnimationFrame(cb);
+        return g.requestAnimationFrame(callback);
       }
       const id = nextFallbackId++;
       const timer = setTimeout(() => {
         fallbackTimers.delete(id);
-        cb(now());
+        callback(now());
       }, 16);
       fallbackTimers.set(id, timer);
       return id;
@@ -396,50 +393,25 @@ export function createMinigameHost(options = {}) {
     getViewport,
     getSafeArea,
 
-    exportImage(opts = {}) {
+    exportImage(options = {}) {
       if (typeof api.canvasToTempFilePath === 'function') {
         return new Promise((resolve) => {
           api.canvasToTempFilePath({
             canvas,
-            fileType: opts.type === 'image/jpeg' ? 'jpg' : 'png',
-            quality: opts.quality !== undefined ? opts.quality : 0.92,
+            fileType: options.type === 'image/jpeg' ? 'jpg' : 'png',
+            quality: options.quality !== undefined ? options.quality : 0.92,
             success: (res) => resolve(res && res.tempFilePath ? res.tempFilePath : null),
             fail: () => resolve(null),
           });
         });
       }
       if (canvas && typeof canvas.toDataURL === 'function') {
-        return Promise.resolve(canvas.toDataURL(opts.type || 'image/png', opts.quality !== undefined ? opts.quality : 0.92));
+        return Promise.resolve(canvas.toDataURL(options.type || 'image/png', options.quality !== undefined ? options.quality : 0.92));
       }
       return Promise.resolve(null);
     },
 
-    storage: {
-      getItem(key) {
-        try {
-          if (typeof api.getStorageSync === 'function') {
-            const v = api.getStorageSync(key);
-            return v === undefined || v === '' ? null : String(v);
-          }
-        } catch (_err) {}
-        return null;
-      },
-      setItem(key, value) {
-        try {
-          if (typeof api.setStorageSync === 'function') api.setStorageSync(key, String(value));
-        } catch (_err) {}
-      },
-      removeItem(key) {
-        try {
-          if (typeof api.removeStorageSync === 'function') api.removeStorageSync(key);
-        } catch (_err) {}
-      },
-      clear() {
-        try {
-          if (typeof api.clearStorageSync === 'function') api.clearStorageSync();
-        } catch (_err) {}
-      },
-    },
+    storage,
 
     onResize(fn) {
       resizeListeners.add(fn);
@@ -464,15 +436,7 @@ export function createMinigameHost(options = {}) {
     dispose() {
       fallbackTimers.forEach((timer) => clearTimeout(timer));
       fallbackTimers.clear();
-      for (let i = 0; i < cleanups.length; i++) {
-        cleanups[i]();
-      }
-      cleanups.length = 0;
-      resizeListeners.clear();
-      visibilityListeners.clear();
-      pointerListeners.clear();
-      muteListeners.clear();
-      audio.dispose();
+      resources.dispose();
     },
   };
 }

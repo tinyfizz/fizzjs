@@ -22,11 +22,15 @@ gzip 35 KiB 한도는 `core + 2d + juice + host/web`에 적용됩니다. 선택 
 
 `node scripts/check-contracts.mjs`로 최소화 전 소스의 gzip 크기 상한을 검사합니다.
 
-| FizzJS | gzip |
-| --- | --- |
-| `fizzjs/core` | ≤ 9 KiB |
-| + `fizzjs/2d` | ≤ 26 KiB |
-| + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
-| `fizzjs/input` | ≤ 2 KiB |
+<!-- fizzjs:budgets -->
+
+| FizzJS | 한도 gzip (KiB) | 소스 (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 [빠른 시작](./getting-started.md) · [아키텍처](./architecture.md)

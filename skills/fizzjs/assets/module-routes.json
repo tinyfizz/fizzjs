@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 2,
+  "targets": {
+    "web": "web-host",
+    "headless": "headless-host",
+    "wx": "minigame-host",
+    "tt": "minigame-host",
+    "ttminis": "minigame-host",
+    "ks": "minigame-host",
+    "my": "minigame-host",
+    "douyin-station": "minigame-host"
+  },
+  "builtinHosts": {
+    "keyboard": ["web", "headless"],
+    "gamepad": ["web", "headless"],
+    "sound-effects": ["web"]
+  },
+  "exampleRequires": {
+    "match-3": ["pointer"],
+    "animated-character": ["pointer"],
+    "tower-defense": ["pointer"],
+    "physics-puzzle": ["pointer"]
+  },
+  "entryRequires": {
+    "@tinyfizz/fizzjs-rig": { "skeletal-animation": ["canvas2d"] },
+    "@tinyfizz/fizzjs-motion": { "paperdoll": ["canvas2d"], "frame-animation": ["canvas2d"] },
+    "@tinyfizz/fizzjs-effects": { "trails": ["canvas2d"], "particles": ["canvas2d"], "shockwave": ["canvas2d"] }
+  },
+  "requires": {
+    "scene": ["canvas2d"],
+    "hud": ["canvas2d"],
+    "feedback": ["canvas2d"],
+    "ui": ["canvas2d"],
+    "drag": ["pointer"],
+    "touch-controls": ["pointer", "canvas2d"],
+    "keyboard": ["keyboard"],
+    "gamepad": ["gamepad"],
+    "storage": ["storage"],
+    "sound-effects": ["web-audio"],
+    "offscreen-mask": ["canvas2d", "offscreen-canvas"],
+    "webgl-renderer": ["webgl2"],
+    "vector-renderer": ["canvas2d"]
+  },
+  "owns": {
+    "clock": ["simulation-clock"],
+    "web-host": ["host"],
+    "minigame-host": ["host"],
+    "douyin-station": ["host"],
+    "headless-host": ["host"],
+    "scene": ["world-surface"],
+    "hud": ["hud-surface"],
+    "webgl-renderer": ["world-surface"],
+    "vector-renderer": ["world-surface"],
+    "rigid-body-world": ["physics-world"]
+  },
+  "builtins": {
+    "clock": "fizzjs/core",
+    "scene": "fizzjs/2d",
+    "hud": "fizzjs/2d",
+    "feedback": "fizzjs/juice",
+    "mount-scope": "fizzjs/extensions",
+    "simulation-step": "fizzjs/extensions",
+    "keyboard": "fizzjs/input",
+    "gamepad": "fizzjs/input",
+    "touch-controls": "fizzjs/input/2d",
+    "simple-physics": "fizzjs/physics",
+    "sound-effects": "fizzjs/audio-synth",
+    "board": "fizzjs/grid",
+    "drag": "fizzjs/dnd",
+    "ui": "fizzjs/ui",
+    "state-machine": "fizzjs/fsm",
+    "localization": "fizzjs/i18n",
+    "storage": "fizzjs/storage",
+    "web-host": "fizzjs/host/web",
+    "headless-host": "fizzjs/host/headless"
+  },
+  "examples": {
+    "match-3": ["scene", "board", "feedback"],
+    "dress-up": ["scene", "paperdoll", "drag"],
+    "animated-character": ["scene", "skeletal-animation", "pose-playback"],
+    "platformer": ["scene", "simple-physics", "touch-controls"],
+    "tower-defense": ["scene", "board", "pathfinding"],
+    "physics-puzzle": ["scene", "rigid-body-world", "mount-scope"],
+    "web-3d": ["clock", "webgl-renderer"],
+    "vector-editor": ["clock", "vector-renderer"]
+  }
+}

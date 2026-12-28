@@ -4,6 +4,22 @@ All notable changes to `@tinyfizz/fizzjs-rig` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - Unreleased
+
+### Added
+- Allow custom controllers to select the pose or constraint phase. The default custom phase is constraint.
+- Read signed playback time in milliseconds from `PosePlayer.clipTimeMs`. The clock continues across loop boundaries and returns `null` outside clip playback.
+
+### Changed
+- Reset spring offsets without disturbing other controllers and keep attachment ownership consistent after node removal.
+- `createRigFromManifest()` throws on duplicate spring targets. Merge duplicate entries in `controllers.springs` so each bone has at most one spring.
+- The returned `springs` dictionary has a null prototype. Use `Object.keys(springs)` to enumerate targets.
+
+### Fixed
+- Stabilize registration during updates, isolate controller disposal failures and use public node order for outlines. Support FizzJS 0.9.x.
+- Enforce single controller ownership and reapply only active offsets on mid-pose removal.
+- Reject zero and non-finite clip speeds. Start reverse one-shots at the final frame, clamp playback at the endpoint and limit the blend duration to the available playback time.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

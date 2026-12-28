@@ -25,6 +25,9 @@ export function createRng(seed = 0x6d2b79f5) {
 
   return {
     next,
+    fork(name) {
+      return createRng(JSON.stringify([seed, name]));
+    },
     range(min, max) {
       return min + (max - min) * next();
     },
@@ -41,6 +44,7 @@ export function createRng(seed = 0x6d2b79f5) {
       return list[Math.floor(next() * list.length)];
     },
     reseed(nextSeed) {
+      seed = nextSeed;
       state = typeof nextSeed === 'string' ? hashString(nextSeed) : (Number(nextSeed) | 0);
     },
   };

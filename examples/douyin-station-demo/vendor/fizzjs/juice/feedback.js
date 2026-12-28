@@ -18,12 +18,12 @@ export function createJuice(scene, options = {}) {
   return {
     particles,
 
-    pop(node, opts = {}) {
+    pop(node, options = {}) {
       if (!node || !scene.tweens) return;
-      const peakX = opts.scaleX !== undefined ? opts.scaleX : (opts.scale || 1.14);
-      const peakY = opts.scaleY !== undefined ? opts.scaleY : (opts.scale ? 2 - opts.scale : 0.88);
-      const pressMs = opts.pressMs || 65;
-      const recoverMs = opts.durationMs || 240;
+      const peakX = options.scaleX !== undefined ? options.scaleX : (options.scale || 1.14);
+      const peakY = options.scaleY !== undefined ? options.scaleY : (options.scale ? 2 - options.scale : 0.88);
+      const pressMs = options.pressMs || 65;
+      const recoverMs = options.durationMs || 240;
 
       scene.tweens.killOf(node);
       scene.tweens
@@ -64,16 +64,16 @@ export function createJuice(scene, options = {}) {
         });
     },
 
-    burst(pos, opts = {}) {
-      particles.burst({ x: pos.x, y: pos.y, ...opts });
+    burst(pos, options = {}) {
+      particles.burst({ x: pos.x, y: pos.y, ...options });
     },
 
-    confetti(pos, opts = {}) {
-      particles.confetti({ x: pos.x, y: pos.y, ...opts });
+    confetti(pos, options = {}) {
+      particles.confetti({ x: pos.x, y: pos.y, ...options });
     },
 
-    floatText(pos, text, opts = {}) {
-      particles.floatText({ x: pos.x, y: pos.y, text, ...opts });
+    floatText(pos, text, options = {}) {
+      particles.floatText({ x: pos.x, y: pos.y, text, ...options });
     },
 
     countUp(from, to, durationMs, onUpdate) {
@@ -103,11 +103,11 @@ export function createJuice(scene, options = {}) {
       return scene.tweens.to(proxy, { v: target }, dur, Ease.quadOut).onComplete(() => emit(target));
     },
 
-    pulse(node, opts = {}) {
+    pulse(node, options = {}) {
       if (!node || !scene.tweens) return { cancel() {} };
-      const minScale = opts.minScale !== undefined ? opts.minScale : 0.96;
-      const maxScale = opts.maxScale !== undefined ? opts.maxScale : 1.06;
-      const periodMs = Math.max(120, opts.periodMs || 700);
+      const minScale = options.minScale !== undefined ? options.minScale : 0.96;
+      const maxScale = options.maxScale !== undefined ? options.maxScale : 1.06;
+      const periodMs = Math.max(120, options.periodMs || 700);
       let cancelled = false;
       let handle = null;
       const loopUp = () => {

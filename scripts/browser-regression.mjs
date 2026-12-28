@@ -203,12 +203,16 @@ const plays = {
     await screenshots('interest-card', 'end', (t) => t.night);
   },
   async character() {
-    await tap(0, 315);
+    const actions = ['Jump', 'Blink', 'Wag'];
+    const readCue = () => page.evaluate(() => window.labels.find((l) => l.value.includes('  '))?.value);
+    const first = (await readCue())?.split('  ')[0];
+    assert.ok(actions.includes(first), 'Expected a playable character cue');
+    const wrong = actions.findIndex((action) => action !== first);
+    await tap((wrong - 1) * 204, 315);
     await screenshots('character', 'lose', (t) => t.lost);
     await open('character');
-    const actions = ['Jump', 'Blink', 'Wag'];
     for (let count = 2; count <= 4; count++) {
-      const cue = await page.evaluate(() => window.labels.find((l) => l.value.includes('  '))?.value);
+      const cue = await readCue();
       assert.equal(cue?.split('  ').length, count);
       for (const action of cue.split('  ')) {
         assert.ok(actions.includes(action));

@@ -1,5 +1,7 @@
 # 2D キャラクターアニメーション
 
+> キャラクターの検証には `fizzjs@0.9.0` と `@tinyfizz/fizzjs-rig@0.2.0` を使用します。再生時間は `PosePlayer.clipTimeMs` で取得します。更新時はボーンごとにスプリングを 1 つまでにしてください。対象が重複するとエラーになります。
+
 [レッサーパンダの表情と帽子を切り替える](https://fizzjs.tinyfizz.com/character-slots/?lang=ja) · [シーンのソース](../../skills/fizzjs/assets/character-slots/scene.mjs) · [素材一覧](../../skills/fizzjs/assets/character-slots/character-art.json)
 
 ## パーツ別の画像を用意する
@@ -80,7 +82,7 @@ const { rig, poses } = createRigFromManifest({
     { name: 'body', children: [{ name: 'eyes', y: -18, zIndex: 1 }] },
   ],
   features: ['jump', 'blink'],
-}, null, { rng: app.rng });
+}, null, { rng: app.rng.fork('character') });
 
 const body = new Circle2D({ radius: 96, anchor: 'center', fill: '#34d399' });
 rig.attach('body', body);

@@ -4,6 +4,14 @@ All notable changes to `@tinyfizz/fizzjs-motion` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Preserve both paperdoll slots when an attempted cross-app transfer fails.
+- Use the public destroyed flag when tracking animation targets.
+- Added capability metadata and bounded the FizzJS peer range to 0.9.x.
+- Declare per-entry ownership and verification environments.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

@@ -493,3 +493,40 @@ test('PosePlayer exposes signed, unwrapped clip time only during clip playback',
   assert.equal(poses.clipTimeMs, null);
   rig.destroy();
 });
+
+test('controllers honor explicit phases and mutations during a tick', () => {
+  const rig = new Rig2D();
+  const calls = [];
+  const late = { update() { calls.push('late'); } };
+  const first = { update() {
+    calls.push('first');
+    rig.unuse(first);
+    rig.unuse(removed);
+    rig.use(late);
+  } };
+  rig.use(first);
+  const removed = rig.use({ update() { calls.push('removed'); } });
+  rig.use({ update() { calls.push('last'); } });
+  rig.use({ phase: 'pose', update() { calls.push('pose'); } });
+  rig.tick(10);
+  rig.tick(10);
+  assert.deepEqual(calls, ['pose', 'first', 'last', 'pose', 'last', 'late']);
+  assert.throws(() => rig.use({ phase: 'invalid', update() {} }), /phase/);
+  rig.destroy();
+});
+
+test('controllers detach without disposal and teardown survives a throwing controller', (t) => {
+  const rig = new Rig2D();
+  const log = [];
+  const saved = console.error;
+  console.error = (message, error) => log.push(error.message);
+  t.after(() => { console.error = saved; });
+  const detached = rig.use({ update() {}, dispose() { log.push('borrowed'); } });
+  rig.unuse(detached);
+  rig.use({ update() {}, dispose() { throw new Error('broken'); } });
+  rig.use({ update() {}, dispose() { log.push('released'); } });
+  rig.destroy();
+  rig.destroy();
+  assert.ok(rig.destroyed);
+  assert.deepEqual(log, ['broken', 'released']);
+});

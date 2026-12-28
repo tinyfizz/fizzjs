@@ -7,7 +7,17 @@ description: Build, port, debug or test FizzJS 2D games for web and minigame hos
 
 Identify the target host, existing entry point, installed package versions and the interaction the player should see. Preserve the project's structure. For a new game, start from the smallest playable loop and verify it before adding effects.
 
+For architecture and library selection start with [Compose a game from capabilities](references/extensions.md). Use the [planner](scripts/select-modules.mjs) to identify missing capabilities. Confirm an actual playable loop, visual quality, ownership and measured cost before delivery.
+
+## Choose a runtime per target
+
+Start lightweight 2D projects with FizzJS alone. For an existing full engine with no specific reuse benefit, accept `keep-engine`. Use only the `verified` plan’s imports. Supply observed features via `--evidence=probe.json` for `review` and resolve `blocked` conflicts first. Validate devices separately. Keep third-party imports confined to the target entry and pass its `hostOptions` to WebHost. Avoid switching libraries during a tick.
+
+Give each app its own host, scene and clock. Assign one writer per input channel and controller. Use public `SceneLike` methods for a custom scene and `AppEvents` for observation. Use `app.rng.fork('visual')` once for presentation. Compare per-tick state with `app.advanceTicks(count)` and a positive fixed step under manual control. Check `app.droppedMs` during live play. Scope saves to a game namespace, report write failures and check `storage.temporary`.
+
 ## Standalone installation
+
+Target `fizzjs@0.9.0` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
 
 Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` from the consumer project or copy this folder into `.agents/skills/fizzjs` there. The [installer](scripts/install.mjs) refuses to overwrite an existing skill. Project-local placement lets the examples resolve the project's SDK. Rig and motion are optional except for their templates. The bundled schemas work offline. Install `ajv@8` and `typescript@^5.6` as project dev dependencies for the two authoring checks. Include `@types/node@22` for type-checking Node-based acceptance scripts.
 
@@ -33,6 +43,12 @@ Call `juice.particles.clearEffects()` on reset to clear particles and floating t
 - Broken input, layout, game state or animation — [Common errors and fixes](references/troubleshooting.md). Capture the failing seed, viewport and action before editing.
 
 Look up unfamiliar calls in the [quick reference](https://fizzjs.tinyfizz.com/REFERENCE.md), then check the installed subpath's declarations. Use the package export map for paths such as `fizzjs/input/2d`. Avoid guessing option names. The [AI index](https://fizzjs.tinyfizz.com/llms.txt) links to longer guides.
+
+## Extension selection
+
+Use [module selection](references/modules.md) per target. A verified plan checks static requirements only. Report measured artifact size and runtime and device evidence separately. For third-party peers follow [bridge delivery](references/bridge-delivery.md). Assign one owner for each clock, input stream, renderer and owned resource. Use `createSimulationStep` from `fizzjs/extensions` inside the scene update for ordered input, decisions, physics, resolution and presentation. Record results with `afterFixedUpdate`. Route gameplay presses through `unhandledPointerDown` after HUD and world hit testing.
+
+Preserve a compatible project integration. Otherwise start with the built-in subpath. Add a specialist package only for a required capability, after checking its peer range and host support. Choose one implementation per responsibility at setup. Never patch shared prototypes or select by import order. See [module selection and the tested override recipe](references/modules.md).
 
 ## Runtime invariants
 

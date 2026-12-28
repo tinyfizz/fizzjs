@@ -52,20 +52,23 @@ export class ParticlePool extends Node2D {
   _rand() {
     if (this._rng) return this._rng.next();
     const scene = this._getScene();
-    if (scene && scene.app && scene.app.rng) return scene.app.rng.next();
+    if (scene?.app?.rng) {
+      this._rng = scene.app.rng.fork('juice');
+      return this._rng.next();
+    }
     if (!this._fallbackRng) this._fallbackRng = createRng(0x1337c0de);
     return this._fallbackRng.next();
   }
 
-  burst(opts) {
-    const x = opts.x || 0;
-    const y = opts.y || 0;
-    const count = opts.count || 12;
-    const colors = Array.isArray(opts.colors) && opts.colors.length > 0 ? opts.colors : DEFAULT_COLORS;
-    const speed = opts.speed || 260;
-    const gravity = opts.gravity !== undefined ? opts.gravity : 480;
-    const lifeMs = opts.lifeMs || 480;
-    const size = opts.size || 8;
+  burst(options) {
+    const x = options.x || 0;
+    const y = options.y || 0;
+    const count = options.count || 12;
+    const colors = Array.isArray(options.colors) && options.colors.length > 0 ? options.colors : DEFAULT_COLORS;
+    const speed = options.speed || 260;
+    const gravity = options.gravity !== undefined ? options.gravity : 480;
+    const lifeMs = options.lifeMs || 480;
+    const size = options.size || 8;
 
     let spawned = 0;
     for (let i = 0; i < this._particles.length && spawned < count; i++) {
@@ -81,44 +84,52 @@ export class ParticlePool extends Node2D {
       p.gravity = gravity;
       p.size = size * (0.7 + this._rand() * 0.6);
       p.color = colors[spawned % colors.length];
-      p.shape = opts.shape || 'circle';
+      p.shape = options.shape || 'circle';
       p.rot = this._rand() * Math.PI * 2;
-      p.vrot = opts.shape === 'confetti' ? (this._rand() - 0.5) * 10 : 0;
+      p.vrot = options.shape === 'confetti' ? (this._rand() - 0.5) * 10 : 0;
       p.life = 0;
       p.maxLife = lifeMs * (0.8 + this._rand() * 0.4);
       spawned++;
     }
   }
 
-  confetti(opts = {}) {
+  confetti(options = {}) {
     this.burst({
-      x: opts.x !== undefined ? opts.x : 360,
-      y: opts.y !== undefined ? opts.y : 420,
-      count: opts.count || 36,
-      speed: opts.speed || 380,
-      gravity: opts.gravity !== undefined ? opts.gravity : 520,
-      lifeMs: opts.lifeMs || 1100,
-      size: opts.size || 10,
+      x: options.x !== undefined ? options.x : 360,
+      y: options.y !== undefined ? options.y : 420,
+      count: options.count || 36,
+      speed: options.speed || 380,
+      gravity: options.gravity !== undefined ? options.gravity : 520,
+      lifeMs: options.lifeMs || 1100,
+      size: options.size || 10,
       shape: 'confetti',
-      colors: opts.colors,
+      colors: options.colors,
     });
   }
 
-  floatText(opts) {
+  floatText(options) {
     for (let i = 0; i < this._texts.length; i++) {
       const t = this._texts[i];
       if (t.active) continue;
       t.active = true;
-      t.x = opts.x || 0;
-      t.y = opts.y || 0;
-      t.vy = opts.vy !== undefined ? opts.vy : -110;
-      t.text = String(opts.text || '');
-      t.color = opts.color || '#fde047';
-      t.stroke = opts.stroke !== undefined ? opts.stroke : '#0f172a';
-      t.fontSize = opts.fontSize || 34;
+      t.x = options.x || 0;
+      t.y = options.y || 0;
+      t.vy = options.vy !== undefined ? options.vy : -110;
+      t.text = String(options.text || '');
+      t.color = options.color || '#fde047';
+      t.stroke = options.stroke !== undefined ? options.stroke : '#0f172a';
+      t.fontSize = options.fontSize || 34;
       t.life = 0;
-      t.maxLife = opts.durationMs || 680;
+      t.maxLife = options.durationMs || 680;
       return;
+    }
+  }
+
+  clearEffects() {
+    for (const particle of this._particles) particle.active = false;
+    for (const label of this._texts) {
+      label.active = false;
+      label.text = '';
     }
   }
 

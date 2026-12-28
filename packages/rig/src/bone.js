@@ -1,7 +1,8 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { Node2D } from 'fizzjs/2d';
-import { PosePlayer } from './pose-player.js';
+
+export const controllerOwners = new WeakMap();
 
 /**
  * A named transform bone in a 2D skeletal hierarchy.
@@ -17,7 +18,7 @@ export class Bone2D extends Node2D {
     this.restRotation = this.rotation;
     this.restScaleX = this.scaleX;
     this.restScaleY = this.scaleY;
-    this._attachments = [];
+    this._attachments = new WeakSet();
   }
 
   /** Capture current transform as the new rest pose. */
@@ -44,26 +45,20 @@ export class Bone2D extends Node2D {
   attach(node) {
     if (!node) return this;
     this.add(node);
-    if (this._attachments.indexOf(node) === -1) {
-      this._attachments.push(node);
-    }
+    if (node.parent === this) this._attachments.add(node);
     return this;
   }
 
   /** Detach a previously attached visual node from this bone. */
   detach(node, options = {}) {
-    if (!node) return this;
-    const idx = this._attachments.indexOf(node);
-    if (idx !== -1) this._attachments.splice(idx, 1);
-    if (node.parent === this) this.remove(node);
-    if (options.destroy && typeof node.destroy === 'function') {
-      node.destroy();
-    }
+    if (node?.parent !== this || !this._attachments.delete(node)) return this;
+    if (options.destroy) node.destroy();
+    else node.remove();
     return this;
   }
 
   get attachments() {
-    return this._attachments;
+    return this.children.filter((node) => this._attachments.has(node));
   }
 }
 
@@ -77,8 +72,11 @@ export class Rig2D extends Node2D {
     super(props);
     this._bones = new Map();
     this._boneList = [];
+    /** @type {Array<(import('./index.js').RigController & { _applyOffset?(): void, _removeOffset?(): void }) | null>} */
     this._controllers = [];
+    this._poseControllers = new Set();
     this._updating = false;
+    this._destroying = false;
     this.unifiedOutline = Boolean(props.unifiedOutline);
     this.outlineColor = props.outlineColor || '#3b2011';
     this.outlineWidth = Number.isFinite(props.outlineWidth) ? props.outlineWidth : 9;
@@ -175,8 +173,19 @@ export class Rig2D extends Node2D {
    * so it updates automatically every frame with the rig and disposes on destroy.
    */
   use(controller) {
-    if (!controller || typeof controller.update !== 'function') return controller;
+    if (this.destroyed || this._destroying) throw new Error('Cannot add a controller to a destroyed rig');
+    if (typeof controller?.update !== 'function' ||
+        (controller.phase !== undefined && controller.phase !== 'pose' && controller.phase !== 'constraint')) {
+      throw new TypeError('Expected a rig controller with update(dtMs) and an optional pose or constraint phase');
+    }
     if (this._controllers.indexOf(controller) === -1) {
+      if (controllerOwners.has(controller)) throw new Error('Controller already owned');
+      controllerOwners.set(controller, (reset) => {
+        this._removeOffsets();
+        reset();
+        this._applyOffsets(this._updating ? this._applied : undefined);
+      });
+      if (controller.phase === 'pose') this._poseControllers.add(controller);
       this._controllers.push(controller);
     }
     return controller;
@@ -184,11 +193,15 @@ export class Rig2D extends Node2D {
 
   /** Remove a previously registered controller. */
   unuse(controller) {
+    if (!controller || this._destroying) return this;
     const idx = this._controllers.indexOf(controller);
     if (idx !== -1) {
+      controllerOwners.delete(controller);
       this._removeOffsets();
-      this._controllers.splice(idx, 1);
-      this._applyOffsets();
+      this._poseControllers.delete(controller);
+      if (this._updating) this._controllers[idx] = null;
+      else this._controllers.splice(idx, 1);
+      this._applyOffsets(this._updating ? this._applied : this._controllers.length);
     }
     return this;
   }
@@ -196,58 +209,71 @@ export class Rig2D extends Node2D {
   // Unwind in reverse order when multiple constraints share a bone.
   _removeOffsets() {
     for (let i = this._controllers.length - 1; i >= 0; i--) {
-      this._controllers[i]._removeOffset?.();
+      this._controllers[i]?._removeOffset?.();
     }
   }
 
-  _applyOffsets() {
-    for (const ctrl of this._controllers) {
-      if (ctrl.active !== false) ctrl._applyOffset?.();
+  _applyOffsets(count = this._controllers.length) {
+    for (let i = 0; i < count; i++) {
+      const ctrl = this._controllers[i];
+      if (ctrl && ctrl.active !== false) ctrl._applyOffset?.();
     }
   }
 
   /** Manually step all registered rig controllers by dtMs (also called automatically inside Scene2D). */
   tick(dtMs) {
-    if (!(dtMs > 0)) return this;
-    this._removeOffsets();
+    if (!(dtMs > 0) || this._updating || this._destroying || this.destroyed) return this;
     this._updating = true;
+    this._applied = 0;
+    const controllers = this._controllers;
+    const count = controllers.length;
     try {
-      for (const ctrl of this._controllers) {
-        if (ctrl instanceof PosePlayer && ctrl.active !== false) ctrl.update(dtMs);
-      }
-      for (const ctrl of this._controllers) {
-        if (!(ctrl instanceof PosePlayer) && ctrl.active !== false) ctrl.update(dtMs);
+      this._removeOffsets();
+      // Tombstones preserve indices. Appended controllers start on the next tick.
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < count; i++) {
+          const ctrl = controllers[i];
+          if (!ctrl || ctrl.active === false) continue;
+          if (this._poseControllers.has(ctrl) === (pass === 0)) {
+            ctrl.update(dtMs);
+            if (pass === 1) this._applied = i + 1;
+          }
+        }
       }
     } finally {
       this._updating = false;
+      if (controllers.includes(null)) this._controllers = controllers.filter(Boolean);
     }
     return this;
   }
 
   _renderOutlinePass(ctx, node) {
-    if (!node || !node._visible || node.alpha <= 0) return;
+    if (!node || !node.visible || node.alpha <= 0) return;
     ctx.save();
-    if (node !== this) {
-      if (node.x !== 0 || node.y !== 0) ctx.translate(node.x, node.y);
-      if (node.rotation !== 0) ctx.rotate(node.rotation);
-      if (node.scaleX !== 1 || node.scaleY !== 1) ctx.scale(node.scaleX, node.scaleY);
-      if (node.alpha < 1) ctx.globalAlpha *= node.alpha;
-      if (typeof node.drawOutline === 'function') {
-        ctx.strokeStyle = this.outlineColor;
-        ctx.fillStyle = this.outlineColor;
-        ctx.lineWidth = this.outlineWidth;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        node.drawOutline(ctx, this);
+    try {
+      if (node !== this) {
+        if (node.x !== 0 || node.y !== 0) ctx.translate(node.x, node.y);
+        if (node.rotation !== 0) ctx.rotate(node.rotation);
+        if (node.scaleX !== 1 || node.scaleY !== 1) ctx.scale(node.scaleX, node.scaleY);
+        if (node.alpha < 1) ctx.globalAlpha *= node.alpha;
+        if (typeof node.drawOutline === 'function') {
+          ctx.strokeStyle = this.outlineColor;
+          ctx.fillStyle = this.outlineColor;
+          ctx.lineWidth = this.outlineWidth;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          node.drawOutline(ctx, this);
+        }
       }
-    }
-    if (node.children && node.children.length > 0) {
-      const sorted = node._sortedChildren();
-      for (let i = 0; i < sorted.length; i++) {
-        this._renderOutlinePass(ctx, sorted[i]);
+      if (node.children && node.children.length > 0) {
+        const sorted = node.getRenderChildren();
+        for (let i = 0; i < sorted.length; i++) {
+          this._renderOutlinePass(ctx, sorted[i]);
+        }
       }
+    } finally {
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   _drawSelf(ctx) {
@@ -261,17 +287,26 @@ export class Rig2D extends Node2D {
     super._update(dtMs);
   }
 
-  destroy() {
-    this._removeOffsets();
-    for (let i = 0; i < this._controllers.length; i++) {
-      const ctrl = this._controllers[i];
-      if (ctrl && typeof ctrl.dispose === 'function') {
-        ctrl.dispose();
+  destroy(ownerScene) {
+    if (this.destroyed || this._destroying) return;
+    this._destroying = true;
+    const controllers = this._controllers;
+    try {
+      this._removeOffsets();
+    } finally {
+      for (const ctrl of controllers) {
+        try {
+          controllerOwners.delete(ctrl);
+          ctrl?.dispose?.();
+        } catch (error) {
+          console.error('FizzJS rig controller cleanup failed', error);
+        }
       }
+      controllers.length = 0;
+      this._poseControllers.clear();
+      this._bones.clear();
+      this._boneList.length = 0;
+      super.destroy(ownerScene);
     }
-    this._controllers.length = 0;
-    this._bones.clear();
-    this._boneList.length = 0;
-    super.destroy();
   }
 }

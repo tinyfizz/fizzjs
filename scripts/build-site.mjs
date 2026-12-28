@@ -1,3 +1,4 @@
+import { extensionCatalog } from './workspaces.mjs';
 import { locales } from './site-locales.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -5,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+const catalog = extensionCatalog(ROOT);
 const OUT = path.join(ROOT, 'dist', 'site');
 const DOMAIN = 'fizzjs.tinyfizz.com';
 const SITE_URL = `https://${DOMAIN}`;
@@ -149,8 +151,8 @@ function renderMarkdown(md, t) {
       continue;
     }
 
-    // Blank line
-    if (!line.trim()) {
+    // Suppress generated section markers in the published guide.
+    if (!line.trim() || /^<!-- \/?fizzjs:(budgets|entries) -->$/.test(line)) {
       i++;
       continue;
     }
@@ -1289,7 +1291,7 @@ function copyDemo() {
   const indexPath = path.join(dest, 'index.html');
   let html = fs.readFileSync(indexPath, 'utf8');
   html = html.replace(`href="${SITE_URL}/"`, 'href="../index.html"');
-  for (const name of ['fizzjs', 'effects', 'motion', 'rig']) {
+  for (const name of ['fizzjs', ...catalog.filter((item) => item.demo).map((item) => path.basename(item.dir))]) {
     const source = name === 'fizzjs' ? 'src' : `packages/${name}/src`;
     fs.cpSync(path.join(ROOT, source), path.join(vendorDir, name, 'src'), {
       recursive: true,
@@ -1304,9 +1306,7 @@ function copyDemo() {
 
 function buildAgentResources() {
   const resources = ['llms.txt', 'REFERENCE.md', 'skills/fizzjs', 'schemas'];
-  for (const pkg of ['motion', 'effects', 'rig', 'host-minigame']) {
-    resources.push(`packages/${pkg}/README.md`);
-  }
+  for (const { dir } of catalog) resources.push(dir + '/README.md');
   for (const file of resources) {
     fs.cpSync(path.join(ROOT, file), path.join(OUT, file), { recursive: true });
   }

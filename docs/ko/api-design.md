@@ -16,6 +16,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -40,6 +43,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -50,6 +55,8 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+
+[구성 선택과 리플레이](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
 
 ## 2. fizzjs/core
 
@@ -79,6 +86,14 @@ export interface AppOptions {
 - `createRng(seed)` → `next` / `range` / `int`
 
 장면을 분리하면 `scene.timers`와 `scene.tweens`가 자동으로 정리됩니다.
+
+### `fizzjs/extensions`
+
+`fizzjs/extensions`의 `createSimulationStep`을 `SceneLike.update` 또는 `Scene2D.onUpdate`에 연결합니다. 선택한 단계를 아래 순서대로 동기 실행하며 외부 라이브러리 경계에서만 밀리초 단위를 한 번 변환합니다. 결과는 `afterFixedUpdate`에서 기록합니다. 예외 발생 시 이후 단계를 중단하고 스텝 도중에 구현을 바꾸지 않습니다.
+
+`input → decide → physics → resolve → present`
+
+`renderer: 'none'` 수동 실행은 호스트 타입을 유지합니다. 자동 시작에는 시계가, 이미지 로딩에는 이미지 팩토리가 필요합니다. 안전 영역 안에서 HUD와 월드가 소비하지 않은 누름만 `unhandledPointerDown(designX, designY, id)`에 전달됩니다. 실시간 업데이트는 예외 발생 시에도 `tickEnd`로 정리합니다. 엄격한 리플레이는 프레임 이벤트를 건너뜁니다. Station은 네이티브 터치에 `inputMode: 'native'`, 브라우저에 `'dom'`을 사용합니다. 논리 좌표와 DPR을 분리하고 포커스를 잃으면 키 상태를 지웁니다.
 
 ## 3. fizzjs/2d
 

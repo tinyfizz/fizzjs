@@ -5,6 +5,8 @@ import type { CanvasLike, HostAdapter, HostAudioAdapter, SafeLayout, RectBounds 
 export interface DouyinStationHostOptions {
   dy?: any;
   canvas?: CanvasLike;
+  /** Uses DOM events for browser canvas event targets and native touch otherwise. */
+  inputMode?: 'native' | 'dom';
   window?: any;
   document?: any;
   audioMap?: Record<string, string>;
@@ -27,6 +29,6 @@ export interface StationBridgeHost extends HostAdapter {
 }
 
 export declare function createStationBridgeHost(
-  stationApp: { canvas: CanvasLike; dpr?: number; w?: number; logicalW?: number; box?: RectBounds | null },
-  options?: Omit<DouyinStationHostOptions, 'canvas' | 'document'> & { designWidth?: number; designHeight?: number },
+  stationApp: { canvas: CanvasLike; dpr?: number; w?: number; h?: number; logicalW?: number; logicalH?: number; box?: RectBounds | null },
+  options?: Omit<DouyinStationHostOptions, 'canvas' | 'document' | 'inputMode'> & { designWidth?: number; designHeight?: number },
 ): StationBridgeHost;

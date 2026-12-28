@@ -111,6 +111,7 @@ export function createHeadlessHost(options = {}) {
       },
     },
     storage: {
+      temporary: true,
       getItem(key) {
         return storageMap.has(key) ? storageMap.get(key) : null;
       },
@@ -127,9 +128,9 @@ export function createHeadlessHost(options = {}) {
     now() {
       return currentTimeMs;
     },
-    requestFrame(cb) {
+    requestFrame(callback) {
       const id = nextFrameId++;
-      pendingFrames.set(id, cb);
+      pendingFrames.set(id, callback);
       return id;
     },
     cancelFrame(id) {

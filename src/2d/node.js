@@ -1,30 +1,29 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import { createScope } from '../core/scope.js';
+import { createScope, finish } from '../core/scope.js';
 import { normalizeInsets, resolveAnchor } from './draw-utils.js';
 
 export class Node2D {
   constructor(props = {}) {
-    const uniformScale = props.scale !== undefined ? props.scale : 1;
+    const uniformScale = props.scale ?? 1;
     this.x = props.x || 0;
     this.y = props.y || 0;
     this._width = props.width || 0;
     this._height = props.height || 0;
-    this._explicitWidth = props.width !== undefined && props.width > 0;
-    this._explicitHeight = props.height !== undefined && props.height > 0;
-    this.scaleX = props.scaleX !== undefined ? props.scaleX : uniformScale;
-    this.scaleY = props.scaleY !== undefined ? props.scaleY : uniformScale;
+    this._explicitWidth = this._width > 0;
+    this._explicitHeight = this._height > 0;
+    this.scaleX = props.scaleX ?? uniformScale;
+    this.scaleY = props.scaleY ?? uniformScale;
     this.rotation = props.rotation || 0;
-    this.alpha = props.alpha !== undefined ? props.alpha : 1;
+    this.alpha = props.alpha ?? 1;
     this.blendMode = props.blendMode === 'lighter' ? 'lighter' : null;
-    this._visible = props.visible !== undefined ? props.visible : true;
+    this._visible = props.visible ?? true;
     this._anchor = resolveAnchor(props.anchor);
     this._zIndex = props.zIndex || 0;
-    this.interactive = props.interactive !== undefined ? props.interactive : false;
+    this.interactive = props.interactive ?? false;
     this._explicitInteractive = Boolean(props.interactive);
     this.hitPadding = props.hitPadding || 0;
 
-    // Layout hints
     this.flex = props.flex || 0;
     this.margin = normalizeInsets(props.margin);
     this.alignSelf = props.alignSelf || 'auto';
@@ -46,7 +45,7 @@ export class Node2D {
     this._upHandlers = [];
     this._dragHandlers = [];
     this._swipeHandlers = [];
-    this._swipeThreshold = props.swipeThreshold !== undefined ? props.swipeThreshold : 24;
+    this._swipeThreshold = props.swipeThreshold ?? 24;
     this._destroyed = false;
     this._scope = null;
   }
@@ -91,7 +90,7 @@ export class Node2D {
       this._visible = next;
       if (!next) {
         const sc = this._getScene();
-        if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
+        sc?._cancelPointersForNode(this);
       }
       if (this.parent) this.parent.markLayoutDirty();
     }
@@ -153,44 +152,61 @@ export class Node2D {
     }
   }
 
+  _checkChild(node) {
+    for (let p = this; p; p = p.parent) {
+      if (p === node) throw new Error('Node cycle');
+    }
+    const from = node.parent && node._getScene()?.app;
+    const to = from && this._getScene()?.app;
+    if (node._scene || node._isScene || (to && from !== to)) {
+      throw new Error('Detach from the current scene first');
+    }
+  }
+
+  _childrenChanged() {
+    this._sortDirty = true;
+    this._sortedCache = this._updateCache = null;
+    this.markLayoutDirty();
+  }
+
   add(...nodes) {
-    for (let i = 0; i < nodes.length; i++) {
-      const node = nodes[i];
-      if (!node || node === this || node.destroyed || this.destroyed) continue;
-      if (node.parent) node.remove();
+    if (this.destroyed) return this;
+    if (nodes.length > 1) for (const node of nodes) if (node && !node.destroyed) this._checkChild(node);
+    for (const node of nodes) {
+      if (!node || node.destroyed || this.destroyed) continue;
+      this._checkChild(node);
+      if (node.parent) {
+        node.remove();
+        if (node.parent || this.destroyed || node.destroyed) continue;
+        this._checkChild(node);
+      }
       node.parent = this;
       this.children.push(node);
+      this._childrenChanged();
     }
-    this._sortDirty = true;
-    this._updateCache = null;
-    this.markLayoutDirty();
     return this;
   }
 
   remove() {
-    if (!this.parent) return this;
-    const sc = this._getScene();
-    if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
     const p = this.parent;
+    if (!p) return this;
+    const scene = this._getScene();
     const idx = p.children.indexOf(this);
     if (idx !== -1) p.children.splice(idx, 1);
     this.parent = null;
-    p._sortedCache = null;
-    p._updateCache = null;
-    p._sortDirty = true;
-    p.markLayoutDirty();
+    p._childrenChanged();
+    scene?._cancelPointersForNode(this);
     return this;
   }
 
   clear() {
-    for (let i = 0; i < this.children.length; i++) {
-      this.children[i].parent = null;
+    const children = this.children.splice(0);
+    const scene = this._getScene();
+    for (const child of children) child.parent = null;
+    this._childrenChanged();
+    if (scene?._activePointers.size) {
+      finish(children.map((child) => () => scene._cancelPointersForNode(child)));
     }
-    this.children.length = 0;
-    this._sortedCache = null;
-    this._updateCache = null;
-    this._sortDirty = false;
-    this.markLayoutDirty();
     return this;
   }
 
@@ -233,7 +249,6 @@ export class Node2D {
   }
   offSwipe(fn) { return this._removeHandler(this._swipeHandlers, fn); }
 
-  // Transform a point from parent space into this node's local space
   parentToLocal(px, py) {
     let dx = px - this.x;
     let dy = py - this.y;
@@ -308,15 +323,12 @@ export class Node2D {
     return null;
   }
 
+  getRenderChildren() {
+    return this._sortedChildren();
+  }
+
   _sortedChildren() {
-    if (this.children.length <= 1) {
-      this._sortDirty = false;
-      this._sortedCache = null;
-      return this.children;
-    }
-    if (!this._sortDirty && this._sortedCache) {
-      return this._sortedCache;
-    }
+    if (!this._sortDirty) return this._sortedCache || this.children;
     let needsSort = false;
     for (let i = 1; i < this.children.length; i++) {
       if (this.children[i]._zIndex < this.children[i - 1]._zIndex) {
@@ -366,53 +378,55 @@ export class Node2D {
       this.onUpdate(dtMs);
     }
     if (!this.children.length) return;
-    // Keep a stable order across mutations, rebuilding only after structural changes.
+    // Snapshot once per structural change.
     const children = this._updateCache || (this._updateCache = this.children.slice());
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
-      if (child.parent === this && !child.destroyed) child._update(dtMs);
+      if (child.parent !== this || child.destroyed) continue;
+      const turn = this._turn;
+      if (turn && child._turn === turn && child._step === turn.id) continue;
+      child._turn = turn;
+      child._step = turn?.id;
+      child._update(dtMs);
     }
   }
 
   _drawSelf(_ctx) {
-    // Overridden by subclasses
   }
 
   _renderNode(ctx) {
     if (!this._visible || this.alpha <= 0) return;
 
     ctx.save();
-    if (this.x !== 0 || this.y !== 0) ctx.translate(this.x, this.y);
-    if (this.rotation !== 0) ctx.rotate(this.rotation);
-    if (this.scaleX !== 1 || this.scaleY !== 1) ctx.scale(this.scaleX, this.scaleY);
-    if (this.alpha < 1) ctx.globalAlpha *= this.alpha;
-    if (this.blendMode === 'lighter') ctx.globalCompositeOperation = 'lighter';
+    try {
+      if (this.x !== 0 || this.y !== 0) ctx.translate(this.x, this.y);
+      if (this.rotation !== 0) ctx.rotate(this.rotation);
+      if (this.scaleX !== 1 || this.scaleY !== 1) ctx.scale(this.scaleX, this.scaleY);
+      if (this.alpha < 1) ctx.globalAlpha *= this.alpha;
+      if (this.blendMode === 'lighter') ctx.globalCompositeOperation = 'lighter';
 
-    this._drawSelf(ctx);
+      this._drawSelf(ctx);
 
-    if (this.children.length > 0) {
-      const sorted = this._sortedChildren();
-      for (let i = 0; i < sorted.length; i++) {
-        sorted[i]._renderNode(ctx);
+      if (this.children.length > 0) {
+        const sorted = this._sortedChildren();
+        for (let i = 0; i < sorted.length; i++) {
+          sorted[i]._renderNode(ctx);
+        }
       }
+    } finally {
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   track(item) {
-    if (!item) return item;
-    if (this._destroyed) {
-      const tmp = createScope('FizzJS node');
-      tmp.track(item);
-      tmp.flush();
-      return item;
-    }
-    if (!this._scope) this._scope = createScope('FizzJS node');
-    return this._scope.track(item);
+    const scope = this._scope ??= createScope('FizzJS node');
+    scope.track(item);
+    if (this.destroyed) scope.flush();
+    return item;
   }
 
   untrack(item) {
-    if (this._scope) this._scope.untrack(item);
+    this._scope?.untrack(item);
   }
 
   onDestroy(fn) {
@@ -425,30 +439,18 @@ export class Node2D {
     return () => this.untrack(fn);
   }
 
-  _runCleanups() {
-    if (this._scope) this._scope.flush();
-  }
-
   destroy(ownerScene = null) {
     if (this._destroyed) return;
     this._destroyed = true;
     const scene = ownerScene || this._getScene();
-    const kids = this.children.slice();
-    this.children.length = 0;
-    for (let i = kids.length - 1; i >= 0; i--) {
-      const kid = kids[i];
-      if (kid && !kid._destroyed) {
-        kid.destroy(scene);
-      }
-    }
-    if (scene) {
-      if (scene._activePointers && typeof scene._cancelPointersForNode === 'function') {
-        scene._cancelPointersForNode(this);
-      }
-      if (scene.tweens) scene.tweens.killOf(this);
-      if (scene.app && scene.app.tweens) scene.app.tweens.killOf(this);
-    }
-    this._runCleanups();
+    const tasks = this.children.splice(0).reverse().map((kid) => () => kid.destroy(scene));
+    tasks.push(
+      () => scene?._cancelPointersForNode(this),
+      () => scene?.tweens.killOf(this),
+      () => scene?.app?.tweens.killOf(this),
+      () => this._scope?.flush(),
+      () => this.remove(),
+    );
     this.onUpdate = null;
     this._sortedCache = null;
     this._updateCache = null;
@@ -457,6 +459,6 @@ export class Node2D {
     this._upHandlers.length = 0;
     this._dragHandlers.length = 0;
     this._swipeHandlers.length = 0;
-    this.remove();
+    finish(tasks);
   }
 }

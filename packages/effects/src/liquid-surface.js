@@ -40,12 +40,11 @@ export class LiquidSurface2D extends Node2D {
       anchor: props.anchor !== undefined ? props.anchor : 'center',
       ...props,
     });
-    this._width = Math.max(16, Math.round(props.width || 180));
-    this._height = Math.max(16, Math.round(props.height || 240));
-    this._explicitWidth = true;
-    this._explicitHeight = true;
+    this.width = Math.max(16, Math.round(props.width || 180));
+    this.height = Math.max(16, Math.round(props.height || 240));
 
-    this._createMaskFn = props._createMask || createOffscreenMask;
+    this._createMaskFn = props.createMask ?? createOffscreenMask;
+    if (typeof this._createMaskFn !== 'function') throw new TypeError('Expected a mask factory');
     this._host = props.host || null;
     this._mask = null;
     this._maskAttempted = false;
@@ -154,24 +153,25 @@ export class LiquidSurface2D extends Node2D {
   _ensureMask() {
     if (this._mask) return this._mask;
     if (this._maskAttempted) return null;
-    this._maskAttempted = true;
 
     let host = this._host;
     if (!host) {
       const scene = this._getScene();
       host = scene && scene.app ? scene.app.host : null;
     }
-    if (typeof this._createMaskFn === 'function') {
-      this._mask = this._createMaskFn(host, this._width, this._height);
+    const mask = this._createMaskFn(host, this.width, this.height);
+    if (mask !== null && (typeof mask?.apply !== 'function' || typeof mask?.dispose !== 'function')) {
+      throw new TypeError('Expected a mask with apply and dispose, or null');
     }
-    return this._mask;
+    this._maskAttempted = true;
+    this._mask = mask;
+    return mask;
   }
 
   _disposeMask() {
-    if (this._mask && typeof this._mask.dispose === 'function') {
-      this._mask.dispose();
-    }
+    const mask = this._mask;
     this._mask = null;
+    mask?.dispose();
   }
 
   _update(dtMs) {
@@ -368,10 +368,10 @@ export class LiquidSurface2D extends Node2D {
   }
 
   _drawSelf(ctx) {
-    const w = this._width;
-    const h = this._height;
-    const ox = -w * this._anchor[0];
-    const oy = -h * this._anchor[1];
+    const w = this.width;
+    const h = this.height;
+    const ox = -w * this.anchor[0];
+    const oy = -h * this.anchor[1];
 
     const mask = this._ensureMask();
     if (mask && typeof ctx.drawImage === 'function') {
@@ -380,15 +380,21 @@ export class LiquidSurface2D extends Node2D {
     } else {
       // Safe fallback when host lacks createOffscreenCanvas (never uses ctx.clip())
       ctx.save();
-      ctx.translate(ox, oy);
-      this._drawLiquidLayers(ctx, w, h);
-      ctx.restore();
+      try {
+        ctx.translate(ox, oy);
+        this._drawLiquidLayers(ctx, w, h);
+      } finally {
+        ctx.restore();
+      }
     }
   }
 
   destroy(ownerScene = null) {
-    this._disposeMask();
     this._host = null;
-    super.destroy(ownerScene);
+    try {
+      this._disposeMask();
+    } finally {
+      super.destroy(ownerScene);
+    }
   }
 }

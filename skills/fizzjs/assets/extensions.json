@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 2,
+  "sdkVersion": "0.9.0",
+  "packages": [
+    {
+      "dir": "packages/effects",
+      "name": "@tinyfizz/fizzjs-effects",
+      "version": "0.2.0",
+      "kind": "native",
+      "demo": true,
+      "peers": {
+        "fizzjs": ">=0.9.0 <0.10.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-effects",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "particles",
+            "shockwave",
+            "trails",
+            "hit-stop",
+            "offscreen-mask"
+          ],
+          "phase": "mixed",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "headless"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "packages/host-minigame",
+      "name": "@tinyfizz/fizzjs-host-minigame",
+      "version": "0.1.0",
+      "kind": "host",
+      "demo": false,
+      "peers": {
+        "fizzjs": ">=0.9.0 <0.10.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-host-minigame",
+          "hosts": [
+            "wx",
+            "tt",
+            "ks",
+            "my",
+            "ttminis"
+          ],
+          "capabilities": [
+            "minigame-host"
+          ],
+          "phase": "host",
+          "requires": [
+            "minigame-api"
+          ],
+          "owns": [
+            "host"
+          ],
+          "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "simulated"
+          ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-host-minigame/douyin-station",
+          "hosts": [
+            "douyin-station"
+          ],
+          "capabilities": [
+            "douyin-station",
+            "minigame-host"
+          ],
+          "phase": "host",
+          "requires": [
+            "station-api"
+          ],
+          "owns": [
+            "host"
+          ],
+          "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "simulated"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "packages/motion",
+      "name": "@tinyfizz/fizzjs-motion",
+      "version": "0.1.0",
+      "kind": "native",
+      "demo": true,
+      "peers": {
+        "fizzjs": ">=0.9.0 <0.10.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-motion",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "springs",
+            "paperdoll",
+            "frame-animation",
+            "squash-stretch"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "headless"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "packages/rig",
+      "name": "@tinyfizz/fizzjs-rig",
+      "version": "0.2.0",
+      "kind": "native",
+      "demo": true,
+      "peers": {
+        "fizzjs": ">=0.9.0 <0.10.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-rig",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "skeletal-animation",
+            "pose-playback",
+            "spring-follow",
+            "look-at",
+            "blink"
+          ],
+          "phase": "scene",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "headless"
+          ]
+        }
+      ]
+    }
+  ]
+}

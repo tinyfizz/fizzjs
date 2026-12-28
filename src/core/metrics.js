@@ -21,8 +21,8 @@ const PRESETS = {
 };
 
 export function createResponsiveMetrics(layout, overrides, onChange) {
-  const opts = overrides && typeof overrides === 'object' ? overrides : {};
-  const initScale = Number(opts.uiScale);
+  const options = overrides && typeof overrides === 'object' ? overrides : {};
+  const initScale = Number(options.uiScale);
   let uiScale = Number.isFinite(initScale) && initScale > 0 ? initScale : 1;
 
   const dp = (pt) => {
@@ -51,7 +51,7 @@ export function createResponsiveMetrics(layout, overrides, onChange) {
     Object.defineProperty(api, prop, {
       enumerable: true,
       get() {
-        const custom = opts[optKey];
+        const custom = options[optKey];
         const pt = typeof custom === 'number' && Number.isFinite(custom) && custom > 0
           ? custom
           : (PRESETS[layout ? layout.sizeClass : 'regular'] || PRESETS.regular)[idx];

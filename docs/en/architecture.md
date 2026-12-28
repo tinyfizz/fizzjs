@@ -112,11 +112,97 @@ In fixed-step mode, pending scene changes commit after each `afterFixedUpdate`. 
 
 Enforced automatically by `node scripts/check-contracts.mjs` on unminified source:
 
-| Tier | Budget (gzip) | Current Unminified Source |
-| :--- | :---: | :---: |
-| `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
-| `fizzjs/core` + `fizzjs/2d` (with Layout & CJK Text) | **≤ 26 KiB** | **~25.63 KiB** |
-| Full `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~31.28 KiB** |
-| `fizzjs/input` (pure keyboard/gamepad, zero 2D dep) | **≤ 2 KiB** | **~1.31 KiB** |
+<!-- fizzjs:budgets -->
+
+| FizzJS | Limit gzip (KiB) | Source (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 The 35 KiB gzip limit covers `core + 2d + juice + host/web`. Measure optional packages and artwork separately.
+
+## 7. Optional packages and instance overrides
+
+Keep simple motion in `fizzjs/physics` and Web Audio effects in `fizzjs/audio-synth`. Use `host.audio?.playSfx(key)` for mapped files. Put specialized systems such as joint solvers in optional packages. Native extensions declare a `fizzjs` peer range and use only public `fizzjs/*` subpaths and their own modules.
+
+Preserve a compatible project integration. Otherwise use the built-in default. Choose one implementation per responsibility when creating the app or scene. Add new capabilities by composing nodes or factories. Replace equivalent behavior with an explicit callback. Reject conflicting choices or invalid callback types at setup. Avoid global registration and prototype patches.
+
+The [bounce scene](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/bounce-scene.mjs) defines its own options. `advance` defaults to `stepBody`, updates a world-space body once per simulation step using `dtMs` and returns `{ grounded, bounced }`. `playBounce` replaces the sound for this scene alone. Use `scene.trackMount()` for mount-owned resources, recreate them on remount and leave shared services to their owner. Test the default and custom instances together.
+
+## 8. Build by capability and target
+
+Core owns time, events, timers, tweens, resources and scene lifetime. Use the public host and scene contracts for integration. Choose Canvas 2D, HUD, input and gameplay tools by subpath. Keep genre systems and external renderers optional. The app selects one provider per job at build time. Prefer an existing compatible integration, a built-in, an official extension, a direct library, then a bridge.
+
+Share rules, commands, saves and replay data. Give each target a separate entry for rendering, controls, audio and storage. The lane game below shares one simulation across three builds. Only the selected entry belongs in a shipment. Changing physics requires new collision and replay tests.
+
+With `renderer: 'none'` core never requests a canvas. Call `app.update(dtMs)` once per external frame without starting another loop. Set `pointerInput: false` on WebHost if another view owns input. Three.js uses a WebGL canvas. LeaferJS manages its own layout and redraw. Verify size, DPR, pause, input and disposal per host. The Chromium tests do not establish minigame compatibility.
+
+Use `fizzjs/extensions` to call `createMountScope(scene)` after mounting and before awaiting. `scope.own(resource, release)` releases late results and returns null. Leave borrowed resources to the caller. Read `getRenderChildren()` without mutation. In Rig, `pose` runs before `constraint`. Additions wait one tick and `unuse` detaches without disposal.
+
+Generate private starters for nodes, simulations, bridges and hosts. Only bridges add bounded third-party peers. Keep methods and parameters in lowerCamelCase with explicit units. Check the catalog, compare two instances and verify the final build, assets, inputs, restart and cleanup.
+
+[Capability catalog](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/extensions.json) · [Integration guide](https://fizzjs.tinyfizz.com/skills/fizzjs/references/extensions.md) · [Shared game](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/game.mjs) · [Canvas 2D](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/canvas.mjs) · [LeaferJS](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/leafer.mjs) · [Three.js](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/three.mjs)
+
+### Target checks
+
+```sh
+node skills/fizzjs/scripts/select-modules.mjs headless animated-character
+node skills/fizzjs/scripts/select-modules.mjs web dress-up --evidence=probe.json
+node skills/fizzjs/scripts/select-modules.mjs web platformer --engine=kaplay
+npm run new:extension -- simulation @tinyfizz/fizzjs-example packages/example
+npm run catalog
+npm run check:extensions
+npm run check:compat
+npm run check:size
+```
+
+## 9. Selection and replay contracts
+
+1. Start lightweight 2D games with FizzJS alone. Keep a complete existing engine unless sharing a proven simulation saves work. LittleJS tests page isolation only. KAPLAY and Kontra are design references.
+2. Plan each build separately. Pass the entry’s `hostOptions` to WebHost. One owner drives each clock, surface and input channel. Set `keyboardInput: false` when the view handles keys. Consume HUD input before world commands.
+3. Give each app its own host and scene. Implement `SceneLike.update`, `render` and `handlePointer` as needed. Observe `AppEvents`. Within a tick run input, decisions, physics, resolution and presentation in order. Each controller belongs to one Rig. Reparenting cannot update a node twice in a tick.
+4. Use `app.rng.fork('visual')` once for presentation. Live frames accept up to 100 ms and five fixed steps. Inspect `app.tickCount` and `app.droppedMs`. Hit stop limits the effective rate while retaining `app.baseTimeScale`. Replay with `app.advanceTicks(count)` at a positive fixed step without the live loop, scaling or frame events. Version physics changes and compare authoritative state every tick.
+5. Give `createStorage` a unique game namespace without colons. Check `temporary` and handle write errors. Clearing affects only that namespace. Build only the chosen implementation. Switch to a tested fallback at startup. Never change providers halfway through a tick.
+6. Record observed features in `probe.json`. Only `verified` supplies imports. Gather evidence for `review`, resolve conflicts for `blocked`, and retain the existing engine for `keep-engine`. Validate the final bundle and real devices separately. The table records declared support and test environments. `simulated` uses a platform API double.
+
+Review the project scripts in `commands` before use. A null value indicates a missing command.
+
+`probe.json`
+
+```json
+{ "host": "web", "features": ["canvas2d", "pointer"] }
+```
+
+<!-- fizzjs:entries -->
+
+| Entry | Declared hosts | Required features | Test environments |
+| --- | --- | --- | --- |
+| `@tinyfizz/fizzjs-effects` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-host-minigame` | wx, tt, ks, my, ttminis | minigame-api | simulated |
+| `@tinyfizz/fizzjs-host-minigame/douyin-station` | douyin-station | station-api | simulated |
+| `@tinyfizz/fizzjs-motion` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-rig` | web, headless, minigame | — | headless |
+
+<!-- /fizzjs:entries -->
+
+## 10. Tick order, ownership and acceptance
+
+Keep clocks, events, scene lifetime and seeded randomness in the core. Choose rendering, input and genre systems per target. For a game with an existing engine, share pure rules first. Keep a single simulation clock.
+
+Install `createSimulationStep` from `fizzjs/extensions` on `SceneLike.update` or `Scene2D.onUpdate`. Selected phases run synchronously in the order below. Convert milliseconds once at the provider boundary. Record results in `afterFixedUpdate`. If a phase throws, later phases stop. Never switch providers halfway through a tick.
+
+`input → decide → physics → resolve → present`
+
+Manual simulation with `renderer: 'none'` preserves the supplied host type. Starting the loop requires a clock. Loading images requires an image factory. A press reaches `unhandledPointerDown(designX, designY, id)` only after safe-area, HUD and world checks. Live updates emit `tickEnd` for cleanup even on simulation failure. Strict replay skips frame events. Station uses `inputMode: 'native'` for native touch or `'dom'` for a browser canvas. Keep logical coordinates independent of DPR and clear held input on blur.
+
+A mount owns its resources until teardown. Register each allocation immediately with `createMountScope`. Release in reverse order. Late results are released immediately. Borrowed objects stay with the caller. Release only your lease on shared resources. A failed mount leaves the app without a scene. Dispose the previous scene only when replacement is intended.
+
+Keep bridges in `bridges/<slug>` with isolated peer tests. Externalize `fizzjs`, `fizzjs/*` and peers. Exercise real methods in the target environment. Replay identical commands against each build and compare per-tick state, pixels, restart and failed initialization.
+
+A `verified` plan confirms static selection. Bind the build to `planId`, measure its gzip size and attach runtime and device reports to `artifactId`. Missing evidence stays `unknown`. A simulated host cannot establish device compatibility.
+
+[bridges](https://fizzjs.tinyfizz.com/skills/fizzjs/references/bridge-delivery.md) · [select-modules.mjs](https://fizzjs.tinyfizz.com/skills/fizzjs/references/modules.md)

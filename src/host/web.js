@@ -1,5 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { finish as finishTasks } from '../core/scope.js';
+
 function getCanvasPoints(e, canvas, viewport, allowTouchesFallback = false) {
   const rect = typeof canvas.getBoundingClientRect === 'function'
     ? canvas.getBoundingClientRect()
@@ -32,10 +34,10 @@ function getCanvasPoints(e, canvas, viewport, allowTouchesFallback = false) {
   }];
 }
 
-function createWebAudio(win, audioMap, opts = {}) {
+function createWebAudio(win, audioMap, options = {}) {
   const sfxCache = new Map();
-  const maxSfxCache = opts.maxSfxCache !== undefined ? Math.max(1, opts.maxSfxCache) : 16;
-  const maxConcurrent = opts.maxConcurrentAudio !== undefined ? Math.max(1, opts.maxConcurrentAudio) : 12;
+  const maxSfxCache = options.maxSfxCache !== undefined ? Math.max(1, options.maxSfxCache) : 16;
+  const maxConcurrent = options.maxConcurrentAudio !== undefined ? Math.max(1, options.maxConcurrentAudio) : 12;
   let bgm = null;
   let bgmSrc = '';
   let bgmPlaying = false;
@@ -192,15 +194,19 @@ export function createWebHost(options) {
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
   const keyListeners = new Set();
+  const blurListeners = new Set();
+  const focusListeners = new Set();
   const muteListeners = new Set();
-  const cleanups = [];
+  const cleanups = [() => audio.dispose()];
 
   // Measure in the same CSS space as clientX/clientY. Buffer pixels include DPR.
+  const initialWidth = canvas.width || 390;
+  const initialHeight = canvas.height || 844;
   const measure = () => {
     const rect = canvas.getBoundingClientRect?.();
     return {
-      width: Math.max(1, rect?.width || canvas.clientWidth || win.innerWidth || canvas.width || 390),
-      height: Math.max(1, rect?.height || canvas.clientHeight || win.innerHeight || canvas.height || 844),
+      width: Math.max(1, rect?.width || canvas.clientWidth || win.innerWidth || initialWidth),
+      height: Math.max(1, rect?.height || canvas.clientHeight || win.innerHeight || initialHeight),
       dpr: win.devicePixelRatio || 1,
     };
   };
@@ -213,34 +219,8 @@ export function createWebHost(options) {
     resizeListeners.forEach((fn) => fn(next));
   };
 
-  if (typeof win.addEventListener === 'function') {
-    win.addEventListener('resize', emitResize);
-    cleanups.push(() => win.removeEventListener('resize', emitResize));
-  }
-
-  if (typeof win.ResizeObserver === 'function' && canvas.nodeType === 1) {
-    let cssSized = Boolean(canvas.style && (canvas.style.width || canvas.style.height));
-    let lastBackingW = canvas.width;
-    let lastBackingH = canvas.height;
-    const observer = new win.ResizeObserver(() => {
-      // An intrinsically sized canvas can follow backing-store writes. Avoid a DPR feedback loop.
-      if (canvas.clientWidth !== canvas.width || canvas.clientHeight !== canvas.height) {
-        cssSized = true;
-        lastBackingW = canvas.width;
-        lastBackingH = canvas.height;
-        emitResize();
-      } else if (cssSized && canvas.width === lastBackingW && canvas.height === lastBackingH) {
-        emitResize();
-      } else {
-        lastBackingW = canvas.width;
-        lastBackingH = canvas.height;
-      }
-    });
-    observer.observe(canvas);
-    cleanups.push(() => observer.disconnect());
-  }
-
   const active = new Map();
+  const hasPointer = 'PointerEvent' in win;
   const finish = (id, notify) => {
     const point = active.get(id);
     if (!active.delete(id)) return false;
@@ -250,17 +230,7 @@ export function createWebHost(options) {
     if (notify) pointerListeners.forEach((fn) => fn({ ...point, type: 'cancel' }));
     return true;
   };
-  const cancelAll = () => active.forEach((_, id) => finish(id, true));
-
-  if (doc && typeof doc.addEventListener === 'function') {
-    const onVis = () => {
-      const visible = doc.visibilityState !== 'hidden';
-      if (!visible) cancelAll();
-      visibilityListeners.forEach((fn) => fn(visible));
-    };
-    doc.addEventListener('visibilitychange', onVis);
-    cleanups.push(() => doc.removeEventListener('visibilitychange', onVis));
-  }
+  const cancelAll = () => active.forEach((_point, id) => finish(id, true));
 
   const emitPointer = (type, e) => {
     const pts = getCanvasPoints(e, canvas, viewport, type === 'down' || type === 'move');
@@ -279,53 +249,110 @@ export function createWebHost(options) {
     }
   };
 
-  const bindEvent = (target, name, handler, opts) => {
+  const bindEvent = (target, name, handler, options) => {
     if (!target || typeof target.addEventListener !== 'function') return;
-    target.addEventListener(name, handler, opts);
-    cleanups.push(() => target.removeEventListener(name, handler, opts));
+    const relay = (event) => handler?.(event);
+    cleanups.push(() => {
+      handler = null;
+      target.removeEventListener(name, relay, options);
+    });
+    target.addEventListener(name, relay, options);
   };
 
-  const hasPointer = 'PointerEvent' in win;
-  const useTouch = !hasPointer && 'ontouchstart' in win;
-  if (hasPointer) {
-    bindEvent(canvas, 'pointerdown', (e) => emitPointer('down', e));
-    bindEvent(canvas, 'pointermove', (e) => emitPointer('move', e));
-    bindEvent(canvas, 'pointerup', (e) => emitPointer('up', e));
-    bindEvent(canvas, 'pointercancel', (e) => emitPointer('cancel', e));
-    bindEvent(canvas, 'lostpointercapture', (e) => emitPointer('cancel', e));
-  } else if (useTouch) {
-    bindEvent(canvas, 'touchstart', (e) => emitPointer('down', e), { passive: true });
-    bindEvent(canvas, 'touchmove', (e) => emitPointer('move', e), { passive: true });
-    bindEvent(canvas, 'touchend', (e) => emitPointer('up', e), { passive: true });
-    bindEvent(canvas, 'touchcancel', (e) => emitPointer('cancel', e), { passive: true });
-  } else {
-    bindEvent(canvas, 'mousedown', (e) => emitPointer('down', e));
-    bindEvent(canvas, 'mousemove', (e) => emitPointer('move', e));
-    bindEvent(canvas, 'mouseup', (e) => emitPointer('up', e));
+  function release(...failures) {
+    active.forEach((_point, id) => finish(id, false));
+    for (const group of [resizeListeners, visibilityListeners, pointerListeners,
+      keyListeners, blurListeners, focusListeners, muteListeners]) group.clear();
+    finishTasks(cleanups.splice(0).reverse(), ...failures);
   }
 
-  bindEvent(win, 'blur', cancelAll);
-  if (!useTouch) {
-    const outside = (type) => (e) => {
-      if (e.target !== canvas && active.has(e.pointerId ?? 0)) emitPointer(type, e);
-    };
-    const prefix = hasPointer ? 'pointer' : 'mouse';
-    bindEvent(win, prefix + 'move', outside('move'));
-    bindEvent(win, prefix + 'up', outside('up'));
-    if (hasPointer) bindEvent(win, 'pointercancel', outside('cancel'));
-  }
+  try {
+    bindEvent(win, 'resize', emitResize);
 
-  const emitKey = (type, e) => {
-    const payload = {
-      type,
-      code: e.code || '',
-      key: e.key || '',
-      repeat: Boolean(e.repeat),
+    if (typeof win.ResizeObserver === 'function' && canvas.nodeType === 1) {
+      let cssSized = Boolean(canvas.style && (canvas.style.width || canvas.style.height));
+      let lastBackingW = canvas.width;
+      let lastBackingH = canvas.height;
+      const observer = new win.ResizeObserver(() => {
+        // An intrinsically sized canvas can follow backing-store writes. Avoid a DPR feedback loop.
+        if (canvas.clientWidth !== canvas.width || canvas.clientHeight !== canvas.height) {
+          cssSized = true;
+          lastBackingW = canvas.width;
+          lastBackingH = canvas.height;
+          emitResize();
+        } else if (cssSized && canvas.width === lastBackingW && canvas.height === lastBackingH) {
+          emitResize();
+        } else {
+          lastBackingW = canvas.width;
+          lastBackingH = canvas.height;
+        }
+      });
+      cleanups.push(() => observer.disconnect());
+      observer.observe(canvas);
+    }
+
+    if (doc && typeof doc.addEventListener === 'function') {
+      const onVis = () => {
+        const visible = doc.visibilityState !== 'hidden';
+        if (!visible) cancelAll();
+        visibilityListeners.forEach((fn) => fn(visible));
+      };
+      bindEvent(doc, 'visibilitychange', onVis);
+    }
+
+    if (options.pointerInput !== false) {
+      const useTouch = !hasPointer && 'ontouchstart' in win;
+      if (hasPointer) {
+        bindEvent(canvas, 'pointerdown', (e) => emitPointer('down', e));
+        bindEvent(canvas, 'pointermove', (e) => emitPointer('move', e));
+        bindEvent(canvas, 'pointerup', (e) => emitPointer('up', e));
+        bindEvent(canvas, 'pointercancel', (e) => emitPointer('cancel', e));
+        bindEvent(canvas, 'lostpointercapture', (e) => emitPointer('cancel', e));
+      } else if (useTouch) {
+        bindEvent(canvas, 'touchstart', (e) => emitPointer('down', e), { passive: true });
+        bindEvent(canvas, 'touchmove', (e) => emitPointer('move', e), { passive: true });
+        bindEvent(canvas, 'touchend', (e) => emitPointer('up', e), { passive: true });
+        bindEvent(canvas, 'touchcancel', (e) => emitPointer('cancel', e), { passive: true });
+      } else {
+        bindEvent(canvas, 'mousedown', (e) => emitPointer('down', e));
+        bindEvent(canvas, 'mousemove', (e) => emitPointer('move', e));
+        bindEvent(canvas, 'mouseup', (e) => emitPointer('up', e));
+      }
+
+      if (!useTouch) {
+        const outside = (type) => (e) => {
+          if (e.target !== canvas && active.has(e.pointerId ?? 0)) emitPointer(type, e);
+        };
+        const prefix = hasPointer ? 'pointer' : 'mouse';
+        bindEvent(win, prefix + 'move', outside('move'));
+        bindEvent(win, prefix + 'up', outside('up'));
+        if (hasPointer) bindEvent(win, 'pointercancel', outside('cancel'));
+      }
+    }
+
+    bindEvent(win, 'blur', () => {
+      cancelAll();
+      blurListeners.forEach((fn) => fn());
+    });
+
+    bindEvent(win, 'focus', () => focusListeners.forEach((fn) => fn()));
+
+    const emitKey = (type, e) => {
+      const payload = {
+        type,
+        code: e.code || '',
+        key: e.key || '',
+        repeat: Boolean(e.repeat),
+      };
+      keyListeners.forEach((fn) => fn(payload));
     };
-    keyListeners.forEach((fn) => fn(payload));
-  };
-  bindEvent(win, 'keydown', (e) => emitKey('down', e));
-  bindEvent(win, 'keyup', (e) => emitKey('up', e));
+    if (options.keyboardInput !== false) {
+      bindEvent(win, 'keydown', (e) => emitKey('down', e));
+      bindEvent(win, 'keyup', (e) => emitKey('up', e));
+    }
+  } catch (error) {
+    release(error);
+  }
 
   return {
     canvas,
@@ -342,8 +369,8 @@ export function createWebHost(options) {
         ? performance.now()
         : Date.now();
     },
-    requestFrame(cb) {
-      return win.requestAnimationFrame(cb);
+    requestFrame(callback) {
+      return win.requestAnimationFrame(callback);
     },
     cancelFrame(id) {
       if (typeof win.cancelAnimationFrame === 'function') {
@@ -364,9 +391,9 @@ export function createWebHost(options) {
     getSafeArea() {
       return null;
     },
-    exportImage(opts = {}) {
+    exportImage(options = {}) {
       if (!canvas || typeof canvas.toDataURL !== 'function') return null;
-      return canvas.toDataURL(opts.type || 'image/png', opts.quality !== undefined ? opts.quality : 0.92);
+      return canvas.toDataURL(options.type || 'image/png', options.quality !== undefined ? options.quality : 0.92);
     },
     onResize(fn) {
       resizeListeners.add(fn);
@@ -384,14 +411,24 @@ export function createWebHost(options) {
       pointerListeners.add(fn);
       return () => pointerListeners.delete(fn);
     },
+    onBlur(fn) {
+      blurListeners.add(fn);
+      return () => blurListeners.delete(fn);
+    },
+    onFocus(fn) {
+      focusListeners.add(fn);
+      return () => focusListeners.delete(fn);
+    },
     onKey(fn) {
       keyListeners.add(fn);
       return () => keyListeners.delete(fn);
     },
     getGamepad(index = 0) {
-      const nav = win && win.navigator;
-      if (!nav || typeof nav.getGamepads !== 'function') return null;
-      const pads = nav.getGamepads();
+      let pads;
+      try { pads = win.navigator?.getGamepads?.(); } catch (error) {
+        if (error?.name === 'SecurityError' || error?.name === 'NotAllowedError') return null;
+        throw error;
+      }
       const pad = pads && pads[index];
       if (!pad || !pad.connected) return null;
       return {
@@ -401,18 +438,6 @@ export function createWebHost(options) {
         buttons: pad.buttons ? pad.buttons.map((b) => Boolean(b && b.pressed)) : [],
       };
     },
-    dispose() {
-      for (let i = 0; i < cleanups.length; i++) {
-        cleanups[i]();
-      }
-      cleanups.length = 0;
-      active.forEach((_, id) => finish(id, false));
-      resizeListeners.clear();
-      visibilityListeners.clear();
-      pointerListeners.clear();
-      keyListeners.clear();
-      muteListeners.clear();
-      audio.dispose();
-    },
+    dispose() { release(); },
   };
 }

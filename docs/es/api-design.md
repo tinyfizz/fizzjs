@@ -16,6 +16,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -40,6 +43,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -50,6 +55,8 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+
+[Selección y repetición](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
 
 ## 2. fizzjs/core
 
@@ -79,6 +86,14 @@ Monta la escena con `app.mount(scene)` e inicia con `start()`. `pause()` cancela
 - `createRng(seed)` → `next` / `range` / `int`
 
 Al desmontar la escena se limpian automáticamente `scene.timers` y `scene.tweens`.
+
+### `fizzjs/extensions`
+
+Asigna `createSimulationStep` de `fizzjs/extensions` a `SceneLike.update` o `Scene2D.onUpdate`. Las fases elegidas se ejecutan de forma síncrona en el orden indicado. Convierte los milisegundos una sola vez al llamar a la biblioteca. Registra el resultado en `afterFixedUpdate`. Una excepción detiene las fases restantes. Evita cambiar de proveedor a mitad de un paso.
+
+`input → decide → physics → resolve → present`
+
+Con `renderer: 'none'`, la simulación manual conserva el tipo del host. El bucle automático requiere un reloj y la carga de imágenes requiere una fábrica de imágenes. Solo las pulsaciones del área segura que no consumen el HUD ni el mundo llegan a `unhandledPointerDown(designX, designY, id)`. En tiempo real, `tickEnd` permite limpiar incluso tras un error. La reproducción estricta omite los eventos de fotograma. Station admite `inputMode: 'native'` para entrada táctil nativa y `'dom'` para el navegador. Separa las coordenadas lógicas del DPR y restablece las teclas al perder el foco.
 
 ## 3. fizzjs/2d
 

@@ -39,13 +39,13 @@ test('M1: step() and update()+render() match when sceneA.onUpdate calls replaceS
 
     const sceneB = new Scene2D();
     sceneB.name = 'B';
-    const origRenderB = sceneB._render.bind(sceneB);
-    sceneB._render = (ctx, lw) => { rendered.push('B'); origRenderB(ctx, lw); };
+    const origRenderB = sceneB.render.bind(sceneB);
+    sceneB.render = (ctx, lw) => { rendered.push('B'); origRenderB(ctx, lw); };
 
     const sceneA = new Scene2D();
     sceneA.name = 'A';
-    const origRenderA = sceneA._render.bind(sceneA);
-    sceneA._render = (ctx, lw) => { rendered.push('A'); origRenderA(ctx, lw); };
+    const origRenderA = sceneA.render.bind(sceneA);
+    sceneA.render = (ctx, lw) => { rendered.push('A'); origRenderA(ctx, lw); };
     sceneA.onUpdate = () => { app.replaceScene(sceneB); };
 
     app.mount(sceneA);

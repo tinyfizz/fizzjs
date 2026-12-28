@@ -2,7 +2,7 @@
 
 **FizzJS** is a lightweight, zero-DOM Canvas 2D engine for AI-assisted game development. Build casual games for the web and minigame platforms in JavaScript. Add skeletal animation, outfit changes and visual effects as needed.
 
-> **Status**: `v0.8.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 5-package tarball + TypeScript consumer verification.
+> **Status**: `v0.9.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 5-package tarball + TypeScript consumer verification.
 
 [简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [Changelog (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 

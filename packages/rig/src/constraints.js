@@ -1,6 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { createRng } from 'fizzjs/core';
+import { controllerOwners } from './bone.js';
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -59,15 +60,24 @@ export class SpringFollow {
   }
 
   /** Inject an instant velocity impulse (e.g. tossing Capi's orange or wagging Goldie's tail). */
-  impulse(opts = {}) {
-    if (Number.isFinite(opts.x)) this._vx += opts.x;
-    if (Number.isFinite(opts.y)) this._vy += opts.y;
-    if (Number.isFinite(opts.rotation)) this._vrot += opts.rotation;
+  impulse(options = {}) {
+    if (Number.isFinite(options.x)) this._vx += options.x;
+    if (Number.isFinite(options.y)) this._vy += options.y;
+    if (Number.isFinite(options.rotation)) this._vrot += options.rotation;
     return this;
   }
 
   reset() {
-    this._removeOffset();
+    const resetStack = controllerOwners.get(this);
+    if (resetStack) resetStack(() => this._resetState());
+    else {
+      this._removeOffset();
+      this._resetState();
+    }
+    return this;
+  }
+
+  _resetState() {
     this._ox = 0;
     this._oy = 0;
     this._orot = 0;
@@ -76,7 +86,6 @@ export class SpringFollow {
     this._vrot = 0;
     this._lastParentX = null;
     this._lastParentY = null;
-    return this;
   }
 
   update(dtMs) {

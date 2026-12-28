@@ -22,11 +22,15 @@ gzip で 35 KiB の上限は `core + 2d + juice + host/web` が対象です。�
 
 非圧縮のソースを gzip 圧縮したときの上限を `node scripts/check-contracts.mjs` で検証します。
 
-| FizzJS | gzip |
-| --- | --- |
-| `fizzjs/core` | ≤ 9 KiB |
-| + `fizzjs/2d` | ≤ 26 KiB |
-| + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
-| `fizzjs/input` | ≤ 2 KiB |
+<!-- fizzjs:budgets -->
+
+| FizzJS | 上限 gzip (KiB) | ソース (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 [クイックスタート](./getting-started.md) · [アーキテクチャ](./architecture.md)

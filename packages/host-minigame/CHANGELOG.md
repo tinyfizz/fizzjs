@@ -4,6 +4,15 @@ All notable changes to `@tinyfizz/fizzjs-host-minigame` are documented in this f
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Standardized callback and options parameter names while keeping public commands unchanged.
+- Added capability metadata and bounded the FizzJS peer range to 0.9.x.
+- Separate station and minigame requirements. Surface storage write failures and distinguish temporary fallback.
+- Select native or DOM input with `inputMode` on Station. Keep bridge dimensions stable when the render DPR is capped.
+- Roll back partial subscriptions, finish cleanup after teardown errors and preserve empty strings in native saves.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

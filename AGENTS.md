@@ -59,14 +59,15 @@ fizzjs/
 │   ├── ui/ dnd/ grid/ fsm/ physics/ storage/ i18n/ audio-synth/  # On-demand zero-DOM toolkits
 │   └── host/                   # Standard platform adapters: web, headless
 ├── packages/                   # Official optional workspace packages (@tinyfizz/fizzjs-*)
+│   ├── rig/                    # @tinyfizz/fizzjs-rig (Rig2D, Bone2D, PosePlayer)
 │   ├── motion/                 # @tinyfizz/fizzjs-motion (SpringManager, squashStretch, Paperdoll2D)
 │   ├── effects/                # @tinyfizz/fizzjs-effects (HitStop, Trail2D, ScreenFX2D, OffscreenMask)
 │   └── host-minigame/          # @tinyfizz/fizzjs-host-minigame (wx/tt/TTMinis/ks/my + ./douyin-station)
 ├── scripts/
 │   ├── link-local.mjs          # Offline local workspace linker
 │   ├── check-contracts.mjs     # Recursive zero-DOM scan, import graph, .d.ts & gzip budget gate
-│   ├── verify-tarballs.mjs     # 4-package npm pack isolated consumer verification
-│   └── build-site.mjs          # Bilingual docs site builder
+│   ├── verify-tarballs.mjs     # All-workspace npm pack isolated consumer verification
+│   └── build-site.mjs          # Six-language docs site builder
 ├── examples/                   # Runnable multi-host demos
 └── tests/                      # Deterministic Node.js tests via fizzjs/host/headless
 ```
@@ -80,10 +81,29 @@ fizzjs/
 
 ---
 
+### Extension and override contract
+
+- Keep the root entry limited to core, 2D and juice. Keep existing lightweight tools, including `fizzjs/physics` and `fizzjs/audio-synth`, on stable opt-in subpaths. New genre-specific systems belong in optional packages by default. Keep gameplay policies and provider selection in the game.
+- Compose at application or scene creation. Preserve an existing compatible integration. For a new project, use the built-in path until the requested feature needs an extension. Prefer a new factory or node for additive features. Use a small typed callback or adapter for equivalent behavior. Promote a shared interface into the SDK only when concrete implementations demonstrate common semantics.
+- Resolve one implementation per instance and responsibility. Explicit selection wins over the default. Reject invalid or conflicting choices before registering resources. Do not auto-discover runtime plugins, patch prototypes, mutate shared exports, rely on import order or silently fall back after a provider error. Override only documented extension methods and preserve superclass lifecycle obligations.
+- Define units, coordinate space, phase, inputs, mutations, results, failure behavior and ownership. Use one simulation clock. Recreate mount-owned resources on remount and release them with `scene.trackMount()`. Leave borrowed services to their owner. Do not register the same step through both scene updates and app events.
+- Official extensions use ESM with `sideEffects: false`, `./src/*.js` entries with matching declarations, a tested `fizzjs` peer range, and local modules or exported `fizzjs/*` subpaths. Only explicit bridges may also import declared third-party peers. Compose sibling packages at the app boundary. Keep host exceptions explicit and file-scoped.
+- For each new package add headless behavior tests, a strict consumer example and a host compatibility note. Verify default behavior, explicit replacement, invalid selection, isolation, remount and cleanup where applicable. `npm run check` uses the development TypeScript parser. `npm run verify:pack` discovers workspace entries offline. Publishing stays explicitly configured.
+
+### Selection, verification and package metadata
+
+- Use `createSimulationStep` for synchronous ordered gameplay systems. Observe completed ticks with `afterFixedUpdate`. Test input ownership, failure rollback, remount and replay across separate target builds. Distinguish static selection, bundle measurements, runtime and device evidence.
+- Treat the app as the composition root. Prefer compatible project code, then built-ins, official extensions, direct pure libraries and finally a bridge. Use [the extension guide](skills/fizzjs/references/extensions.md). Keep external renderers in charge of their own surfaces and never start two simulation clocks.
+- Declare `fizzjsExtension` with kind (native, host or bridge), hosts, phase, capabilities and optional demo inclusion. Only bridges may add bounded third-party peers. Use `npm run catalog` to refresh the skill. Require strict consumer types and runtime tests in each declared verification environment. Keep bridges under `bridges/<slug>` outside the npm workspaces with isolated peers. Follow [bridge delivery](skills/fizzjs/references/bridge-delivery.md). Externalize every SDK and peer subpath in library builds. Verify production size, generated scaffolds and the current SDK peer bounds before release.
+- Choose independently per target. Keep an existing complete engine when reuse adds no value. Start lightweight 2D games with the main package. An external renderer owns its surface. Assign one writer per input and simulation channel. Never replace a provider during a partial tick.
+- Use `fizzjsExtension.entries` for per-export requirements, ownership, phase, units, disposal and verification. Regenerate all six architecture and comparison tables with `npm run catalog`. Keep peer consumers isolated.
+- Reserve app.rng for rules. Derive named presentation streams once. Replay fixed ticks with app.advanceTicks and compare authoritative state across builds. Device checks are separate from static planning and simulated hosts.
+- Use lowerCamelCase verbs for methods and descriptive parameters. Use `options`, `callback`, `dtMs`, `durationMs`, `rawDtMs` and explicit coordinate spaces. Use `createX` factories and paired lifecycle verbs. Keep documented overrides and existing public names stable.
+
 ## 4. Coding, Language & Extension Rules
 
 - **Source code language**: All identifiers, file names, inline comments, error messages, test descriptions, and commit messages MUST be in English.
-- **Documentation sync**: Update `docs/en/`, `docs/zh-CN/`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `src/**/*.d.ts` together whenever public APIs change.
+- **Documentation sync**: Update all six locales under `docs/`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `src/**/*.d.ts` together whenever public APIs change.
 - **Module format**: Pure ES Modules (`"type": "module"`) with explicit `.js` extensions on all relative imports (runs directly in browsers, Douyin Station, and Node.js without mandatory bundling).
 - **Formatting**: 2-space indent, LF endings, single quotes, semicolons, trailing commas in multiline literals, `const` over `let`, never `var`.
 - **Naming**: `kebab-case.js` files, `PascalCase` classes/interfaces, `camelCase` methods/vars, `UPPER_SNAKE_CASE` constants.
@@ -91,7 +111,7 @@ fizzjs/
   - New 2D display nodes MUST extend `Node2D`, rely only on public/protected extension hooks (`_measure`, `_layout`, `_update`, `_drawSelf`, `_setLayoutSize`, `destroyed`), respect `anchor` & `hitPadding`, and avoid per-frame allocations.
   - New layout containers MUST extend `LayoutNode`, collapse invisible children, stay hit-transparent by default, and respect child `margin` / `anchor`.
   - New host adapters MUST implement `HostAdapter` without leaking host globals or commercial/ad SDK fields into `core` or `2d`.
-  - Official optional packages live under `packages/*` (`@tinyfizz/fizzjs-*`), import only public `fizzjs/*` subpaths, and MUST NEVER increase core bundle size when unused.
+  - Official optional packages live under `packages/*` (`@tinyfizz/fizzjs-*`), use only public `fizzjs/*` paths to access the SDK, and MUST NEVER increase core bundle size when unused.
 
 ---
 
@@ -116,10 +136,14 @@ Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
 - Full `core` + `2d` + `juice` + `host/web`: **≤ 35 KB** gzip
 - `fizzjs/input` (pure keyboard/gamepad, zero 2D dep): **≤ 2 KB** gzip
 
+### Production import budgets
+
+`npm run check:size` measures minified ESM with gzip. Core and simulation-only each have a 7 KiB limit, input 2 KiB, core plus 2D 22 KiB, and the base stack with Juice and WebHost 28 KiB. Check the actual application separately including its renderer, target host and assets.
+
 ### Required Checks Before Finishing Any Change
 1. Run `node scripts/link-local.mjs` and `node scripts/check-contracts.mjs` (`npm run check`) — confirm 0 contract violations and all gzip budgets pass.
 2. Run `npm run test:all` (root + workspace package tests) — confirm 100% pass.
-3. Run `node scripts/verify-tarballs.mjs` (`npm run verify:pack`) — confirm all 4 packed tarballs pass isolated consumer verification.
+3. Run `node scripts/verify-tarballs.mjs` (`npm run verify:pack`) — confirm all packed workspace and root tarballs pass isolated consumer verification.
 4. Keep `src/**/*.d.ts`, `packages/*/src/*.d.ts`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/` in sync.
 5. For changes affecting `examples/douyin-station-demo`, sync `vendor/fizzjs` and verify with `douyin-interact-bridge-cli check` when available.
 

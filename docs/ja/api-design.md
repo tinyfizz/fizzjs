@@ -16,6 +16,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -40,6 +43,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -50,6 +55,8 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+
+[構成の選択とリプレイ](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
 
 ## 2. fizzjs/core
 
@@ -79,6 +86,14 @@ export interface AppOptions {
 - `createRng(seed)` → `next` / `range` / `int`
 
 シーンを外すと `scene.timers` と `scene.tweens` は自動的に消去されます。
+
+### `fizzjs/extensions`
+
+`fizzjs/extensions` の `createSimulationStep` を `SceneLike.update` または `Scene2D.onUpdate` に設定します。選択した処理を下記の順に同期実行し、ミリ秒からの変換は外部ライブラリとの境界で一度だけ行います。`afterFixedUpdate` で結果を記録します。例外が発生したら後続の処理を中止し、ステップの途中で実装を切り替えないでください。
+
+`input → decide → physics → resolve → present`
+
+`renderer: 'none'` の手動実行ではホストの型を維持します。自動実行には時計、画像の読み込みには画像ファクトリが必要です。安全領域内で HUD とワールドが消費しなかった押下だけが `unhandledPointerDown(designX, designY, id)` に届きます。実時間更新では例外時も `tickEnd` で後処理します。厳密なリプレイはフレームイベントを省きます。Station のネイティブ入力は `inputMode: 'native'`、ブラウザは `'dom'` を使えます。論理座標と DPR を分け、フォーカスを失ったらキー状態を消去します。
 
 ## 3. fizzjs/2d
 

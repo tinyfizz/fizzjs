@@ -72,10 +72,13 @@ export class Sprite extends Node2D {
 
     if (this._flashRemaining > 0 && this._flashColor) {
       ctx.save();
-      ctx.globalAlpha *= (this._flashRemaining / this._flashDuration) * 0.65;
-      ctx.fillStyle = this._flashColor;
-      ctx.fillRect(dx, dy, w, h);
-      ctx.restore();
+      try {
+        ctx.globalAlpha *= (this._flashRemaining / this._flashDuration) * 0.65;
+        ctx.fillStyle = this._flashColor;
+        ctx.fillRect(dx, dy, w, h);
+      } finally {
+        ctx.restore();
+      }
     }
   }
 }

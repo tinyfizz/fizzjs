@@ -18,6 +18,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -42,6 +45,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -56,6 +61,8 @@ export interface HostAdapter {
 ---
 
 ## 2. `fizzjs/core`
+
+[Selection and replay contracts](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
 
 ### `createApp(options)`
 
@@ -77,7 +84,7 @@ export interface AppOptions {
 
 Key members:
 - Lifecycle: `start()`, `stop()`, `pause()`, `resume()`, `mount(scene, { disposePrev? })` (commits after each fixed step or after the current update, input or render pass), `replaceScene(scene)`, `update(dtMs)`, `render()`, `step(dtMs)`, `cancelPointers(immediate?)`, `afterNextRender(fn)`, `track(item)` / `untrack(item)`, `destroy()`.
-- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'`, `'afterFixedUpdate'`, `'afterUpdate'`, `'afterRender'`.
+- Events: `app.on(event, fn)`, `app.once(event, fn)`, `app.off(event, fn)` for `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'`, `'afterFixedUpdate'`, `'afterUpdate'`, `'afterRender'`, `'tickEnd'`, `'unhandledPointerDown'`.
 - Subsystems: `app.layout` (`SafeLayout`, with `dp(pt)` & `sizeClass`), `app.metrics` (`ResponsiveMetrics`), `app.dp(pt)`, `app.assets` (`AssetLoader`), `app.tweens` (`TweenManager`), `app.timers` (`TimerManager`), `app.rng` (`Rng`), `app.timeScale`.
 
 ### `TimerManager`, `TweenManager`, `createRng`, `EventBus`
@@ -87,6 +94,14 @@ Key members:
 - **`EventBus`**: Lightweight `on` / `once` / `off` / `emit` / `clear`.
 
 ---
+
+### `fizzjs/extensions`
+
+Install `createSimulationStep` from `fizzjs/extensions` on `SceneLike.update` or `Scene2D.onUpdate`. Selected phases run synchronously in the order below. Convert milliseconds once at the provider boundary. Record results in `afterFixedUpdate`. If a phase throws, later phases stop. Never switch providers halfway through a tick.
+
+`input → decide → physics → resolve → present`
+
+Manual simulation with `renderer: 'none'` preserves the supplied host type. Starting the loop requires a clock. Loading images requires an image factory. A press reaches `unhandledPointerDown(designX, designY, id)` only after safe-area, HUD and world checks. Live updates emit `tickEnd` for cleanup even on simulation failure. Strict replay skips frame events. Station uses `inputMode: 'native'` for native touch or `'dom'` for a browser canvas. Keep logical coordinates independent of DPR and clear held input on blur.
 
 ## 3. `fizzjs/2d`
 
@@ -135,7 +150,7 @@ Call `juice.particles.clearEffects()` on reset to clear particles and floating t
 
 ---
 
-## 5. On-Demand Subpaths & Official Extensions (`v0.8.0`)
+## 5. On-Demand Subpaths & Official Extensions (`v0.9.0`)
 
 Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 

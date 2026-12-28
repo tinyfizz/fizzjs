@@ -1,497 +1,335 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { AssetLoader } from './assets.js';
-import { EventBus } from './events.js';
+import { EventBus, emitCleanup } from './events.js';
 import { createResponsiveMetrics } from './metrics.js';
 import { createRng } from './rng.js';
 import { SafeLayout } from './safe-layout.js';
-import { createScope } from './scope.js';
+import { createScope, mounts, finish } from './scope.js';
 import { TimerManager } from './timer.js';
 import { TweenManager } from './tween.js';
 
+const hosts = new WeakSet();
 const MAX_DT_MS = 100;
-const MAX_FIXED_STEPS_PER_FRAME = 5;
+const MAX_STEPS = 5;
 
-export function createApp(options) {
-  if (!options || !options.host) {
-    throw new Error('FizzJS: createApp requires a valid HostAdapter in options.host');
-  }
+function duration(value) {
+  if (!Number.isFinite(value) || value < 0) throw new RangeError('Expected finite nonnegative time');
+  return value;
+}
 
-  const host = options.host;
-  const designWidth = options.designWidth || 720;
-  const designHeight = options.designHeight || 1560;
-  const maxDpr = options.maxDpr || 2;
-  const fixedStepMs = options.fixedStepMs > 0 ? options.fixedStepMs : 0;
-  const fontFamily = options.fontFamily || 'sans-serif';
-
-  const events = new EventBus();
+export function createApp(options = {}) {
+  const { host, designWidth = 720, designHeight = 1560, maxDpr = 2, theme, renderer = '2d' } = options;
+  if (!host || hosts.has(host)) throw new Error('Expected an available host');
+  const fixed = duration(options.fixedStepMs ?? 0);
+  let scale = duration(options.timeScale ?? 1);
+  let limit = Infinity;
   const layout = new SafeLayout(designWidth, designHeight);
-  const metricOverrides = {
-    ...(options.theme && options.theme.metrics ? options.theme.metrics : null),
-    ...(options.uiScale !== undefined ? { uiScale: options.uiScale } : null),
-  };
-  const metrics = createResponsiveMetrics(layout, metricOverrides, () => {
-    events.emit('metricsChange', metrics);
-  });
-  const assets = new AssetLoader(host, options.theme || null);
+  const events = new EventBus();
+  const metrics = createResponsiveMetrics(layout, {
+    ...theme?.metrics, uiScale: options.uiScale ?? theme?.metrics?.uiScale,
+  }, () => events.emit('metricsChange', metrics));
+  const assets = new AssetLoader(host, theme);
   const tweens = new TweenManager();
   const timers = new TimerManager();
-  const rng = createRng(options.seed !== undefined ? options.seed : 0x6d2b79f5);
-
-  let timeScale = options.timeScale !== undefined ? Math.max(0, options.timeScale) : 1;
-  let activeScene = null;
-  let pendingMount = null;
-  let running = false;
-  let startedByLoop = false;
-  let paused = false;
-  let destroyed = false;
-  let userMuted = Boolean(host.audio && typeof host.audio.isMuted === 'function' && host.audio.isMuted());
-  let suspendedByVisibility = false;
-  let pausedByVisibility = false;
-  let inFrame = false;
+  const scope = createScope();
+  const subscriptions = createScope();
+  const queue = [];
+  let scene = null;
+  let pending;
   let mounting = false;
+  let busy = false;
+  let destroyed = false;
+  let muted = false;
+  let hidden = false;
+  let manualPause = false;
+  let paused = false;
+  let rendered = false;
+  let canvas, ctx = null;
+  let loop, frameId, lastTime;
+  let elapsed = 0, tickCount = 0, droppedMs = 0;
 
-  const syncAudioMute = () => {
-    if (host.audio && typeof host.audio.setMuted === 'function') {
-      host.audio.setMuted(userMuted || suspendedByVisibility);
+  function viewport(view = {}) {
+    layout.updateViewport(view?.width, view?.height, Math.min(view?.dpr || 1, maxDpr));
+    if (canvas) {
+      if (canvas.width !== layout.physicalWidth) canvas.width = layout.physicalWidth;
+      if (canvas.height !== layout.physicalHeight) canvas.height = layout.physicalHeight;
     }
-  };
-  let firstRendered = false;
-  let rafId = 0;
-  let lastTimeMs = 0;
-  let hasLastTime = false;
-  let accumulatorMs = 0;
-  const afterRenderQueue = [];
-  let appScope = null;
-
-  const canvas = host.canvas || (typeof host.getCanvas === 'function' ? host.getCanvas() : null);
-  if (!canvas) {
-    throw new Error('FizzJS: host adapter must provide canvas or getCanvas()');
   }
 
-  const rendererMode = options.renderer || '2d';
-
-  const applyViewport = (vp) => {
-    const safeVp = vp || { width: designWidth, height: designHeight, dpr: 1 };
-    const clampedDpr = Math.min(Math.max(1, safeVp.dpr || 1), maxDpr);
-    layout.updateViewport(safeVp.width, safeVp.height, clampedDpr);
-    if (rendererMode !== 'none') {
-      if (canvas.width !== layout.physicalWidth) {
-        canvas.width = layout.physicalWidth;
-      }
-      if (canvas.height !== layout.physicalHeight) {
-        canvas.height = layout.physicalHeight;
-      }
-    }
-  };
-
-  // Initialize backing canvas size before acquiring the 2D context
-  applyViewport(host.getViewport());
-  const ctx = rendererMode === 'none' ? null : canvas.getContext('2d');
-  if (rendererMode !== 'none' && !ctx) {
-    throw new Error('FizzJS: failed to acquire 2D rendering context from host canvas');
+  function safeArea(snapshot) {
+    layout.updateSafeArea(snapshot);
+    events.emit('safeAreaChange', layout);
   }
 
-  const initialSafeArea = host.getSafeArea ? host.getSafeArea() : null;
-  if (initialSafeArea) {
-    layout.updateSafeArea(initialSafeArea);
+  function syncPause() {
+    const next = hidden || manualPause;
+    if (destroyed || next === paused) return;
+    paused = next;
+    if (paused) app.cancelPointers(true);
+    else if (loop) lastTime = host.now();
+    events.emit(paused ? 'pause' : 'resume');
   }
 
-  // Serialize mount requests made by lifecycle callbacks. The newest request wins.
-  const flushPendingMount = () => {
-    if (mounting || !pendingMount) return;
+  function detach(dispose) {
+    const prev = scene;
+    scene = null;
+    const lifetime = mounts.get(prev);
+    lifetime.closing = true;
+    finish([
+      () => prev.onUnmount?.(),
+      () => lifetime.flush(),
+      () => prev.timers?.clear(),
+      () => prev.tweens?.clear(),
+      () => { if (dispose) prev.dispose?.(); },
+      () => mounts.delete(prev),
+    ]);
+  }
+
+  function flush() {
+    if (mounting || !pending) return;
     mounting = true;
     try {
-      while (pendingMount && !destroyed) {
-        const { scene, disposePrev } = pendingMount;
-        pendingMount = null;
-        const prev = activeScene;
-        if (scene === prev || scene?.destroyed) continue;
+      while (pending && !destroyed) {
+        const { next, dispose } = pending;
+        pending = null;
+        const prev = scene;
+        if (prev === next || next?.destroyed) continue;
+        if (next && mounts.has(next)) throw new Error('Scene already mounted');
         if (prev) {
-          activeScene = null;
-          prev.onUnmount?.();
-          prev.tweens?.clear();
-          prev.timers?.clear();
-          if (disposePrev) prev.dispose?.();
+          detach(dispose);
           if (destroyed) return;
-          if (pendingMount && (pendingMount.scene?.destroyed || (disposePrev && pendingMount.scene === prev))) {
-            pendingMount = null;
+          if (pending && (pending.next?.destroyed || (dispose && pending.next === prev))) pending = null;
+          if (pending) continue;
+        }
+        if (next && !next.destroyed) {
+          if (mounts.has(next)) throw new Error('Scene already mounted');
+          const lifetime = createScope();
+          mounts.set(next, lifetime);
+          scene = next;
+          try {
+            next.onMount?.(app);
+          } catch (error) {
+            if (scene) finish([() => detach(false)], error);
+            throw error;
           }
-          if (pendingMount) continue;
         }
-        activeScene = scene?.destroyed ? null : scene;
-        activeScene?.onMount?.(app);
-        if (!destroyed && (!pendingMount || pendingMount.scene === activeScene)) {
-          events.emit('sceneChange', activeScene, prev);
-        }
+        if (!destroyed && (!pending || pending.next === scene)) events.emit('sceneChange', scene, prev);
       }
     } finally {
+      pending = null;
       mounting = false;
     }
-  };
+  }
 
-  const handlePointer = (evt) => {
-    if (destroyed || paused || suspendedByVisibility || !activeScene || !evt) return;
-    const sx = evt.clientX !== undefined ? evt.clientX : evt.x;
-    const sy = evt.clientY !== undefined ? evt.clientY : evt.y;
-    if (!Number.isFinite(sx) || !Number.isFinite(sy)) return;
-    const pt = layout.screenToDesign(sx, sy);
-    if (!layout.isPointInteractive(pt.x, pt.y) && evt.type === 'down') {
-      return;
-    }
-    const outerFrame = inFrame;
-    inFrame = true;
+  function pass(fn, value) {
+    const outer = busy;
+    busy = true;
     try {
-      if (typeof activeScene._handlePointer === 'function') {
-        activeScene._handlePointer(evt.type, pt.x, pt.y, evt.id || 0, layout);
-      }
-    } finally {
-      inFrame = outerFrame;
+      fn(value);
+    } catch (error) {
+      busy = outer;
+      if (!busy && pending) finish([flush], error);
+      throw error;
     }
-    if (!outerFrame) flushPendingMount();
-  };
-
-  const unsubs = [];
-  if (host.onResize) {
-    unsubs.push(
-      host.onResize((vp) => {
-        if (destroyed) return;
-        applyViewport(vp);
-        if (host.getSafeArea && !host.onSafeAreaChange) {
-          layout.updateSafeArea(host.getSafeArea());
-          events.emit('safeAreaChange', layout);
-        }
-        events.emit('resize', layout);
-      }),
-    );
-  }
-  if (host.onSafeAreaChange) {
-    unsubs.push(
-      host.onSafeAreaChange((sa) => {
-        if (destroyed) return;
-        layout.updateSafeArea(sa);
-        events.emit('safeAreaChange', layout);
-      }),
-    );
-  }
-  if (host.onVisibilityChange) {
-    unsubs.push(
-      host.onVisibilityChange((visible) => {
-        if (destroyed) return;
-        if (visible) {
-          suspendedByVisibility = false;
-          syncAudioMute();
-          if (pausedByVisibility) {
-            pausedByVisibility = false;
-            app.resume();
-          }
-        } else {
-          suspendedByVisibility = true;
-          syncAudioMute();
-          if (!paused) {
-            pausedByVisibility = true;
-            app.pause();
-          }
-        }
-      }),
-    );
-  }
-  if (host.onMuteChange) {
-    unsubs.push(
-      host.onMuteChange((muted) => {
-        if (destroyed) return;
-        userMuted = Boolean(muted);
-        syncAudioMute();
-        events.emit('muteChange', userMuted);
-      }),
-    );
-  }
-  if (host.onPointer) {
-    unsubs.push(host.onPointer(handlePointer));
+    busy = outer;
+    if (!busy) flush();
   }
 
-  const updateWorld = (dtMs) => {
+  function pointer(event) {
+    if (paused || mounting || !event) return;
+    const { type, id = 0, clientX = event.x, clientY = event.y } = event;
+    if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return;
+    const { x, y } = layout.screenToDesign(clientX, clientY);
+    const down = type === 'down';
+    if (down && !layout.isPointInteractive(x, y)) return;
+    if (!scene?.handlePointer?.(type, x, y, id, layout) && down && !destroyed && !paused && !pending) {
+      events.emit('unhandledPointerDown', x, y, id);
+    }
+  }
+
+  function simulate(dtMs) {
+    tickCount++;
     timers.update(dtMs);
-    if (destroyed) return;
-    tweens.update(dtMs);
-    if (destroyed) return;
-    if (activeScene) {
-      if (activeScene.timers) activeScene.timers.update(dtMs);
-      if (destroyed) return;
-      if (activeScene.tweens) activeScene.tweens.update(dtMs);
-      if (destroyed) return;
-      if (typeof activeScene._update === 'function') {
-        activeScene._update(dtMs);
-      }
+    if (!destroyed) tweens.update(dtMs);
+    scene?.timers?.update(dtMs);
+    scene?.tweens?.update(dtMs);
+    scene?.update?.(dtMs);
+    if (fixed && !destroyed) {
+      events.emit('afterFixedUpdate', dtMs);
+      flush();
     }
-  };
+  }
 
-  const stepSimulation = (dtMs) => {
-    events.emit('beforeTick', dtMs);
-    if (destroyed) return;
-    const scaledDt = dtMs * timeScale;
-    if (fixedStepMs > 0) {
-      accumulatorMs += scaledDt;
-      let steps = 0;
-      while (!destroyed && !paused && accumulatorMs >= fixedStepMs && steps < MAX_FIXED_STEPS_PER_FRAME) {
-        updateWorld(fixedStepMs);
-        if (!destroyed) events.emit('afterFixedUpdate', fixedStepMs);
-        flushPendingMount();
-        accumulatorMs -= fixedStepMs;
-        steps += 1;
+  function update(dtMs) {
+    duration(dtMs);
+    try { advance(dtMs); } catch (error) { return emitCleanup(events, 'tickEnd', error); }
+    emitCleanup(events, 'tickEnd');
+  }
+
+  function advance(dtMs) {
+    const real = Math.min(dtMs, MAX_DT_MS);
+    events.emit('beforeTick', real);
+    if (paused || destroyed) return;
+    const scaled = duration(real * app.timeScale);
+    droppedMs += (dtMs - real) * app.timeScale;
+    if (fixed) {
+      elapsed += scaled;
+      // Snap only numerical residue near an exact tick, including at the catch-up limit.
+      const tolerance = fixed * 1e-12;
+      for (let i = 0; i < MAX_STEPS && elapsed + tolerance >= fixed && !destroyed && !paused; i++) {
+        elapsed = Math.max(0, elapsed - fixed);
+        simulate(fixed);
       }
-      if (steps === MAX_FIXED_STEPS_PER_FRAME && accumulatorMs > fixedStepMs) {
-        accumulatorMs = 0;
+      if (elapsed + tolerance >= fixed) {
+        const rest = (elapsed + tolerance) % fixed;
+        droppedMs += elapsed + tolerance - rest;
+        elapsed = Math.max(0, rest - tolerance);
       }
-    } else {
-      updateWorld(scaledDt);
-    }
-    if (!destroyed) events.emit('afterUpdate', scaledDt);
-  };
+    } else simulate(scaled);
+    if (!destroyed) events.emit('afterUpdate', scaled);
+  }
 
-  const finalizeFrame = (didRender, readyCount) => {
-    if (destroyed) return;
-    if (!inFrame) flushPendingMount();
-    if (destroyed || !didRender) return;
+  function draw() {
+    scene.render(ctx, layout);
+    if (!destroyed) events.emit('afterRender', ctx, layout);
+  }
 
-    if (!firstRendered) {
-      firstRendered = true;
+  function render() {
+    if (mounting || !ctx || !scene?.render) return;
+    const count = queue.length;
+    pass(draw);
+    if (!rendered && !destroyed) {
+      rendered = true;
       events.emit('firstRender');
     }
-
-    if (!destroyed && readyCount) {
-      const callbacks = afterRenderQueue.splice(0, readyCount);
-      for (let i = 0; !destroyed && i < callbacks.length; i++) {
-        callbacks[i]();
-      }
+    if (count) for (const fn of queue.splice(0, count)) {
+      if (!destroyed) fn();
     }
-  };
+  }
 
-  const renderOnly = () => {
-    if (destroyed) return;
-    const readyCount = afterRenderQueue.length;
-    let didRender = false;
-    const outerFrame = inFrame;
-    inFrame = true;
-    try {
-      if (!destroyed && ctx && activeScene && typeof activeScene._render === 'function') {
-        activeScene._render(ctx, layout);
-        didRender = true;
-        if (!destroyed) events.emit('afterRender', ctx, layout);
-      }
-    } finally {
-      inFrame = outerFrame;
-    }
-    finalizeFrame(didRender, readyCount);
-  };
-
-  const runUpdate = (dtMs) => {
-    if (destroyed) return;
-    const outerFrame = inFrame;
-    inFrame = true;
-    try {
-      stepSimulation(dtMs);
-    } finally {
-      inFrame = outerFrame;
-    }
-    if (!outerFrame) flushPendingMount();
-  };
-
-  const renderFrame = (dtMs) => {
-    runUpdate(dtMs);
-    renderOnly();
-  };
-
-  const tick = (nowMs) => {
-    if (!running || destroyed) return;
-    rafId = host.requestFrame(tick);
-    if (paused) {
-      lastTimeMs = nowMs;
-      hasLastTime = true;
-      return;
-    }
-    const rawDt = hasLastTime ? nowMs - lastTimeMs : 16.67;
-    lastTimeMs = nowMs;
-    hasLastTime = true;
-    const dtMs = Math.max(0, Math.min(rawDt, MAX_DT_MS));
-    renderFrame(dtMs);
-  };
+  function manual() {
+    if (loop || busy || mounting) throw new Error('Simulation clock is busy');
+    return !destroyed && !paused;
+  }
 
   const app = {
-    host,
-    ctx,
-    layout,
-    metrics,
-    assets,
-    tweens,
-    timers,
-    rng,
-    designWidth,
-    designHeight,
-    fontFamily,
-    dp(pt) {
-      return metrics.dp(pt);
-    },
-
-    get scene() {
-      return activeScene;
-    },
-
-    get isRunning() {
-      return running;
-    },
-
-    get isPaused() {
-      return paused;
-    },
-
-    get timeScale() {
-      return timeScale;
-    },
-
-    set timeScale(v) {
-      timeScale = Math.max(0, Number(v) || 0);
-    },
-
-    on(event, fn) {
-      return events.on(event, fn);
-    },
-
-    once(event, fn) {
-      return events.once(event, fn);
-    },
-
-    off(event, fn) {
-      events.off(event, fn);
-    },
-
+    host, layout, metrics, assets, tweens, timers, designWidth, designHeight,
+    rng: createRng(options.seed),
+    fontFamily: options.fontFamily || 'sans-serif',
+    dp: metrics.dp,
+    get ctx() { return ctx; },
+    get scene() { return scene; },
+    get tickCount() { return tickCount; },
+    get droppedMs() { return droppedMs; },
+    get isRunning() { return !!loop; },
+    get isPaused() { return paused; },
+    get timeScale() { return Math.min(scale, limit); },
+    set timeScale(value) { scale = duration(value); },
+    get baseTimeScale() { return scale; },
+    setTimeScaleLimit(value) { limit = value == null ? Infinity : duration(value); },
+    on: events.on.bind(events),
+    once: events.once.bind(events),
+    off: events.off.bind(events),
     track(item) {
-      if (destroyed) {
-        const tmp = createScope('FizzJS app');
-        tmp.track(item);
-        tmp.flush();
-        return item;
-      }
-      if (!appScope) appScope = createScope('FizzJS app');
-      return appScope.track(item);
+      scope.track(item);
+      if (destroyed) scope.flush();
+      return item;
     },
-
-    untrack(item) {
-      if (appScope) appScope.untrack(item);
+    untrack: scope.untrack,
+    mount(next, options) {
+      if (destroyed || next?.destroyed) return;
+      if (next != null && typeof next !== 'object') throw new TypeError('Expected a scene');
+      pending = { next: next ?? null, dispose: options?.disposePrev };
+      if (!busy) flush();
     },
-
-    mount(nextScene, opts) {
-      if (destroyed || nextScene?.destroyed) return;
-      pendingMount = { scene: nextScene || null, disposePrev: Boolean(opts?.disposePrev) };
-      if (!inFrame) flushPendingMount();
-    },
-
-    replaceScene(nextScene) {
-      app.mount(nextScene, { disposePrev: true });
-    },
-
-    cancelPointers(immediate = false) {
-      if (activeScene && typeof activeScene.cancelPointers === 'function') {
-        activeScene.cancelPointers(immediate);
-      }
-    },
-
+    replaceScene(next) { app.mount(next, { disposePrev: true }); },
+    cancelPointers(immediate = false) { scene?.cancelPointers?.(immediate); },
     start() {
-      if (destroyed || running) return;
-      running = true;
-      startedByLoop = true;
-      paused = false;
-      lastTimeMs = host.now();
-      hasLastTime = true;
-      rafId = host.requestFrame(tick);
+      if (destroyed || loop) return;
+      if (busy || mounting || !host.now || !host.requestFrame || !host.cancelFrame) {
+        throw new Error('Expected an available host clock');
+      }
+      lastTime = host.now();
+      function tick(now) {
+        if (loop !== tick) return;
+        frameId = host.requestFrame(tick);
+        const delta = now - lastTime;
+        if (Number.isFinite(now)) lastTime = now;
+        if (paused || !Number.isFinite(delta)) return;
+        pass(update, Math.max(0, delta));
+        render();
+      }
+      frameId = host.requestFrame(tick);
+      loop = tick;
     },
-
     stop() {
-      if (!running) return;
-      running = false;
-      startedByLoop = false;
-      if (rafId) {
-        host.cancelFrame(rafId);
-        rafId = 0;
-      }
+      if (!loop) return;
+      loop = null;
+      host.cancelFrame(frameId);
     },
-
-    pause() {
-      if (destroyed || paused) return;
-      paused = true;
-      app.cancelPointers(true);
-      events.emit('pause');
-    },
-
-    resume() {
-      if (destroyed) return;
-      const wasPaused = paused;
-      paused = false;
-      lastTimeMs = host.now();
-      hasLastTime = true;
-      if (startedByLoop && !running) {
-        app.start();
-      }
-      if (wasPaused) {
-        events.emit('resume');
-      }
-    },
-
+    pause() { manualPause = true; syncPause(); },
+    resume() { manualPause = false; syncPause(); },
     afterNextRender(fn) {
-      if (!destroyed && typeof fn === 'function') {
-        afterRenderQueue.push(fn);
+      if (ctx && !destroyed && typeof fn === 'function') queue.push(fn);
+    },
+    update(dtMs = 16.67) { if (manual()) pass(update, dtMs); },
+    render,
+    step(dtMs = 16.67) {
+      if (manual()) {
+        pass(update, dtMs);
+        render();
       }
     },
-
-    update(dtMs = 16.67) {
-      if (destroyed || paused) return;
-      runUpdate(Math.max(0, Math.min(dtMs, MAX_DT_MS)));
+    advanceTicks(count) {
+      if (!fixed || !Number.isSafeInteger(count) || count < 0) throw new RangeError('Expected fixed step and tick count');
+      while (count-- && manual()) pass(simulate, fixed);
     },
-
-    render() {
-      renderOnly();
-    },
-
-    step(dtMs = 16.67) {
-      if (destroyed || paused) return;
-      renderFrame(Math.max(0, Math.min(dtMs, MAX_DT_MS)));
-    },
-
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      app.stop();
-      pendingMount = null;
-      const sceneToDispose = activeScene;
-      activeScene = null;
-      try {
-        if (sceneToDispose) {
-          if (typeof sceneToDispose.onUnmount === 'function') {
-            sceneToDispose.onUnmount();
-          }
-          if (typeof sceneToDispose.dispose === 'function') {
-            sceneToDispose.dispose();
-          }
-        }
-      } finally {
-        if (appScope) appScope.flush();
-        tweens.clear();
-        timers.clear();
-        assets.clear();
-        events.clear();
-        afterRenderQueue.length = 0;
-        for (let i = 0; i < unsubs.length; i++) {
-          if (typeof unsubs[i] === 'function') {
-            try { unsubs[i](); } catch (_err) {}
-          }
-        }
-        unsubs.length = 0;
-        if (typeof host.dispose === 'function') {
-          host.dispose();
-        }
-      }
+      queue.length = 0;
+      finish([
+        app.stop, () => { if (scene) detach(true); }, scope.flush, subscriptions.flush,
+        () => timers.clear(), () => tweens.clear(), () => assets.clear(), () => events.clear(),
+        () => host.dispose?.(), () => hosts.delete(host),
+      ]);
     },
   };
 
+  hosts.add(host);
+  try {
+    muted = !!host.audio?.isMuted?.();
+    if (renderer === '2d') {
+      canvas = host.canvas || host.getCanvas?.();
+      if (!canvas) throw new Error('FizzJS: host adapter must provide canvas or getCanvas()');
+    } else if (renderer !== 'none') throw new Error('Unknown renderer');
+    viewport(host.getViewport?.());
+    if (canvas) {
+      ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('FizzJS: failed to acquire 2D rendering context from host canvas');
+    }
+    layout.updateSafeArea(host.getSafeArea?.());
+    const listen = (key, fn) => subscriptions.track(host[key]?.((arg) => { if (!destroyed) fn(arg); }));
+    listen('onResize', (view) => {
+      viewport(view);
+      if (host.getSafeArea && !host.onSafeAreaChange) safeArea(host.getSafeArea());
+      events.emit('resize', layout);
+    });
+    listen('onSafeAreaChange', safeArea);
+    listen('onVisibilityChange', (visible) => {
+      hidden = !visible;
+      host.audio?.setMuted?.(muted || hidden);
+      syncPause();
+    });
+    listen('onMuteChange', (value) => {
+      muted = !!value;
+      host.audio?.setMuted?.(muted || hidden);
+      events.emit('muteChange', muted);
+    });
+    listen('onPointer', (event) => pass(pointer, event));
+  } catch (error) {
+    finish([app.destroy], error);
+  }
   return app;
 }

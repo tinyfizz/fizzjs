@@ -1,5 +1,7 @@
 # FizzJS · 概要
 
+FizzJS `v0.9.0` · [Rig `v0.2.0`](./character-animation.md)
+
 AI と作る、DOM に依存しない軽量 2D ゲームエンジン
 
 JavaScript でブラウザやミニゲーム向けのゲームを開発。必要に応じてボーンアニメーション、着せ替え、エフェクトを追加できます。

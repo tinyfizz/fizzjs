@@ -5,6 +5,14 @@ All notable changes to **`@tinyfizz/fizzjs-effects`** will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Restore hit stop on failed live ticks. Retry failed mask allocation and release other resources even when disposal throws.
+- Use public node properties and the createMask option for liquid surfaces. Restore Canvas state after failed masks and particle draws.
+- Added capability metadata and bounded the FizzJS peer range to 0.9.x.
+- Isolate particle streams and keep gameplay speed changes across hit stop. Use the public createMask option.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

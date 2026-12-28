@@ -2,6 +2,8 @@
 
 A single-file API, coordinate, layout, and contract reference for developers and AI agents.
 
+Target `fizzjs@0.9.0` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
+
 [Choose a game template](./skills/fizzjs/references/templates.md) · [Run gameplay acceptance](./skills/fizzjs/references/testing.md) · [Repair a failure](./skills/fizzjs/references/troubleshooting.md)
 
 [Benchmark gameplay and rendering](./skills/fizzjs/references/performance.md) with `npm run benchmark` in a checkout. Use `npm run check:perf` for reproducible operation budgets.
@@ -46,8 +48,17 @@ import {
   - `app.update(dtMs)` / `app.render()` — Decoupled simulation and single-pass render for external RAF hosts (`app.step(dtMs)` runs both).
   - `app.start()` / `app.stop()` / `app.pause()` / `app.resume()` / `app.step(dtMs)` / `app.destroy()` (`resume()` only restarts internal RAF if started via `start()`).
   - `app.afterNextRender(fn)` — Fires once after the next actual draw that begins after registration (use for `dy.deferFeedReady()` / `firstFrameReady`).
-  - `app.on(event, fn)` / `app.once(event, fn)` / `app.off(event, fn)` — Events: `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'` (`rawDtMs`), `'afterFixedUpdate'` (`fixedStepMs`), `'afterUpdate'` (`scaledDtMs`), `'afterRender'` (`ctx, layout`).
+  - `app.on(event, fn)` / `app.once(event, fn)` / `app.off(event, fn)` — Events: `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'` (`rawDtMs`), `'afterFixedUpdate'` (`fixedStepMs`), `'tickEnd'` (live frame cleanup), `'unhandledPointerDown'` (`designX, designY, id` after HUD/world), `'afterUpdate'` (`scaledDtMs`), `'afterRender'` (`ctx, layout`).
   - `app.track(item)` / `app.untrack(item)` — App-scoped LIFO automatic cleanup on `app.destroy()`.
+
+### Ownership and replay
+
+- Give each app a distinct host and scene. Destruction disposes the host. A plain `SceneLike` uses public `update(dtMs)`, `render(ctx, layout)` and `handlePointer(type, x, y, id, layout)` as needed. Observe typed `AppEvents`. Use one writer per input channel and Rig controller.
+- For a manual simulation, `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` needs no display or scheduling. Automatic mode needs a clock and frame callbacks. Never mix manual and automatic drivers.
+- `app.advanceTicks(count)` requires a positive fixed step and a nonnegative integer count. It runs simulation and `afterFixedUpdate`, independent of real-time scaling, frame events and drawing. Live frames accept 100 ms and at most five fixed steps. Track simulated steps via `app.tickCount` and discarded scaled time via `app.droppedMs`.
+- Setting `app.timeScale` changes `app.baseTimeScale`. The getter returns the effective rate capped by `app.setTimeScaleLimit(limit)`. Assign one owner to the cap and clear it with `null`.
+- Keep `app.rng` for rules. Create each visual stream once via `app.rng.fork('visual')`. The same seed and name reproduce the sequence without consuming the parent stream.
+- Choose modules per target with the [planner](./skills/fizzjs/scripts/select-modules.mjs). Provide observed features via `--evidence=probe.json`. Only `verified` returns imports. Resolve `review` or `blocked` first. Accept `keep-engine` for existing engines without a reuse case.
 
 ### `TweenManager` & `Ease`
 - `scene.tweens.to(target, props, durationMs, ease)` → `TweenHandle` (`.onComplete(fn)`, `.cancel()`, `.active`)
@@ -169,6 +180,9 @@ const { x, y, direction, confirm, cancel, confirmJustPressed, cancelJustPressed,
 - Safe zero-DOM no-op on touch-only hosts without `onKey` / `getGamepad`.
 
 ### `fizzjs/storage` (Cross-Host Persistence)
+
+Choose a unique nonempty namespace without colons (default `fizzjs`). `storage.clear()` removes only this namespace. Hosts without key enumeration reserve its empty key for an index. Check `storage.temporary` for memory fallback. Catch quota and serialization errors.
+
 ```js
 import { createStorage } from 'fizzjs/storage';
 
@@ -282,7 +296,19 @@ Never use inside game scenes or engine core:
 
 ---
 
+### Instance ownership and independent renderers
+
+Use `createSimulationStep({ input, decide, physics, resolve, present })` from `fizzjs/extensions`. Install the returned synchronous callback on `SceneLike.update` or `Scene2D.onUpdate`. Omit unused phases. Each receives `dtMs` in the listed order. Convert units once in the provider. A thrown phase stops later phases. Record completed steps with `afterFixedUpdate`. A manual `renderer: 'none'` app preserves the supplied host type. Automatic start requires a clock and image loading requires an image factory.
+
+`HostAdapter.onBlur` and `onFocus` are optional subscriptions. Station prefers native touch and supports explicit `inputMode: 'native'` or `'dom'` for the browser preview. See [bridge delivery](./skills/fizzjs/references/bridge-delivery.md) and [selection evidence](./skills/fizzjs/references/modules.md). Verify the selected build, runtime and device independently.
+
+`createMountScope(scene)` from `fizzjs/extensions` captures a mounted scene. `scope.own(value, release)` returns the value or releases stale results immediately and returns null. Check `scope.isCurrent()` before other side effects. `scope.dispose()` releases in reverse order. Use `node.getRenderChildren()` for borrowed read-only render order.
+
+`renderer: 'none'` skips canvas access in core. Use `createWebHost({ canvas, pointerInput: false, keyboardInput: false })` to leave pointer and keyboard capture to another renderer. Advance simulation once per external frame with `app.update(dtMs)`. See [the integration guide](./skills/fizzjs/references/extensions.md) and [available packages](./skills/fizzjs/assets/extensions.json). Rig controllers accept optional `phase` set to `pose` or `constraint`. `LiquidSurface2D` accepts a `createMask` factory.
+
 ## 7. Official Extensions & Third-Party SDK Ecosystem
+
+Keep the existing project integration when it satisfies the target host. In new projects use `stepBody` for simple motion, `host.audio?.playSfx(key)` for mapped sound files and `createAudioSynth` for procedural effects on Web Audio hosts. Select one provider at scene or app creation. The [instance override example](./skills/fizzjs/assets/bounce-scene.mjs) accepts game-defined callbacks. These options belong to the example. See [module selection and ownership](./skills/fizzjs/references/modules.md).
 
 Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabilities, pick from the matrix below based on **target runtime**:
 
@@ -291,7 +317,7 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 | **Spring physics, squash/stretch, micro-anim, paperdoll** | `@tinyfizz/fizzjs-motion` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
 | **HitStop, Trail2D, ScreenFX2D, safe mask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D** | `@tinyfizz/fizzjs-effects` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
 | **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
-| **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `afterFixedUpdate`) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
+| **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `createSimulationStep` physics phase) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
 | **2D skeletal animation and layered characters** | `@tinyfizz/fizzjs-rig` | `Rig2D` with `Bone2D` attachments | ✅ | ✅ |
 | **Spine animation assets** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
 | **3D / WebGL shaders + FizzJS safe-area HUD** | `three` / `pixi.js` (dual-canvas + `app.update`/`render`) | Dual-canvas bridge | ✅ | ❌ Not for strict C2D-only containers |

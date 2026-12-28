@@ -16,6 +16,9 @@ export interface HostAudioAdapter {
 }
 
 export interface HostStorageAdapter {
+  readonly temporary?: boolean;
+  readonly length?: number;
+  key?(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -40,6 +43,8 @@ export interface HostAdapter {
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  onFocus?(callback: () => void): () => void;
+  onBlur?(callback: () => void): () => void;
   onKey?(callback: (event: HostKeyEvent) => void): () => void;
   getGamepad?(index?: number): HostGamepadState | null;
   dispose?(): void;
@@ -50,6 +55,8 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+
+[Seleção e reprodução](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
 
 ## 2. fizzjs/core
 
@@ -79,6 +86,14 @@ Monte a cena com `app.mount(scene)` e inicie com `start()`. `pause()` cancela os
 - `createRng(seed)` → `next` / `range` / `int`
 
 Ao desmontar a cena, `scene.timers` e `scene.tweens` são limpos automaticamente.
+
+### `fizzjs/extensions`
+
+Atribua `createSimulationStep` de `fizzjs/extensions` a `SceneLike.update` ou `Scene2D.onUpdate`. As fases escolhidas são síncronas e seguem a ordem abaixo. Converta os milissegundos apenas uma vez ao chamar a biblioteca. Registre o resultado em `afterFixedUpdate`. Uma exceção interrompe as fases seguintes. Evite trocar de provedor no meio da etapa.
+
+`input → decide → physics → resolve → present`
+
+Com `renderer: 'none'`, a simulação manual preserva o tipo do host. A execução automática exige um relógio e o carregamento de imagens exige uma fábrica de imagens. Apenas os toques na área segura que o HUD e o mundo não consomem chegam a `unhandledPointerDown(designX, designY, id)`. Em tempo real, `tickEnd` permite a limpeza mesmo após uma falha. A reprodução estrita ignora eventos de quadro. Station aceita `inputMode: 'native'` para toque nativo e `'dom'` para o navegador. Separe coordenadas lógicas do DPR e limpe as teclas pressionadas ao perder o foco.
 
 ## 3. fizzjs/2d
 

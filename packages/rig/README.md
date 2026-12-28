@@ -1,5 +1,7 @@
 # @tinyfizz/fizzjs-rig
 
+Use `fizzjs@0.9.0` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+
 An optional zero-DOM, zero-WASM 2D skeletal animation runtime for **FizzJS**. Attach layered PNG sprites or Canvas 2D nodes to bones, then drive them with poses, clips and procedural controllers. Define the skeleton in JavaScript or a FizzJS manifest. Visual timeline editing requires a separate tool.
 
 [Build a blinking character that jumps on tap](https://fizzjs.tinyfizz.com/en/character-animation.html) · [2D 角色动画](https://fizzjs.tinyfizz.com/zh-CN/character-animation.html)

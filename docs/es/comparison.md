@@ -22,11 +22,15 @@ Para cambiar atuendos o animar por fotogramas, usa `Paperdoll2D` o `SpriteAnimat
 
 Ejecuta `node scripts/check-contracts.mjs` para comprobar los límites de gzip del código sin minificar.
 
-| FizzJS | gzip |
-| --- | --- |
-| `fizzjs/core` | ≤ 9 KiB |
-| + `fizzjs/2d` | ≤ 26 KiB |
-| + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
-| `fizzjs/input` | ≤ 2 KiB |
+<!-- fizzjs:budgets -->
+
+| FizzJS | Límite gzip (KiB) | Fuente (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 [Primeros pasos](./getting-started.md) · [Arquitectura](./architecture.md)

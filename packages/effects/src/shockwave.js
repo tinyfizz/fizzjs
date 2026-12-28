@@ -49,7 +49,7 @@ export class Shockwave2D extends Node2D {
     return n;
   }
 
-  emit(opts = {}) {
+  emit(options = {}) {
     let slot = null;
     for (let i = 0; i < this._rings.length; i++) {
       if (!this._rings[i].active) {
@@ -65,18 +65,18 @@ export class Shockwave2D extends Node2D {
       }
     }
     slot.active = true;
-    slot.x = Number.isFinite(opts.x) ? opts.x : 0;
-    slot.y = Number.isFinite(opts.y) ? opts.y : 0;
-    slot.startRadius = Math.max(0, opts.startRadius !== undefined ? opts.startRadius : 12);
-    slot.endRadius = Math.max(slot.startRadius, opts.endRadius !== undefined ? opts.endRadius : 140);
-    slot.color = opts.color || '#ffffff';
-    slot.lineWidth = Math.max(0.5, opts.lineWidth !== undefined ? opts.lineWidth : 8);
-    slot.startAlpha = Math.max(0, Math.min(1, opts.startAlpha !== undefined ? opts.startAlpha : 0.9));
+    slot.x = Number.isFinite(options.x) ? options.x : 0;
+    slot.y = Number.isFinite(options.y) ? options.y : 0;
+    slot.startRadius = Math.max(0, options.startRadius !== undefined ? options.startRadius : 12);
+    slot.endRadius = Math.max(slot.startRadius, options.endRadius !== undefined ? options.endRadius : 140);
+    slot.color = options.color || '#ffffff';
+    slot.lineWidth = Math.max(0.5, options.lineWidth !== undefined ? options.lineWidth : 8);
+    slot.startAlpha = Math.max(0, Math.min(1, options.startAlpha !== undefined ? options.startAlpha : 0.9));
     slot.life = 0;
-    slot.durationMs = Math.max(16, opts.durationMs !== undefined ? opts.durationMs : 380);
-    slot.blendMode = opts.blendMode === 'lighter' ? 'lighter' : 'source-over';
-    slot.easing = opts.easing || 'cubicOut';
-    slot.glow = opts.glow !== undefined ? Boolean(opts.glow) : true;
+    slot.durationMs = Math.max(16, options.durationMs !== undefined ? options.durationMs : 380);
+    slot.blendMode = options.blendMode === 'lighter' ? 'lighter' : 'source-over';
+    slot.easing = options.easing || 'cubicOut';
+    slot.glow = options.glow !== undefined ? Boolean(options.glow) : true;
     return true;
   }
 

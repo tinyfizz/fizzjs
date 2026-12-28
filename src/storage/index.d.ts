@@ -7,6 +7,7 @@ export interface StorageOptions {
 }
 
 export interface StorageClient {
+  readonly temporary: boolean;
   get(key: string, fallback?: string | null): string | null;
   set(key: string, value: string | number | boolean): void;
   remove(key: string): void;

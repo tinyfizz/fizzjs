@@ -44,12 +44,16 @@ FizzJS 提供动画运行时。若制作流程依赖可视化绑骨或时间轴�
 
 由 `node scripts/check-contracts.mjs` 针对**未压缩源码**持续校验：
 
-| 使用场景 | 预算上限（gzip） | 当前未压缩源码实测 |
-| :--- | :---: | :---: |
-| `fizzjs/core` | **≤ 9 KiB** | **~8.47 KiB** |
-| `fizzjs/core` + `fizzjs/2d`（含声明式布局与多行中文） | **≤ 26 KiB** | **~25.63 KiB** |
-| 完整 `core` + `2d` + `juice` + `host/web` | **≤ 35 KiB** | **~31.28 KiB** |
-| `fizzjs/input`（纯键盘/手柄，零 2D 依赖） | **≤ 2 KiB** | **~1.31 KiB** |
+<!-- fizzjs:budgets -->
+
+| FizzJS | 上限 gzip (KiB) | 源码 (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 ---
 

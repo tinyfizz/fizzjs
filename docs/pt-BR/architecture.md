@@ -72,11 +72,97 @@ Com passo fixo, a última solicitação de troca de cena é aplicada após `afte
 
 Execute `node scripts/check-contracts.mjs` para conferir os limites de gzip do código sem minificação.
 
-| FizzJS | gzip |
-| --- | --- |
-| `fizzjs/core` | ≤ 9 KiB |
-| + `fizzjs/2d` | ≤ 26 KiB |
-| + `fizzjs/juice` + `fizzjs/host/web` | ≤ 35 KiB |
-| `fizzjs/input` | ≤ 2 KiB |
+<!-- fizzjs:budgets -->
+
+| FizzJS | Limite gzip (KiB) | Código (KiB) | gzip (KiB) |
+| --- | --- | --- | --- |
+| `fizzjs/core` | 9 | 33.51 | 8.94 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
+| `fizzjs/input` | 2 | 5.31 | 1.67 |
+
+<!-- /fizzjs:budgets -->
 
 O limite de 35 KiB em gzip cobre `core + 2d + juice + host/web`. Meça os pacotes opcionais e as imagens separadamente.
+
+## 7. Pacotes opcionais e substituição por instância
+
+Use `fizzjs/physics` para movimentos simples, `fizzjs/audio-synth` para sintetizar efeitos com Web Audio e `host.audio?.playSfx(key)` para arquivos de som cadastrados. Sistemas especializados, como os que resolvem restrições entre articulações, ficam em pacotes opcionais. As extensões nativas declaram a faixa de versões compatíveis do `fizzjs` em `peerDependencies` e importam apenas módulos próprios e caminhos públicos de `fizzjs/*`.
+
+Preserve a integração existente se for compatível. Na ausência dela, use a implementação padrão. Escolha uma implementação por responsabilidade ao criar o aplicativo ou a cena. Combine nós ou funções de fábrica para adicionar recursos e passe uma função para substituir um comportamento. Rejeite configurações conflitantes ou funções de tipo incorreto na inicialização. Evite registros globais e alterações em protótipos compartilhados.
+
+O [exemplo da bola](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/bounce-scene.mjs) define suas próprias opções. Por padrão, `advance` usa `stepBody`. A cada passo da simulação, atualiza o corpo uma vez em coordenadas do mundo com `dtMs` em milissegundos e retorna `{ grounded, bounced }`. `playBounce` substitui o som apenas nessa cena. Registre os recursos de cada montagem com `scene.trackMount()` e recrie-os ao montar novamente. O proprietário libera os serviços compartilhados. Teste juntas as instâncias padrão e personalizada.
+
+## 8. Composição por recurso e plataforma
+
+O núcleo gerencia tempo, eventos, temporizadores, interpolações, recursos e o ciclo de vida das cenas. Use os contratos públicos de host e cena. Escolha Canvas 2D, HUD, entrada e ferramentas por subcaminho. Sistemas especializados e renderizadores externos são opcionais. Para cada função, avalie a integração existente, a opção integrada, a extensão oficial, a biblioteca direta e por último uma ponte.
+
+Compartilhe regras, comandos, jogos salvos e replays. Separe as entradas de renderização, controles, áudio e armazenamento por plataforma. O exemplo gera três versões do mesmo jogo. Cada uma inclui apenas o renderizador escolhido. Ao trocar o motor de física, teste novamente colisões e replays.
+
+Com `renderer: 'none'` o núcleo não solicita um canvas. Chame `app.update(dtMs)` uma vez por quadro no loop externo. Use `pointerInput: false` no WebHost quando outra interface controlar o ponteiro. Three.js usa WebGL e LeaferJS gerencia o layout e o redesenho. Confira dimensões, densidade, pausa, entrada e descarte em cada plataforma. Chromium não garante compatibilidade com minijogos em aparelhos reais.
+
+Depois da montagem e antes das tarefas assíncronas, chame `createMountScope(scene)` de `fizzjs/extensions`. `scope.own(resource, release)` libera resultados vencidos e retorna null. Recursos emprestados ficam sob responsabilidade do proprietário. Use `getRenderChildren()` apenas para leitura. Rig executa `pose` antes de `constraint`. Adições entram no passo seguinte e `unuse` só desvincula.
+
+Gere modelos privados para nós, simulações, pontes e hosts. Apenas as pontes declaram peers externos com limites de versão. Use lowerCamelCase e unidades explícitas nos métodos e parâmetros. Confira o catálogo, duas instâncias, o pacote final, os recursos visuais, os controles, o reinício e a limpeza.
+
+[Catálogo](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/extensions.json) · [Guia de integração](https://fizzjs.tinyfizz.com/skills/fizzjs/references/extensions.md) · [Jogo compartilhado](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/game.mjs) · [Canvas 2D](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/canvas.mjs) · [LeaferJS](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/leafer.mjs) · [Three.js](https://fizzjs.tinyfizz.com/skills/fizzjs/assets/platform-game/three.mjs)
+
+### Verificação
+
+```sh
+node skills/fizzjs/scripts/select-modules.mjs headless animated-character
+node skills/fizzjs/scripts/select-modules.mjs web dress-up --evidence=probe.json
+node skills/fizzjs/scripts/select-modules.mjs web platformer --engine=kaplay
+npm run new:extension -- simulation @tinyfizz/fizzjs-example packages/example
+npm run catalog
+npm run check:extensions
+npm run check:compat
+npm run check:size
+```
+
+## 9. Seleção e reprodução
+
+1. Comece jogos 2D leves com o pacote principal do FizzJS. Mantenha o motor existente a menos que valha a pena reutilizar uma simulação testada. LittleJS testa apenas o isolamento de páginas. KAPLAY e Kontra são referências de projeto.
+2. Escolha a configuração por destino e passe `hostOptions` para WebHost. Defina um único responsável por relógio, superfície e canal de entrada. Use `keyboardInput: false` quando a visualização controlar o teclado. Evite reenviar ao mundo gestos já consumidos pelo HUD.
+3. Reserve um ambiente e uma cena por aplicativo. Implemente `SceneLike.update`, `render` e `handlePointer` conforme necessário. Observe `AppEvents`. Execute entrada, decisões, física, resolução e apresentação nessa ordem. Cada controlador pertence a um único Rig. Mudar o nó pai não duplica a atualização no mesmo passo.
+4. Crie `app.rng.fork('visual')` uma vez para os efeitos. Em tempo real o limite por quadro é de 100 ms e cinco passos fixos. Consulte `app.tickCount` e `app.droppedMs`. A pausa de impacto preserva `app.baseTimeScale`. Para reproduzir, pare o laço automático e use `app.advanceTicks(count)` com passo fixo positivo, sem escala nem eventos de quadro. Versione mudanças de física e compare o estado a cada passo.
+5. Dê a `createStorage` um espaço de nomes exclusivo por jogo sem dois-pontos. Verifique `temporary` e trate erros de gravação. A limpeza se limita a esse espaço. Inclua apenas a implementação escolhida e mude para uma alternativa testada somente na inicialização.
+6. Registre os recursos observados em `probe.json`. Apenas `verified` fornece importações. Para `review` reúna evidências, para `blocked` resolva conflitos e para `keep-engine` preserve o motor atual. Valide separadamente a compilação final e os aparelhos reais. Na tabela, `simulated` indica uma API simulada.
+
+Revise os scripts de `commands` antes de executar. Um valor nulo indica que falta o comando.
+
+`probe.json`
+
+```json
+{ "host": "web", "features": ["canvas2d", "pointer"] }
+```
+
+<!-- fizzjs:entries -->
+
+| Entrada | Ambientes compatíveis | Requisitos | Ambientes de teste |
+| --- | --- | --- | --- |
+| `@tinyfizz/fizzjs-effects` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-host-minigame` | wx, tt, ks, my, ttminis | minigame-api | simulated |
+| `@tinyfizz/fizzjs-host-minigame/douyin-station` | douyin-station | station-api | simulated |
+| `@tinyfizz/fizzjs-motion` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-rig` | web, headless, minigame | — | headless |
+
+<!-- /fizzjs:entries -->
+
+## 10. Ordem das etapas, propriedade e validação
+
+O núcleo gerencia o relógio, os eventos, o ciclo de vida das cenas e a aleatoriedade com semente. Escolha a renderização, a entrada e os sistemas de gênero por plataforma. Se já houver um motor, compartilhe primeiro as regras puras e mantenha um único relógio de simulação.
+
+Atribua `createSimulationStep` de `fizzjs/extensions` a `SceneLike.update` ou `Scene2D.onUpdate`. As fases escolhidas são síncronas e seguem a ordem abaixo. Converta os milissegundos apenas uma vez ao chamar a biblioteca. Registre o resultado em `afterFixedUpdate`. Uma exceção interrompe as fases seguintes. Evite trocar de provedor no meio da etapa.
+
+`input → decide → physics → resolve → present`
+
+Com `renderer: 'none'`, a simulação manual preserva o tipo do host. A execução automática exige um relógio e o carregamento de imagens exige uma fábrica de imagens. Apenas os toques na área segura que o HUD e o mundo não consomem chegam a `unhandledPointerDown(designX, designY, id)`. Em tempo real, `tickEnd` permite a limpeza mesmo após uma falha. A reprodução estrita ignora eventos de quadro. Station aceita `inputMode: 'native'` para toque nativo e `'dom'` para o navegador. Separe coordenadas lógicas do DPR e limpe as teclas pressionadas ao perder o foco.
+
+Use `createMountScope` em cada montagem. Registre cada recurso assim que o adquirir e libere os recursos na ordem inversa. Resultados atrasados são liberados imediatamente. Objetos emprestados continuam sob responsabilidade do proprietário. Para recursos compartilhados, devolva apenas sua permissão de uso. Uma falha de montagem deixa o aplicativo sem cena. Use `replaceScene` apenas para descartar a cena anterior.
+
+Mantenha as pontes em `bridges/<slug>` com testes isolados das dependências peer. Deixe `fizzjs`, `fizzjs/*` e os peers como dependências externas da biblioteca. Chame métodos reais no ambiente de destino. Reproduza os mesmos comandos e compare o estado de cada etapa, os pixels, o reinício e a limpeza após uma falha de inicialização.
+
+`verified` confirma a seleção estática. Vincule a compilação a `planId`, meça o tamanho gzip e associe os relatórios de execução e de dispositivo a `artifactId`. Sem evidências, o estado permanece `unknown`. Um ambiente simulado não comprova a compatibilidade com dispositivos reais.
+
+[bridges](https://fizzjs.tinyfizz.com/skills/fizzjs/references/bridge-delivery.md) · [select-modules.mjs](https://fizzjs.tinyfizz.com/skills/fizzjs/references/modules.md)
