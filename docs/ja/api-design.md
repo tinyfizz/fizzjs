@@ -1,0 +1,117 @@
+# API 仕様
+
+[TypeScript](https://github.com/tinyfizz/fizzjs/blob/main/src) · [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)
+
+## 1. HostAdapter
+
+入力、音声、フレーム制御をゲームロジックから分離します。
+
+```ts
+export interface HostAudioAdapter {
+  playSfx(keyOrUrl: string, options?: { volume?: number }): void;
+  playBgm(keyOrUrl: string, options?: { volume?: number; loop?: boolean }): void;
+  stopBgm(): void;
+  setMuted(muted: boolean): void;
+  isMuted(): boolean;
+}
+
+export interface HostAdapter {
+  canvas: CanvasLike;
+  audio?: HostAudioAdapter;
+  now(): number;
+  requestFrame(callback: (timeMs: number) => void): number;
+  cancelFrame(id: number): void;
+  createImage(): ImageLike;
+  createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
+  getViewport(): Viewport;
+  getSafeArea(): SafeAreaSnapshot | null;
+  onResize(callback: (viewport: Viewport) => void): () => void;
+  onVisibilityChange(callback: (visible: boolean) => void): () => void;
+  onMuteChange?(callback: (muted: boolean) => void): () => void;
+  onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  dispose?(): void;
+}
+```
+
+- `fizzjs/host/web` → `createWebHost({ canvas })`
+- `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
+- `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
+- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+
+## 2. fizzjs/core
+
+### createApp(options)
+
+```ts
+export interface AppOptions {
+  host: HostAdapter;
+  designWidth?: number;  // default: 720
+  designHeight?: number; // default: 1560
+  maxDpr?: number;       // default: 2
+  fontFamily?: string;   // default: 'sans-serif'
+  uiScale?: number;      // default: 1 (global multiplier for responsive metrics)
+  fixedStepMs?: number;  // optional fixed timestep (e.g. 16.6667); 0 = clamped variable step
+  timeScale?: number;    // default: 1 (supports slow-motion / hit-stop)
+  renderer?: '2d' | 'none'; // default: '2d' ('none' is @experimental for external renderers)
+  seed?: number | string;
+  theme?: ThemeConfig;
+}
+```
+
+`app.mount(scene)` でシーンを設定し `start()` で開始します。`pause()` で押下状態を解除し、`resume()` で再開します。`app.on` で画面と安全領域の変化を監視します。
+
+- `EventBus` → `on` / `once` / `off` / `emit` / `clear`
+- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)`
+- `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
+- `createRng(seed)` → `next` / `range` / `int`
+
+シーンを外すと `scene.timers` と `scene.tweens` は自動的に消去されます。
+
+## 3. fizzjs/2d
+
+### Node2D / Scene2D
+
+`anchor` を基準に回転や拡大を行います。`hitPadding` でタップ領域を広げ、`onTap` で反応を登録します。ノードの破棄時には `track`、シーンの切り替え時には `trackMount` を利用します。
+
+- `SafeBox2D` → `safe` / `centeredBand` / `viewport` / `design`
+- `Stack2D` → `column` / `row` / `overlay`, `gap`, `padding`, `flex`
+- `Grid2D` → `columns`, `colGap`, `rowGap`, `cellWidth`
+- `Scene2D` → `camera.shake(intensity, durationMs)`, `hud`, `designToWorld(x, y)`
+
+図形には `Rect2D` と `Circle2D`、操作には `Button2D` を使います。`Text2D` の `wrap: true` は日中韓の文字と欧文の単語を区別します。`Sprite` と `NineSlice` は画像またはアセットキーを受け取ります。独自描画には `CustomNode2D` を使います。
+
+## 4. fizzjs/juice
+
+タップに合わせて弾む動き、パーティクル、得点表示を加えます。
+
+```ts
+const juice = createJuice(scene, { maxParticles: 120, maxTexts: 24, layer: 'world' });
+juice.pop(node, { scale: 1.14, durationMs: 240 });
+juice.shake(scene.camera, 8, 140);
+juice.burst({ x, y }, { count: 14, colors: ['#fde047', '#34d399'] });
+juice.floatText({ x, y }, '+100');
+juice.combo(count, { x, y });
+```
+
+`ParticlePool` は固定数の粒子を再利用し、`app.rng` と経過時間に基づく減衰を使います。
+
+## 5. 追加モジュール
+
+- `fizzjs/ui` → `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D`
+- `fizzjs/grid` → `GridBoard`, `neighbors4`, `neighbors8`, `findMatches`, `collapseGravity`
+- `fizzjs/fsm` → `createStateMachine`, `allow`, `elapsedMs`, `reset()`
+- `fizzjs/physics` → `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`
+- `fizzjs/juice` → `confetti`, `countUp`, `pulse`
+- `fizzjs/host/headless` → `tapNode`, `swipeNode`, `getNodeCenterScreen`
+- `fizzjs/input`, `fizzjs/input/2d`, `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/audio-synth`, `fizzjs/i18n`
+- `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
+- `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
+
+`clear()` は子を取り外します。効果だけをリセットするには次のメソッドを使います。
+
+- `SpriteParticlePool.clearParticles()`
+- `Shockwave2D.clearRings()`
+- `LightBurst2D.clearPulse()`
+- `SpeedLines2D.clearLines()`
+
+[アーキテクチャ](./architecture.md)

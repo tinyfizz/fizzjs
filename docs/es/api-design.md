@@ -1,0 +1,117 @@
+# Referencia de la API
+
+[TypeScript](https://github.com/tinyfizz/fizzjs/blob/main/src) · [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)
+
+## 1. HostAdapter
+
+Separa la entrada, el audio y la programación de fotogramas de la lógica del juego.
+
+```ts
+export interface HostAudioAdapter {
+  playSfx(keyOrUrl: string, options?: { volume?: number }): void;
+  playBgm(keyOrUrl: string, options?: { volume?: number; loop?: boolean }): void;
+  stopBgm(): void;
+  setMuted(muted: boolean): void;
+  isMuted(): boolean;
+}
+
+export interface HostAdapter {
+  canvas: CanvasLike;
+  audio?: HostAudioAdapter;
+  now(): number;
+  requestFrame(callback: (timeMs: number) => void): number;
+  cancelFrame(id: number): void;
+  createImage(): ImageLike;
+  createOffscreenCanvas?(width: number, height: number): CanvasLike | null;
+  getViewport(): Viewport;
+  getSafeArea(): SafeAreaSnapshot | null;
+  onResize(callback: (viewport: Viewport) => void): () => void;
+  onVisibilityChange(callback: (visible: boolean) => void): () => void;
+  onMuteChange?(callback: (muted: boolean) => void): () => void;
+  onPointer(callback: (event: HostPointerEvent) => void): () => void;
+  dispose?(): void;
+}
+```
+
+- `fizzjs/host/web` → `createWebHost({ canvas })`
+- `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
+- `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
+- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+
+## 2. fizzjs/core
+
+### createApp(options)
+
+```ts
+export interface AppOptions {
+  host: HostAdapter;
+  designWidth?: number;  // default: 720
+  designHeight?: number; // default: 1560
+  maxDpr?: number;       // default: 2
+  fontFamily?: string;   // default: 'sans-serif'
+  uiScale?: number;      // default: 1 (global multiplier for responsive metrics)
+  fixedStepMs?: number;  // optional fixed timestep (e.g. 16.6667); 0 = clamped variable step
+  timeScale?: number;    // default: 1 (supports slow-motion / hit-stop)
+  renderer?: '2d' | 'none'; // default: '2d' ('none' is @experimental for external renderers)
+  seed?: number | string;
+  theme?: ThemeConfig;
+}
+```
+
+Monta la escena con `app.mount(scene)` e inicia con `start()`. `pause()` cancela las pulsaciones activas y `resume()` reanuda la ejecución. Usa `app.on` para observar cambios de tamaño y área segura.
+
+- `EventBus` → `on` / `once` / `off` / `emit` / `clear`
+- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)`
+- `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
+- `createRng(seed)` → `next` / `range` / `int`
+
+Al desmontar la escena se limpian automáticamente `scene.timers` y `scene.tweens`.
+
+## 3. fizzjs/2d
+
+### Node2D / Scene2D
+
+Usa `anchor` como pivote de rotación y escala. Amplía el área táctil con `hitPadding` y registra la acción con `onTap`. Usa `track` para liberar recursos al destruir el nodo y `trackMount` al desmontar la escena.
+
+- `SafeBox2D` → `safe` / `centeredBand` / `viewport` / `design`
+- `Stack2D` → `column` / `row` / `overlay`, `gap`, `padding`, `flex`
+- `Grid2D` → `columns`, `colGap`, `rowGap`, `cellWidth`
+- `Scene2D` → `camera.shake(intensity, durationMs)`, `hud`, `designToWorld(x, y)`
+
+Usa `Rect2D` y `Circle2D` para figuras y `Button2D` para acciones. Con `wrap: true`, `Text2D` divide por caracteres CJK o palabras latinas. `Sprite` y `NineSlice` aceptan una imagen o su clave. Para dibujo personalizado usa `CustomNode2D`.
+
+## 4. fizzjs/juice
+
+Añade un rebote, partículas y puntos flotantes al tocar la pantalla.
+
+```ts
+const juice = createJuice(scene, { maxParticles: 120, maxTexts: 24, layer: 'world' });
+juice.pop(node, { scale: 1.14, durationMs: 240 });
+juice.shake(scene.camera, 8, 140);
+juice.burst({ x, y }, { count: 14, colors: ['#fde047', '#34d399'] });
+juice.floatText({ x, y }, '+100');
+juice.combo(count, { x, y });
+```
+
+`ParticlePool` reutiliza una cantidad fija de partículas con `app.rng` y amortiguación según el tiempo transcurrido.
+
+## 5. Módulos opcionales
+
+- `fizzjs/ui` → `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D`
+- `fizzjs/grid` → `GridBoard`, `neighbors4`, `neighbors8`, `findMatches`, `collapseGravity`
+- `fizzjs/fsm` → `createStateMachine`, `allow`, `elapsedMs`, `reset()`
+- `fizzjs/physics` → `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`
+- `fizzjs/juice` → `confetti`, `countUp`, `pulse`
+- `fizzjs/host/headless` → `tapNode`, `swipeNode`, `getNodeCenterScreen`
+- `fizzjs/input`, `fizzjs/input/2d`, `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/audio-synth`, `fizzjs/i18n`
+- `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
+- `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
+
+`clear()` separa los hijos. Para reiniciar solo los efectos, usa estos métodos.
+
+- `SpriteParticlePool.clearParticles()`
+- `Shockwave2D.clearRings()`
+- `LightBurst2D.clearPulse()`
+- `SpeedLines2D.clearLines()`
+
+[Arquitectura](./architecture.md)

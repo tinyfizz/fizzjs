@@ -10,6 +10,12 @@
 - [Effects Package (`@tinyfizz/fizzjs-effects`)](./packages/effects/README.md): HitStop, Trail2D, ScreenFX2D, createOffscreenMask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, and SpeedLines2D (zero-DOM, zero `ctx.clip()`).
 - [Motion Package (`@tinyfizz/fizzjs-motion`)](./packages/motion/README.md): SpringManager, squashStretch, createMicroMotion, SpriteAnimator, and Paperdoll2D.
 
+## Localized SDK guides
+- [日本語](./docs/ja/index.md)
+- [한국어](./docs/ko/index.md)
+- [Español](./docs/es/index.md)
+- [Português (Brasil)](./docs/pt-BR/index.md)
+
 ## Documentation (English)
 - [Overview](./docs/en/index.md)
 - [Architecture & Design](./docs/en/architecture.md)

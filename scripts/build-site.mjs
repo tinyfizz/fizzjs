@@ -1,3 +1,4 @@
+import { locales } from './site-locales.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,19 +14,22 @@ const GITHUB_URL = 'https://github.com/tinyfizz/fizzjs';
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 const DOC_PAGES = [
-  { slug: 'index', group: 'start', zhTitle: '文档首页', enTitle: 'Overview' },
-  { slug: 'comparison', group: 'start', zhTitle: '引擎选型对比', enTitle: 'SDK Comparison' },
-  { slug: 'getting-started', group: 'start', zhTitle: '快速开始', enTitle: 'Getting Started' },
-  { slug: 'architecture', group: 'core', zhTitle: '架构设计', enTitle: 'Architecture' },
-  { slug: 'api-design', group: 'core', zhTitle: 'API 设计规范', enTitle: 'API Specification' },
-  { slug: 'platform-compatibility', group: 'shipping', zhTitle: '多端兼容与容器红线', enTitle: 'Platform Compatibility' },
+  { slug: 'index', group: 'start' },
+  { slug: 'comparison', group: 'start' },
+  { slug: 'getting-started', group: 'start' },
+  { slug: 'architecture', group: 'core' },
+  { slug: 'api-design', group: 'core' },
+  { slug: 'platform-compatibility', group: 'shipping' },
 ];
 
-const DOC_GROUPS = [
-  { key: 'start', zhLabel: '入门与选型', enLabel: 'Start & Compare' },
-  { key: 'core', zhLabel: '核心文档', enLabel: 'Core Guides' },
-  { key: 'shipping', zhLabel: '多端发布', enLabel: 'Shipping' },
-];
+const DOC_GROUPS = ['start', 'core', 'shipping'];
+const languages = Object.keys(locales);
+
+function alternatesFor(slug) {
+  const links = languages.map((lang) => ({ hreflang: lang, href: `${SITE_URL}/${lang}/${slug}.html` }));
+  links.push({ hreflang: 'x-default', href: slug === 'home' ? `${SITE_URL}/` : links[0].href });
+  return links;
+}
 
 function slugifyHeading(raw) {
   return raw
@@ -68,8 +72,7 @@ function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
-function renderInline(text) {
-  const tokens = [];
+function renderInline(text, tokens = []) {
   const stash = (html) => {
     const id = `\u0000${tokens.length}\u0000`;
     tokens.push(html);
@@ -79,14 +82,14 @@ function renderInline(text) {
   let out = text.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
   out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
     let url = href.trim();
-    if (url.endsWith('.md')) {
+    if (!/^https?:/.test(url) && url.endsWith('.md')) {
       url = url.replace(/\.md$/, '.html');
-    } else if (url.includes('.md#')) {
+    } else if (!/^https?:/.test(url) && url.includes('.md#')) {
       url = url.replace(/\.md#/, '.html#');
     }
     const isExternal = /^https?:\/\//.test(url);
     const attrs = isExternal ? ' target="_blank" rel="noopener"' : '';
-    return stash(`<a href="${escapeHtml(url)}"${attrs}>${renderInline(label)}</a>`);
+    return stash(`<a href="${escapeHtml(url)}"${attrs}>${renderInline(label, tokens)}</a>`);
   });
 
   out = escapeHtml(out);
@@ -97,7 +100,7 @@ function renderInline(text) {
   return out.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
 }
 
-function renderMarkdown(md) {
+function renderMarkdown(md, t) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const html = [];
   let i = 0;
@@ -121,11 +124,11 @@ function renderMarkdown(md) {
           `<div class="mermaid-toolbar">` +
           `<span class="mermaid-zoom-readout" data-mermaid-readout>100%</span>` +
           `<div class="mermaid-actions">` +
-          `<button type="button" class="mermaid-btn" data-mermaid-action="out" title="Zoom Out / 缩小" aria-label="Zoom out">−</button>` +
-          `<button type="button" class="mermaid-btn" data-mermaid-action="100" title="100% Actual Size / 100% 原尺寸">100%</button>` +
-          `<button type="button" class="mermaid-btn" data-mermaid-action="in" title="Zoom In / 放大" aria-label="Zoom in">+</button>` +
-          `<button type="button" class="mermaid-btn" data-mermaid-action="fit" title="Fit to View / 适应窗口" data-i18n-fit></button>` +
-          `<button type="button" class="mermaid-btn mermaid-btn-accent" data-mermaid-action="fullscreen" title="Fullscreen / 全屏" data-i18n-fs></button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="out" title="${t.zoomOut}" aria-label="${t.zoomOut}">−</button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="100" title="100%">100%</button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="in" title="${t.zoomIn}" aria-label="${t.zoomIn}">+</button>` +
+          `<button type="button" class="mermaid-btn" data-mermaid-action="fit" title="${t.fit}" data-i18n-fit></button>` +
+          `<button type="button" class="mermaid-btn mermaid-btn-accent" data-mermaid-action="fullscreen" title="${t.enterFs}" data-i18n-fs></button>` +
           `</div>` +
           `</div>` +
           `<div class="mermaid-stage" data-mermaid-stage>` +
@@ -173,7 +176,7 @@ function renderMarkdown(md) {
         buf.push(lines[i].replace(/^>\s?/, ''));
         i++;
       }
-      html.push(`<blockquote>${renderMarkdown(buf.join('\n'))}</blockquote>`);
+      html.push(`<blockquote>${renderMarkdown(buf.join('\n'), t)}</blockquote>`);
       continue;
     }
 
@@ -421,6 +424,7 @@ a:hover { text-decoration: underline; }
   padding: 22px;
 }
 .card h3 {
+  overflow-wrap: anywhere;
   margin: 0 0 8px;
   font-size: 17px;
   color: var(--text);
@@ -799,44 +803,38 @@ td { color: #d5dcf7; }
   .page-nav-card.is-next { grid-column: 1; text-align: left; }
 }
 
-html:not([data-lang="zh-CN"]) [data-lang-block="zh-CN"] { display: none !important; }
-html[data-lang="zh-CN"] [data-lang-block="en"] { display: none !important; }
+.nav select {
+  color: var(--text);
+  background: #14172b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  font: inherit;
+}
+@media (max-width: 740px) {
+  .header-inner { flex-wrap: wrap; gap: 8px; }
+  .nav { gap: 8px 12px; }
+}
 `;
 
-function renderHeader({ base = '', active = '', lang = 'en', altHref = '', isLanding = false, currentSlug = '' }) {
-  const isZh = lang === 'zh-CN';
-  const navDocsZh = `${base}zh-CN/index.html`;
-  const navDocsEn = `${base}en/index.html`;
-  const navDemo = `${base}demo/`;
-  const targetLocale = isZh ? 'en' : 'zh-CN';
-  const switchLabel = isZh ? 'EN' : '中文';
-  const switchHref = altHref || (isZh ? navDocsEn : navDocsZh);
-
-  const primaryLinks = isLanding
-    ? `<a href="${base}zh-CN/getting-started.html" data-lang-block="zh-CN">快速开始</a>
-      <a href="${base}zh-CN/comparison.html" data-lang-block="zh-CN">引擎对比</a>
-      <a href="${navDocsZh}" data-lang-block="zh-CN">文档</a>
-      <a href="${base}en/getting-started.html" data-lang-block="en">Get Started</a>
-      <a href="${base}en/comparison.html" data-lang-block="en">Compare</a>
-      <a href="${navDocsEn}" data-lang-block="en">Docs</a>`
-    : `<a href="${base}${lang}/getting-started.html"${currentSlug === 'getting-started' ? ' class="active"' : ''}>${isZh ? '快速开始' : 'Get Started'}</a>
-      <a href="${base}${lang}/comparison.html"${currentSlug === 'comparison' ? ' class="active"' : ''}>${isZh ? '引擎对比' : 'Compare'}</a>
-      <a href="${base}${lang}/index.html"${currentSlug !== 'getting-started' && currentSlug !== 'comparison' ? ' class="active"' : ''}>${isZh ? '文档' : 'Docs'}</a>`;
-
-  const switchControl = isLanding
-    ? `<a href="#lang-zh" data-lang-block="en" onclick="window.__fizzSetLang('zh-CN');return false;">中文</a>
-      <a href="#lang-en" data-lang-block="zh-CN" onclick="window.__fizzSetLang('en');return false;">EN</a>`
-    : `<a href="${switchHref}" onclick="try{localStorage.setItem('fizzjs_locale','${targetLocale}')}catch(e){}">${switchLabel}</a>`;
-
+function renderHeader({ base, lang, currentSlug }) {
+  const t = locales[lang];
+  const primaryLinks = ['getting-started', 'comparison', 'index'].map((slug, i) => {
+    const active = slug === currentSlug || (slug === 'index' && !['home', 'getting-started', 'comparison'].includes(currentSlug));
+    return `<a href="${base}${lang}/${slug}.html"${active ? ' class="active"' : ''}>${[t.start, t.compare, t.docs][i]}</a>`;
+  }).join(' ');
+  const switchControl = `<select aria-label="${t.language}" onchange="try { localStorage.setItem('fizzjs_locale', this.value); } catch {} location.href = '${base}' + this.value + '/${currentSlug}.html'">
+    ${languages.map((code) => `<option lang="${code}" value="${code}"${code === lang ? ' selected' : ''}>${locales[code].name}</option>`).join('')}
+  </select>`;
   return `<header class="site-header">
   <div class="container header-inner">
-    <a href="${base}index.html" class="brand">
+    <a href="${base}${lang}/home.html" class="brand">
       <img src="${base}assets/fizzjs-logo.svg" alt="FizzJS" />
       <span class="badge">v${escapeHtml(pkg.version)}</span>
     </a>
     <nav class="nav">
       ${primaryLinks}
-      <a href="${navDemo}" target="_blank" rel="noopener">Demo</a>
+      <a href="${base}demo/" target="_blank" rel="noopener">${t.demo}</a>
       <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
       ${switchControl}
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener" class="nav-tinyfizz">TinyFizz ↗</a>
@@ -845,14 +843,14 @@ function renderHeader({ base = '', active = '', lang = 'en', altHref = '', isLan
 </header>`;
 }
 
-function renderFooter() {
+function renderFooter(t, base) {
   return `<footer class="site-footer">
   <div class="container footer-inner">
     <span>Apache-2.0 © ${new Date().getFullYear()} <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">TinyFizz</a> · FizzJS</span>
     <span>
       <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">TinyFizz Arcade</a> ·
       <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a> ·
-      <a href="${SITE_URL}/demo/" target="_blank" rel="noopener">Live Demo</a>
+      <a href="${base}demo/" target="_blank" rel="noopener">${t.demo}</a>
     </span>
   </div>
 </footer>`;
@@ -864,53 +862,29 @@ function wrapPage({
   canonical,
   body,
   base = '',
-  active = '',
   lang = 'en',
-  altHref = '',
-  isLanding = false,
+  detectLocale = false,
   currentSlug = '',
   alternates = [],
 }) {
-  const localeBootScript = isLanding
-    ? `\n  <script>
-    (function () {
-      var KEY = 'fizzjs_locale';
-      function normalize(v) {
-        if (!v) return null;
-        return String(v).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en';
+  const t = locales[lang];
+  const localeBootScript = detectLocale
+    ? `<script>
+    (() => {
+      const codes = ${JSON.stringify(languages)};
+      function match(value) {
+        const prefix = String(value || '').toLowerCase().split('-')[0];
+        return codes.find(code => code.toLowerCase().split('-')[0] === prefix);
       }
-      function detect() {
-        try {
-          var q = new URLSearchParams(location.search).get('lang');
-          if (q) {
-            var ql = normalize(q);
-            localStorage.setItem(KEY, ql);
-            return ql;
-          }
-          var saved = localStorage.getItem(KEY);
-          if (saved === 'zh-CN' || saved === 'en') return saved;
-        } catch (e) {}
-        var langs = (navigator.languages && navigator.languages.length)
-          ? navigator.languages
-          : [navigator.language || 'en'];
-        for (var i = 0; i < langs.length; i++) {
-          if (String(langs[i]).toLowerCase().indexOf('zh') === 0) return 'zh-CN';
-        }
-        return 'en';
-      }
-      function apply(l) {
-        document.documentElement.dataset.lang = l;
-        document.documentElement.lang = l;
-        document.title = l === 'zh-CN'
-          ? 'FizzJS — 超轻量、零 DOM、AI 友好的 2D 游戏引擎 | TinyFizz'
-          : 'FizzJS — Tiny Zero-DOM 2D Game Engine | by TinyFizz';
-      }
-      window.__fizzSetLang = function (l) {
-        var next = l === 'zh-CN' ? 'zh-CN' : 'en';
-        try { localStorage.setItem(KEY, next); } catch (e) {}
-        apply(next);
-      };
-      apply(detect());
+      const query = match(new URLSearchParams(location.search).get('lang'));
+      let saved;
+      try {
+        if (query) localStorage.setItem('fizzjs_locale', query);
+        saved = match(localStorage.getItem('fizzjs_locale'));
+      } catch {}
+      const preferred = Array.from(navigator.languages || [navigator.language]).map(match).find(Boolean);
+      const code = query || saved || preferred || 'en';
+      location.replace(code + '/home.html' + location.search + location.hash);
     })();
   </script>`
     : '';
@@ -922,12 +896,7 @@ function wrapPage({
   const mermaidScript = body.includes('class="mermaid"')
     ? `\n<script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-  const isZh = document.documentElement.lang === 'zh-CN';
-  const LABELS = {
-    fit: isZh ? '适应' : 'Fit',
-    enterFs: isZh ? '⛶ 全屏' : '⛶ Fullscreen',
-    exitFs: isZh ? '✕ 退出全屏' : '✕ Exit',
-  };
+  const LABELS = ${JSON.stringify({ fit: t.fit, enterFs: '⛶ ' + t.enterFs, exitFs: '✕ ' + t.exitFs })};
 
   mermaid.initialize({
     startOnLoad: false,
@@ -1116,244 +1085,108 @@ function wrapPage({
   <style>${SHARED_CSS}</style>
 </head>
 <body>
-${renderHeader({ base, active, lang, altHref, isLanding, currentSlug })}
+${renderHeader({ base, lang, currentSlug })}
 ${body}
-${renderFooter()}${mermaidScript}
+${renderFooter(t, base)}${mermaidScript}
 </body>
 </html>`;
 }
 
-function buildLanding() {
+function buildLanding(lang, root = false) {
+  const t = locales[lang];
+  const base = root ? '' : '../';
+  const link = (slug, label = t[slug]) => `<a href="${base}${lang}/${slug}.html">${label}</a>`;
+  const cards = [
+    ['SafeBox2D', t.layout], ['fizzjs/juice', t.feedback],
+    ['fizzjs/host/headless', t.tests], ['HostAdapter', t.host],
+  ];
+  const engines = [
+    ['Kontra.js', '~5–15 KB', 'Canvas 2D', '❌ DOM', t.micro],
+    ['LeaferJS', '~70 KB+', 'Canvas 2D', '⚠️ clip', t.editor],
+    ['LittleJS', '~204 KB gzip', 'WebGL2 + C2D + 3D', '❌ DOM', t.full],
+    ['KAPLAY', '~150–250 KB+', 'WebGL', '❌ DOM + WebGL', t.proto],
+    ['FizzJS', '≤ 35 KiB gzip', 'Canvas 2D', '✅ Zero-DOM', t.casual],
+  ];
   const body = `<main class="container">
   <section class="hero">
-    <img src="assets/fizzjs-logo.svg" alt="FizzJS" class="hero-logo" />
-    <div data-lang-block="en">
-      <h1>A tiny, zero-DOM, AI-friendly 2D game engine</h1>
-      <p class="lead">
-        Built for beginners using AI, indie product makers, and game developers.
-        Write once — ship to Web H5, Douyin Station, Douyin &amp; WeChat Minigames, and single-file HTML cards.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="en/getting-started.html">Get Started</a>
-        <a class="btn" href="demo/" target="_blank" rel="noopener">Run Live Demo ↗</a>
-        <a class="btn" href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn" href="#lang-zh" onclick="window.__fizzSetLang('zh-CN');return false;">简体中文</a>
-      </div>
-    </div>
-    <div data-lang-block="zh-CN">
-      <h1>超轻量、零 DOM、AI 友好的 2D 休闲游戏引擎</h1>
-      <p class="lead">
-        面向用 AI 做游戏的小白创作者、产品经理与前端/游戏开发者。
-        一次编写，适配 Web H5、抖音小站、抖音/微信小游戏与单文件 HTML 兴趣卡。
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="zh-CN/getting-started.html">快速开始</a>
-        <a class="btn" href="demo/" target="_blank" rel="noopener">运行在线 Demo ↗</a>
-        <a class="btn" href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn" href="#lang-en" onclick="window.__fizzSetLang('en');return false;">English</a>
-      </div>
+    <img src="${base}assets/fizzjs-logo.svg" alt="FizzJS" class="hero-logo" />
+    <h1>${t.hero}</h1>
+    <p class="lead">${t.lead}</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="${base}${lang}/getting-started.html">${t.start}</a>
+      <a class="btn" href="${base}demo/">${t.demo} ↗</a>
+      <a class="btn" href="${GITHUB_URL}">GitHub</a>
     </div>
   </section>
-
-  <section class="grid" data-lang-block="en">
-    <article class="card">
-      <h3>AI &amp; Vibe-Coder Friendly</h3>
-      <p>Plain, readable JavaScript with zero heavy editor lock-in, plus a built-in <code>headless</code> host for automated Node.js gameplay tests.</p>
-    </article>
-    <article class="card">
-      <h3>Built-in Game Juice</h3>
-      <p>Nine-slice UI, spring tweens, pooled particles, screen shake, and floating text (<code>juice.pop</code> / <code>burst</code> / <code>floatText</code>).</p>
-    </article>
-    <article class="card">
-      <h3>Zero-DOM HostAdapter Core</h3>
-      <p>Decoupled from browsers and specific SDKs — safe across Web, Douyin Station, and WeChat/Douyin Minigames.</p>
-    </article>
-    <article class="card">
-      <h3>Ultra-Light &amp; Theme-Ready</h3>
-      <p>Subpath exports (<code>fizzjs/core</code>, <code>2d</code>, <code>juice</code>, <code>host/*</code>) with strict gzip budgets and fast <code>ThemeConfig</code> reskinning.</p>
-    </article>
+  <section class="grid">
+    ${cards.map(([title, text]) => `<article class="card"><h3>${title}</h3><p>${text}</p></article>`).join('')}
   </section>
-
-  <section class="grid" data-lang-block="zh-CN">
-    <article class="card">
-      <h3>AI 友好，小白也能做游戏</h3>
-      <p>纯声明式 JS 代码、无重型编辑器锁死，内置 <code>headless</code> 无头宿主，方便 AI 生成、修改与自动测试。</p>
-    </article>
-    <article class="card">
-      <h3>开箱即用的 Game Juice</h3>
-      <p>告别“AI 塑料感”：内置九宫格 UI、弹性缓动、对象池粒子、震屏与飘字（<code>juice.pop</code> / <code>burst</code> / <code>floatText</code>）。</p>
-    </article>
-    <article class="card">
-      <h3>零 DOM 宿主抽象内核</h3>
-      <p>时钟、视口、安全区与指针事件通过 <code>HostAdapter</code> 注入，一套代码跑通 Web、抖音小站与微信/抖音小游戏。</p>
-    </article>
-    <article class="card">
-      <h3>极低包体与快速换皮</h3>
-      <p>按需子路径导出，严格控制 gzip 首包体积，配合 <code>ThemeConfig</code> 支持快速换皮上架。</p>
-    </article>
-  </section>
-
-  <section class="role-grid" data-lang-block="zh-CN">
+  <section class="role-grid">
     <article class="role-card is-beginner">
-      <span class="role-tag">小白开发者 / AI 创作者</span>
-      <h3>用 AI 轻松做出第一个小游戏</h3>
-      <p>不需要懂 WebGL 或重型编辑器，按下面三步就能跑起来：</p>
+      <h3>${t.creator}</h3>
       <ol class="role-steps">
-        <li>30 秒看懂 <a href="zh-CN/comparison.html">引擎选型对比</a></li>
-        <li>复制 <a href="zh-CN/getting-started.html">快速开始</a> 里的最小示例</li>
-        <li>把 <a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md" target="_blank" rel="noopener">AI Skill</a> 喂给 Claude / Cursor</li>
+        <li>${link('comparison')}</li>
+        <li>${link('getting-started')}</li>
+        <li><a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md">AI Skill</a></li>
       </ol>
-      <div class="role-actions">
-        <a class="btn btn-primary" href="zh-CN/getting-started.html">新手入门 →</a>
-        <a class="btn" href="demo/" target="_blank" rel="noopener">先玩 Demo</a>
-      </div>
     </article>
     <article class="role-card is-pro">
-      <span class="role-tag">专业开发者 / 多端团队</span>
-      <h3>零 DOM、守红线、一次编写多端发</h3>
-      <p>直达架构契约、包体预算与受限小游戏发布清单：</p>
+      <h3>${t.pro}</h3>
       <ol class="role-steps">
-        <li>阅读 <a href="zh-CN/architecture.html">架构设计与包体预算</a></li>
-        <li>查阅 <a href="zh-CN/api-design.html">API 设计规范</a></li>
-        <li>对照 <a href="zh-CN/platform-compatibility.html">多端兼容与容器红线</a></li>
+        ${DOC_PAGES.slice(3).map(({ slug }) => `<li>${link(slug)}</li>`).join('')}
       </ol>
-      <div class="role-actions">
-        <a class="btn" href="zh-CN/architecture.html">查看架构</a>
-        <a class="btn" href="zh-CN/comparison.html">5 引擎对比</a>
-      </div>
     </article>
   </section>
-
-  <section class="role-grid" data-lang-block="en">
-    <article class="role-card is-beginner">
-      <span class="role-tag">Beginners / AI Creators</span>
-      <h3>Ship your first game with AI</h3>
-      <p>No WebGL or heavy IDE required — start in 3 quick steps:</p>
-      <ol class="role-steps">
-        <li>Scan the <a href="en/comparison.html">SDK Comparison</a></li>
-        <li>Copy the minimal <a href="en/getting-started.html">Getting Started</a> sample</li>
-        <li>Feed <a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md" target="_blank" rel="noopener">AI Skill</a> to Claude or Cursor</li>
-      </ol>
-      <div class="role-actions">
-        <a class="btn btn-primary" href="en/getting-started.html">Start Here →</a>
-        <a class="btn" href="demo/" target="_blank" rel="noopener">Play Demo</a>
-      </div>
-    </article>
-    <article class="role-card is-pro">
-      <span class="role-tag">Pro Developers / Studios</span>
-      <h3>Zero-DOM contracts &amp; multi-channel shipping</h3>
-      <p>Jump straight to architecture, APIs, and container redlines:</p>
-      <ol class="role-steps">
-        <li>Review <a href="en/architecture.html">Architecture &amp; Budgets</a></li>
-        <li>Check the <a href="en/api-design.html">API Specification</a></li>
-        <li>Verify <a href="en/platform-compatibility.html">Platform Compatibility</a></li>
-      </ol>
-      <div class="role-actions">
-        <a class="btn" href="en/architecture.html">Architecture</a>
-        <a class="btn" href="en/comparison.html">Compare 5 SDKs</a>
-      </div>
-    </article>
+  <section class="compare-section">
+    <div class="compare-head"><h2>${t.comparison}</h2>${link('comparison', t.compare + ' →')}</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>${t.engine}</th><th>${t.size}</th><th>${t.renderer}</th><th>Zero-DOM</th><th>${t.use}</th></tr></thead>
+      <tbody>${engines.map((row) => `<tr${row[0] === 'FizzJS' ? ' class="is-fizz"' : ''}>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>
   </section>
-
-  <section class="compare-section" data-lang-block="zh-CN">
-    <div class="compare-head">
-      <h2>主流 2D 游戏 JS SDK 快速对比</h2>
-      <a href="zh-CN/comparison.html">查看完整选型指南 →</a>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>引擎</th><th>典型体量</th><th>渲染底座</th><th>零 DOM / 小游戏红线</th><th>最佳场景</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>Kontra.js</strong></td><td>~5–15 KB</td><td>Canvas 2D</td><td>❌ 依赖 DOM</td><td>js13kGames 浏览器微游戏</td></tr>
-          <tr><td><strong>LeaferJS</strong></td><td>~70 KB+ 核心</td><td>Canvas 2D</td><td>⚠️ 离屏命中画布 / clip</td><td>设计器、无限画布编辑器</td></tr>
-          <tr><td><strong>LittleJS</strong></td><td>~204 KB gzip</td><td>WebGL2 + C2D + 3D</td><td>❌ 依赖 DOM</td><td>带编辑器的 2D/3D 网页游戏</td></tr>
-          <tr><td><strong>KAPLAY</strong></td><td>~150–250 KB+</td><td>强制 WebGL</td><td>❌ DOM + 强制 WebGL</td><td>网页端组件化快速原型</td></tr>
-          <tr class="is-fizz"><td><strong>FizzJS</strong></td><td><strong>9–35 KiB gzip</strong></td><td><strong>契约安全 C2D</strong></td><td>✅ <strong>原生零 DOM + 自动门禁</strong></td><td><strong>AI 生成与多端受限容器休闲游戏</strong></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="compare-section" data-lang-block="en">
-    <div class="compare-head">
-      <h2>Quick Comparison with 2D Game JS SDKs</h2>
-      <a href="en/comparison.html">Full Selection Guide →</a>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Engine</th><th>Footprint</th><th>Renderer</th><th>Zero-DOM / Minigame Safe</th><th>Best Fit</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>Kontra.js</strong></td><td>~5–15 KB</td><td>Canvas 2D</td><td>❌ Uses DOM</td><td>js13kGames browser micro-games</td></tr>
-          <tr><td><strong>LeaferJS</strong></td><td>~70 KB+ core</td><td>Canvas 2D</td><td>⚠️ Offscreen hit canvas / clip</td><td>Design editors, infinite canvas</td></tr>
-          <tr><td><strong>LittleJS</strong></td><td>~204 KB gzip</td><td>WebGL2 + C2D + 3D</td><td>❌ Uses DOM</td><td>Full 2D/3D web games</td></tr>
-          <tr><td><strong>KAPLAY</strong></td><td>~150–250 KB+</td><td>WebGL required</td><td>❌ DOM + WebGL required</td><td>ECS-style web prototypes</td></tr>
-          <tr class="is-fizz"><td><strong>FizzJS</strong></td><td><strong>9–35 KiB gzip</strong></td><td><strong>Contract-safe C2D</strong></td><td>✅ <strong>Zero-DOM &amp; redline-checked</strong></td><td><strong>AI &amp; multi-channel casual games</strong></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
   <section class="snippet-card">
-    <h2 data-lang-block="en">Quick Preview</h2>
-    <h2 data-lang-block="zh-CN">快速预览</h2>
+    <h2>${t.preview}</h2>
     <pre><code class="language-js">import { createApp } from 'fizzjs/core';
-import { Scene2D, NineSlice } from 'fizzjs/2d';
+import { Scene2D, Button2D } from 'fizzjs/2d';
 import { createJuice } from 'fizzjs/juice';
 import { createWebHost } from 'fizzjs/host/web';
 
-const app = createApp({ host: createWebHost({ canvas }), designWidth: 720, designHeight: 1560 });
+const canvas = document.querySelector('canvas');
+const app = createApp({ host: createWebHost({ canvas }) });
 const scene = new Scene2D({ background: '#14172b' });
+const button = new Button2D({ x: 260, y: 700, width: 200, height: 100, text: '+100' });
 const juice = createJuice(scene);
-
 button.onTap((pt) => {
   juice.pop(button);
   juice.burst(pt);
   juice.floatText(pt, '+100');
 });
-
 scene.add(button);
 app.mount(scene);
 app.start();</code></pre>
   </section>
-
   <section class="tinyfizz-banner">
-    <div data-lang-block="en">
-      <h2>Made by TinyFizz</h2>
-      <p>Want to play original instant casual games and AI-meme interactive cards built by TinyFizz? Jump straight into TinyFizz Arcade.</p>
-    </div>
-    <div data-lang-block="zh-CN">
-      <h2>Made by TinyFizz</h2>
-      <p>想体验 TinyFizz 工作室的原创休闲小游戏与 AI 玩梗兴趣卡？立即前往 TinyFizz 官网游乐场秒开局。</p>
-    </div>
-    <a class="btn btn-primary" href="${TINYFIZZ_URL}" target="_blank" rel="noopener">Play on TinyFizz →</a>
+    <div><h2>TinyFizz Arcade</h2><p>${t.arcade}</p></div>
+    <a class="btn btn-primary" href="${TINYFIZZ_URL}">${t.play} →</a>
   </section>
 </main>`;
-
+  const file = root ? 'index.html' : `${lang}/home.html`;
   const html = wrapPage({
-    title: 'FizzJS — Tiny Zero-DOM 2D Game Engine | by TinyFizz',
-    description: pkg.description,
-    canonical: `${SITE_URL}/`,
+    title: `FizzJS — ${t.hero} | TinyFizz`,
+    description: t.lead,
+    canonical: root ? SITE_URL : `${SITE_URL}/${file}`,
     body,
-    base: '',
-    active: '',
-    lang: 'en',
-    isLanding: true,
-    alternates: [
-      { hreflang: 'x-default', href: `${SITE_URL}/` },
-      { hreflang: 'en', href: `${SITE_URL}/en/index.html` },
-      { hreflang: 'zh-CN', href: `${SITE_URL}/zh-CN/index.html` },
-    ],
+    base,
+    lang,
+    detectLocale: root,
+    currentSlug: 'home',
+    alternates: alternatesFor('home'),
   });
-  fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
+  fs.writeFileSync(path.join(OUT, file), html, 'utf8');
 }
 
 function buildDocsForLocale(locale) {
-  const isZh = locale === 'zh-CN';
-  const otherLocale = isZh ? 'en' : 'zh-CN';
+  const t = locales[locale];
   const dir = path.join(ROOT, 'docs', locale);
   const outDir = path.join(OUT, locale);
   fs.mkdirSync(outDir, { recursive: true });
@@ -1361,22 +1194,21 @@ function buildDocsForLocale(locale) {
   for (let idx = 0; idx < DOC_PAGES.length; idx++) {
     const page = DOC_PAGES[idx];
     const mdPath = path.join(dir, `${page.slug}.md`);
-    if (!fs.existsSync(mdPath)) continue;
     const md = fs.readFileSync(mdPath, 'utf8');
-    const content = renderMarkdown(md);
+    const content = renderMarkdown(md, t);
     const tocItems = extractToc(md);
-    const label = isZh ? page.zhTitle : page.enTitle;
+    const label = t[page.slug];
 
     const sidebarHtml = DOC_GROUPS.map((grp) => {
-      const items = DOC_PAGES.filter((p) => p.group === grp.key);
+      const items = DOC_PAGES.filter((p) => p.group === grp);
       if (!items.length) return '';
       const links = items.map((p) => {
-        const title = isZh ? p.zhTitle : p.enTitle;
+        const title = t[p.slug];
         const cls = p.slug === page.slug ? ' class="active"' : '';
         return `<a href="${p.slug}.html"${cls}>${escapeHtml(title)}</a>`;
       }).join('\n');
       return `<div class="sidebar-group">
-      <p class="sidebar-title">${escapeHtml(isZh ? grp.zhLabel : grp.enLabel)}</p>
+      <p class="sidebar-title">${escapeHtml(t[grp])}</p>
       ${links}
     </div>`;
     }).join('\n');
@@ -1384,16 +1216,16 @@ function buildDocsForLocale(locale) {
     const prevPage = idx > 0 ? DOC_PAGES[idx - 1] : null;
     const nextPage = idx < DOC_PAGES.length - 1 ? DOC_PAGES[idx + 1] : null;
     const paginationHtml = (prevPage || nextPage)
-      ? `<nav class="doc-pagination" aria-label="${isZh ? '页面导航' : 'Page navigation'}">
-        ${prevPage ? `<a class="page-nav-card" href="${prevPage.slug}.html"><span class="page-nav-label">← ${isZh ? '上一篇' : 'Previous'}</span><span class="page-nav-title">${escapeHtml(isZh ? prevPage.zhTitle : prevPage.enTitle)}</span></a>` : ''}
-        ${nextPage ? `<a class="page-nav-card is-next" href="${nextPage.slug}.html"><span class="page-nav-label">${isZh ? '下一篇' : 'Next'} →</span><span class="page-nav-title">${escapeHtml(isZh ? nextPage.zhTitle : nextPage.enTitle)}</span></a>` : ''}
+      ? `<nav class="doc-pagination" aria-label="${t.docs}">
+        ${prevPage ? `<a class="page-nav-card" href="${prevPage.slug}.html"><span class="page-nav-label">← ${t.prev}</span><span class="page-nav-title">${escapeHtml(t[prevPage.slug])}</span></a>` : ''}
+        ${nextPage ? `<a class="page-nav-card is-next" href="${nextPage.slug}.html"><span class="page-nav-label">${t.next} →</span><span class="page-nav-title">${escapeHtml(t[nextPage.slug])}</span></a>` : ''}
       </nav>`
       : '';
 
     const hasToc = tocItems.length >= 2;
     const tocHtml = hasToc
-      ? `<aside class="doc-toc" aria-label="${isZh ? '本页目录' : 'On this page'}">
-    <p class="doc-toc-title">${isZh ? '本页目录' : 'On this page'}</p>
+      ? `<aside class="doc-toc" aria-label="${t.toc}">
+    <p class="doc-toc-title">${t.toc}</p>
     ${tocItems.map((item) => `<a href="#${escapeHtml(item.id)}" class="toc-h${item.level}">${escapeHtml(item.label)}</a>`).join('\n    ')}
   </aside>`
       : '';
@@ -1403,11 +1235,11 @@ function buildDocsForLocale(locale) {
     ${sidebarHtml}
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
     <div class="sidebar-group">
-      <p class="sidebar-title">${isZh ? '资源与体验' : 'Resources'}</p>
-      <a href="../demo/" target="_blank" rel="noopener">${isZh ? '在线 Demo ↗' : 'Live Demo ↗'}</a>
-      <a href="${GITHUB_URL}/blob/main/REFERENCE.md" target="_blank" rel="noopener">${isZh ? '单页速查 REFERENCE ↗' : 'REFERENCE.md ↗'}</a>
-      <a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md" target="_blank" rel="noopener">${isZh ? 'AI Skill 提示词 ↗' : 'AI Skill ↗'}</a>
-      <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">${isZh ? '去 TinyFizz 玩游戏 ↗' : 'Play on TinyFizz ↗'}</a>
+      <p class="sidebar-title">${t.resources}</p>
+      <a href="../demo/" target="_blank" rel="noopener">${t.demo} ↗</a>
+      <a href="${GITHUB_URL}/blob/main/REFERENCE.md" target="_blank" rel="noopener">REFERENCE.md ↗</a>
+      <a href="${GITHUB_URL}/blob/main/skills/fizzjs/SKILL.md" target="_blank" rel="noopener">AI Skill ↗</a>
+      <a href="${TINYFIZZ_URL}" target="_blank" rel="noopener">${t.play} ↗</a>
     </div>
   </aside>
   <article class="doc-content">
@@ -1419,19 +1251,13 @@ function buildDocsForLocale(locale) {
 
     const html = wrapPage({
       title: `${label} · FizzJS`,
-      description: pkg.description,
+      description: `${label} · ${t.lead}`,
       canonical: `${SITE_URL}/${locale}/${page.slug}.html`,
       body,
       base: '../',
-      active: locale,
-      lang: isZh ? 'zh-CN' : 'en',
-      altHref: `../${otherLocale}/${page.slug}.html`,
+      lang: locale,
       currentSlug: page.slug,
-      alternates: [
-        { hreflang: 'x-default', href: `${SITE_URL}/en/${page.slug}.html` },
-        { hreflang: 'en', href: `${SITE_URL}/en/${page.slug}.html` },
-        { hreflang: 'zh-CN', href: `${SITE_URL}/zh-CN/${page.slug}.html` },
-      ],
+      alternates: alternatesFor(page.slug),
     });
     fs.writeFileSync(path.join(outDir, `${page.slug}.html`), html, 'utf8');
   }
@@ -1447,6 +1273,7 @@ function copyDemo() {
   const vendorDir = path.join(dest, 'vendor');
   const indexPath = path.join(dest, 'index.html');
   let html = fs.readFileSync(indexPath, 'utf8');
+  html = html.replace(`href="${SITE_URL}/"`, 'href="../index.html"');
   for (const name of ['fizzjs', 'effects', 'motion', 'rig']) {
     const source = name === 'fizzjs' ? 'src' : `packages/${name}/src`;
     fs.cpSync(path.join(ROOT, source), path.join(vendorDir, name, 'src'), {
@@ -1464,9 +1291,11 @@ function main() {
 
   fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
   copyDemo();
-  buildLanding();
-  buildDocsForLocale('zh-CN');
-  buildDocsForLocale('en');
+  buildLanding('en', true);
+  for (const locale of languages) {
+    buildDocsForLocale(locale);
+    buildLanding(locale);
+  }
 
   fs.writeFileSync(path.join(OUT, 'CNAME'), `${DOMAIN}\n`, 'utf8');
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '', 'utf8');

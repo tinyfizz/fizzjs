@@ -18,6 +18,13 @@
 </p>
 
 <p align="center">
+  <a href="./docs/ja/index.md">日本語</a> ·
+  <a href="./docs/ko/index.md">한국어</a> ·
+  <a href="./docs/es/index.md">Español</a> ·
+  <a href="./docs/pt-BR/index.md">Português (Brasil)</a>
+</p>
+
+<p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
   <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" alt="Version: v0.8.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20源码-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>

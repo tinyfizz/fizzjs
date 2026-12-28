@@ -25,7 +25,7 @@
       height: 100%;
     }
     .sidebar {
-      display: none;
+      display: flex;
       width: 288px;
       flex-shrink: 0;
       background: rgba(11, 15, 30, 0.96);
@@ -42,6 +42,24 @@
       justify-content: space-between;
       padding-bottom: 12px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      min-height: 44px;
+      gap: 8px;
+      padding: 0 12px;
+      border-radius: 12px;
+      color: #c4b5fd;
+      background: rgba(139, 92, 246, 0.12);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .home-link:hover, .home-link:focus-visible {
+      color: #fff;
+      background: rgba(139, 92, 246, 0.28);
     }
     .sb-brand {
       display: flex;
@@ -238,10 +256,16 @@
       25% { opacity: 0.9; }
       100% { transform: translateY(-56px) scale(1.1); opacity: 0; }
     }
-    @media (min-width: 960px) {
+    @media (max-width: 959px) {
+      .app-shell { flex-direction: column; }
       .sidebar {
-        display: flex;
+        width: 100%;
+        padding: env(safe-area-inset-top, 0px) 12px 0 max(12px, env(safe-area-inset-left, 0px));
+        border-right: none;
       }
+      .sb-head, #sb-groups { display: none; }
+      .home-link { background: transparent; }
+      .stage-wrap { min-height: 0; height: auto; }
     }
   </style>
   <script type="importmap">
@@ -269,6 +293,10 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
+      <a class="home-link" href="https://fizzjs.tinyfizz.com/">
+        <span aria-hidden="true">←</span>
+        <span id="home-label">返回 FizzJS 首页</span>
+      </a>
       <div class="sb-head">
         <div class="sb-brand">
           <strong>FizzJS Showcase</strong>

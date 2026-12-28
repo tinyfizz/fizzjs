@@ -2189,10 +2189,13 @@ const sbGroupsEl = document.getElementById('sb-groups');
 const sbLangBtn = document.getElementById('sb-lang');
 const sbAutoBtn = document.getElementById('sb-auto');
 const sbSubEl = document.getElementById('sb-sub');
+const homeLabel = document.getElementById('home-label');
 
 function syncSidebar() {
   if (!sbGroupsEl) return;
   const isZh = i18n.locale === 'zh-CN';
+  homeLabel.textContent = isZh ? '返回 FizzJS 首页' : 'Back to FizzJS home';
+  homeLabel.lang = i18n.locale;
   if (sbSubEl) sbSubEl.textContent = isZh ? '零 DOM 2D 游戏引擎功能浏览器' : 'Zero-DOM 2D Engine Explorer';
   if (sbLangBtn) sbLangBtn.textContent = i18n.t('langSwitch');
   if (sbAutoBtn) {
