@@ -31,3 +31,58 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run verify
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright-core install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
+      - run: npm run test:browser
+      - run: npm run test:consumer-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-regression
+          path: dist/regression
+
+  performance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
+          path: previous
+          persist-credentials: false
+      - name: Benchmark base and candidate on one runner
+        run: |
+          set -eo pipefail
+          mkdir -p dist/perf
+          npm run link:local
+          if [ -f previous/scripts/heap-growth.mjs ]; then
+            (cd previous && npm run link:local && npm run benchmark -- --output ../dist/perf/base.json)
+          fi
+          npm run benchmark -- --output dist/perf/current.json
+          if [ -f dist/perf/base.json ]; then
+            node scripts/perf-trend.mjs --gate --migrate dist/perf/base.json dist/perf/current.json | tee dist/perf/trend.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            node scripts/perf-trend.mjs dist/perf/current.json | tee dist/perf/trend.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: headless-benchmark
+          path: dist/perf

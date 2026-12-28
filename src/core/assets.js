@@ -5,8 +5,7 @@ export class AssetLoader {
     this._host = host;
     this._theme = theme || {};
     this._cache = new Map();
-    this._generation = 0;
-    this._pendingTokens = new Map();
+    this._pending = new Map();
   }
 
   setTheme(theme) {
@@ -33,12 +32,11 @@ export class AssetLoader {
 
   unload(key) {
     this._cache.delete(key);
-    this._pendingTokens.set(key, (this._pendingTokens.get(key) || 0) + 1);
+    this._pending.delete(key);
   }
 
   clear() {
-    this._generation += 1;
-    this._pendingTokens.clear();
+    this._pending.clear();
     this._cache.clear();
   }
 
@@ -50,15 +48,25 @@ export class AssetLoader {
       entries.map(([key, defaultUrl]) => {
         const url = overrides[key] || defaultUrl;
         if (this._cache.has(key)) return Promise.resolve();
-        return this._loadImage(key, url);
+        const current = this._pending.get(key);
+        if (current && current.url === url) return current.promise;
+        // Publish the promise before host callbacks can synchronously reenter load().
+        const request = { url };
+        let begin;
+        request.promise = new Promise((resolve, reject) => {
+          begin = () => this._loadImage(key, request).then(resolve, reject);
+        }).finally(() => {
+          if (this._pending.get(key) === request) this._pending.delete(key);
+        });
+        this._pending.set(key, request);
+        begin();
+        return request.promise;
       }),
     );
   }
 
-  _loadImage(key, url) {
-    const gen = this._generation;
-    const token = (this._pendingTokens.get(key) || 0) + 1;
-    this._pendingTokens.set(key, token);
+  _loadImage(key, request) {
+    const { url } = request;
     return new Promise((resolve, reject) => {
       const img = this._host.createImage();
       const cleanup = () => {
@@ -67,7 +75,7 @@ export class AssetLoader {
       };
       img.onload = () => {
         cleanup();
-        if (this._generation !== gen || this._pendingTokens.get(key) !== token) {
+        if (this._pending.get(key) !== request) {
           resolve(null);
           return;
         }
@@ -76,7 +84,7 @@ export class AssetLoader {
       };
       img.onerror = (err) => {
         cleanup();
-        if (this._generation !== gen || this._pendingTokens.get(key) !== token) {
+        if (this._pending.get(key) !== request) {
           resolve(null);
           return;
         }

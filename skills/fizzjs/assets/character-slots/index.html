@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Red panda studio · FizzJS</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { color: #243933; background: #faf7ec; font: 15px/1.45 system-ui, sans-serif; }
+    body { max-width: 1060px; margin: auto; padding: 0 clamp(14px, 4vw, 44px); }
+    nav, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    nav { padding: 22px 0; border-bottom: 1px solid #d9d8c9; }
+    a { color: #25473e; font-weight: 650; text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    button, select { font: inherit; color: inherit; cursor: pointer; }
+    select { border: 1px solid #bfccbf; border-radius: 22px; padding: 7px 12px; background: #fffdf6; }
+    :focus-visible { outline: 3px solid #a03716; outline-offset: 4px; }
+    main { display: grid; grid-template-columns: 1.12fr 1fr; align-items: center; gap: clamp(26px, 5vw, 64px);
+      margin: clamp(18px, 50dvh - 330px, 88px) 0; }
+    .stage { position: relative; border-radius: 45% 45% 24px 24px / 31% 31% 24px 24px;
+      overflow: hidden; background: radial-gradient(ellipse at 50% 44%, #fff2c7, #fcdbad 78%); }
+    .stage::before { content: ''; position: absolute; inset: 0; opacity: .52;
+      background: radial-gradient(#fffcee 1.4px, transparent 1.5px) center / 21px 21px; }
+    .stage::after { content: ''; position: absolute; left: 5%; right: 5%; bottom: -16%; height: 36%;
+      border-radius: 50%; background: #f6bd89; box-shadow: 0 0 0 80px #f8c99688; }
+    .shadow { position: absolute; inset: 84% 29% auto 23%; height: 6%; border-radius: 50%; background: #a95b3447; z-index: 1; }
+    canvas { display: block; width: 100%; aspect-ratio: 400 / 420; position: relative; z-index: 2; }
+    #motion { position: absolute; right: 12px; bottom: 12px; border: 0; border-radius: 50%;
+      width: 44px; height: 44px; color: #214c40; background: #fffdf4; z-index: 3; }
+    #motion svg { width: 21px; height: 21px; vertical-align: middle; fill: currentColor; }
+    #motion[data-paused="true"] .pause, #motion[data-paused="false"] .play { display: none; }
+    #notice { position: absolute; inset: 40% 15% auto; text-align: center; z-index: 4; }
+    .tag { color: #9d3f1c; letter-spacing: .12em; font-weight: 760; font-size: 13px; }
+    h1 { margin: 5px 0 12px; font-size: clamp(32px, 4vw, 48px); line-height: 1.08; letter-spacing: -.035em; }
+    p { margin: 0; color: #51625b; max-width: 43ch; }
+    fieldset { margin: 24px 0 0; padding: 0; border: 0; min-width: 0; }
+    legend { padding: 0; margin-bottom: 9px; font-weight: 720; }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .choices button { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 82px;
+      background: #fffcf4; border: 1px solid #c9cebe; border-radius: 16px; font-weight: 620;
+      padding: 9px 3px; font-size: clamp(12px, 1.45vw, 15px); overflow-wrap: anywhere; }
+    .choices svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round;
+      stroke-width: 1.8; width: 30px; height: 30px; }
+    .choices button[aria-pressed="true"] { background: #1f5346; color: white; border-color: #1f5346; }
+    button:enabled:hover { box-shadow: 0 0 0 2px #619484; }
+    button:disabled { cursor: wait; }
+    footer { padding: 22px 0; border-top: 1px solid #d9d8c9; font-size: 14px; }
+    @media (max-width: 700px) {
+      body { max-width: 460px; }
+      nav, footer { padding: 12px 0; font-size: 14px; }
+      main { grid-template-columns: minmax(0, 1fr); margin: 16px 0 20px; gap: 16px; }
+      .stage { width: min(100%, 36dvh); min-width: 184px; justify-self: center; }
+      #motion { bottom: 5px; right: 5px; width: 36px; height: 36px; }
+      .tag { font-size: 11px; }
+      h1 { font-size: 28px; margin-bottom: 6px; }
+      p { font-size: 14px; }
+      fieldset { margin-top: 14px; }
+      legend { margin-bottom: 6px; }
+      .choices button { min-height: 62px; font-size: 13px; padding: 5px 2px; gap: 2px; }
+      .choices svg { width: 25px; height: 25px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "fizzjs/core": "../../../../src/core/index.js",
+        "fizzjs/2d": "../../../../src/2d/index.js",
+        "fizzjs/host/web": "../../../../src/host/web.js",
+        "@tinyfizz/fizzjs-rig": "../../../../packages/rig/src/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <nav>
+    <a id="home" href="https://fizzjs.tinyfizz.com/"></a>
+    <select id="language"></select>
+  </nav>
+  <main>
+    <div class="stage">
+      <div class="shadow"></div>
+      <canvas role="img" style="height:auto"></canvas>
+      <button id="motion" disabled data-paused="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+          <path class="play" d="M6 3l15 9-15 9z"/>
+        </svg>
+      </button>
+      <div id="notice" role="status"></div>
+    </div>
+    <section>
+      <div class="tag">FizzJS · Rig2D</div>
+      <h1 data-label="title"></h1>
+      <p data-label="intro"></p>
+      <fieldset disabled>
+        <legend data-label="expression"></legend>
+        <div class="choices">
+          <button data-expression="smile" aria-pressed="true">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M11 12v2m10-2v2m-10 5q5 6 10 0"/></svg>
+            <span data-label="smile"></span>
+          </button>
+          <button data-expression="laugh" aria-pressed="false">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M8 14q3-5 6 0m4 0q3-5 6 0m-15 4h14a7 7 0 0 1-14 0Z"/></svg>
+            <span data-label="laugh"></span>
+          </button>
+          <button data-expression="surprise" aria-pressed="false">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M11 11v2m10-2v2"/><ellipse cx="16" cy="21" rx="3" ry="4"/></svg>
+            <span data-label="surprise"></span>
+          </button>
+        </div>
+      </fieldset>
+      <fieldset disabled>
+        <legend data-label="accessory"></legend>
+        <div class="choices">
+          <button data-accessory="none" aria-pressed="true">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M8 8l16 16"/></svg>
+            <span data-label="none"></span>
+          </button>
+          <button data-accessory="cap" aria-pressed="false">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 20v-3A11 11 0 0 1 26 17v3H4ZM4 20l8 4q6 3 16-1l-2-3m-11-14q-6 3-6 14M14 5h2"/></svg>
+            <span data-label="cap"></span>
+          </button>
+          <button data-accessory="crown" aria-pressed="false">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 3 10l7 5 6-10 6 10 7-5-3 14H6Zm0-4h20"/></svg>
+            <span data-label="crown"></span>
+          </button>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+  <footer>
+    <a id="guide"></a>
+    <a id="source" href="./scene.mjs" target="_blank" rel="noopener"></a>
+  </footer>
+  <script type="module" src="./web.mjs"></script>
+</body>
+</html>

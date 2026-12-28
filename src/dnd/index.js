@@ -1,29 +1,63 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 export function getNodeGlobalBounds(node) {
-  const g = node.getGlobalPosition();
-  const sx = node.scaleX || 1;
-  const sy = node.scaleY || 1;
-  const w = (node.width || 0) * Math.abs(sx);
-  const h = (node.height || 0) * Math.abs(sy);
-  const ax = node.anchor ? node.anchor[0] : 0;
-  const ay = node.anchor ? node.anchor[1] : 0;
-  const left = g.x - w * ax;
-  const top = g.y - h * ay;
+  const x = -node.width * node.anchor[0];
+  const y = -node.height * node.anchor[1];
+  const a = node.localToGlobal(x, y);
+  const b = node.localToGlobal(x + node.width, y);
+  const c = node.localToGlobal(x, y + node.height);
+  const d = node.localToGlobal(x + node.width, y + node.height);
+  const left = Math.min(a.x, b.x, c.x, d.x);
+  const right = Math.max(a.x, b.x, c.x, d.x);
+  const top = Math.min(a.y, b.y, c.y, d.y);
+  const bottom = Math.max(a.y, b.y, c.y, d.y);
   return {
-    left,
-    top,
-    right: left + w,
-    bottom: top + h,
-    width: w,
-    height: h,
-    cx: left + w * 0.5,
-    cy: top + h * 0.5,
+    left, right, top, bottom, width: right - left, height: bottom - top,
+    cx: (left + right) / 2, cy: (top + bottom) / 2,
   };
 }
 
-function pointInBounds(px, py, b) {
-  return px >= b.left && px <= b.right && py >= b.top && py <= b.bottom;
+function center(node) {
+  return node.localToGlobal(node.width * (0.5 - node.anchor[0]), node.height * (0.5 - node.anchor[1]));
+}
+
+function layer(node) {
+  while (node.parent) node = node.parent;
+  return node;
+}
+
+// localToGlobal stops at the world or HUD root. Only cross the camera when
+// the two roots belong to the same scene and use different coordinate spaces.
+function inLayer(point, from, to) {
+  const scene = from._isScene ? from : from._scene;
+  if (!scene || scene.destroyed || (to !== scene && to !== scene.hud)) return null;
+  if (from === to) return point;
+  if (to === scene) return scene.designToWorld(point.x, point.y);
+  const layout = scene.app?.layout;
+  const cx = layout ? layout.designWidth / 2 : 0;
+  const cy = layout ? layout.designHeight / 2 : 0;
+  const { renderX, renderY, zoom } = scene.camera;
+  return {
+    x: (point.x + renderX - cx) * zoom + cx,
+    y: (point.y + renderY - cy) * zoom + cy,
+  };
+}
+
+// Invert the full chain up to the same scene boundary as localToGlobal.
+function toLocal(node, point, vector = false) {
+  if (!node || node._isScene) return point;
+  if (!node.visible || node.alpha <= 0 || !node.scaleX || !node.scaleY || node.destroyed) return null;
+  const p = toLocal(node.parent, point, vector);
+  if (!p) return null;
+  return vector ? node.parentToLocal(p.x + node.x, p.y + node.y) : node.parentToLocal(p.x, p.y);
+}
+
+function moveBy(node, x, y) {
+  const delta = toLocal(node.parent, { x, y }, true);
+  if (delta) {
+    node.x += delta.x;
+    node.y += delta.y;
+  }
 }
 
 export function createDropZone(node, options = {}) {
@@ -52,40 +86,45 @@ export function makeDraggable(node, options = {}) {
   let originZ = node.zIndex || 0;
   let dragging = false;
   let activePointerId = null;
-  let returning = false;
+  let returnTween = null;
   let hoveredZone = null;
   let active = true;
 
   const findZone = () => {
-    const nb = getNodeGlobalBounds(node);
+    const point = center(node);
+    const source = layer(node);
     for (let i = zones.length - 1; i >= 0; i--) {
       const z = zones[i];
       if (!z || !z.node || z.node.visible === false) continue;
-      if (z.accept && !z.accept(data, node, z)) continue;
-      const zb = getNodeGlobalBounds(z.node);
-      if (pointInBounds(nb.cx, nb.cy, zb)) return z;
+      const mapped = inLayer(point, source, layer(z.node));
+      if (!mapped || (z.accept && !z.accept(data, node, z))) continue;
+      const local = toLocal(z.node, mapped);
+      if (!local || z.node.width <= 0 || z.node.height <= 0) continue;
+      const x = local.x + z.node.width * z.node.anchor[0];
+      const y = local.y + z.node.height * z.node.anchor[1];
+      if (x >= 0 && x <= z.node.width && y >= 0 && y <= z.node.height) return z;
     }
     return null;
   };
 
   const setHovered = (next) => {
     if (next === hoveredZone) return;
-    if (hoveredZone && hoveredZone.onLeave) hoveredZone.onLeave({ node, data, zone: hoveredZone });
+    const previous = hoveredZone;
     hoveredZone = next;
+    if (previous && previous.onLeave) previous.onLeave({ node, data, zone: previous });
     if (hoveredZone && hoveredZone.onEnter) hoveredZone.onEnter({ node, data, zone: hoveredZone });
     if (typeof options.onHoverZone === 'function') options.onHoverZone(hoveredZone, node, data);
   };
 
+  const stopReturn = () => {
+    returnTween?.cancel();
+    returnTween = null;
+  };
+
   const animateBack = () => {
     if (tweens && returnDurationMs > 0) {
-      returning = true;
-      tweens.killOf(node);
-      const handle = tweens.to(node, { x: originX, y: originY }, returnDurationMs, returnEase || undefined);
-      if (handle && typeof handle.onComplete === 'function') {
-        handle.onComplete(() => { returning = false; });
-      }
+      returnTween = tweens.to(node, { x: originX, y: originY }, returnDurationMs, returnEase || undefined);
     } else {
-      returning = false;
       node.x = originX;
       node.y = originY;
     }
@@ -93,14 +132,13 @@ export function makeDraggable(node, options = {}) {
 
   const onDown = (evt) => {
     if (!active || dragging) return;
-    if (tweens) tweens.killOf(node);
     dragging = true;
     activePointerId = evt && evt.pointerId !== undefined ? evt.pointerId : 0;
-    if (!returning) {
+    if (!returnTween?.active) {
       originX = node.x;
       originY = node.y;
     }
-    returning = false;
+    stopReturn();
     originZ = node.zIndex || 0;
     if (raiseOnDrag) node.zIndex = dragZIndex;
     if (typeof options.onDragStart === 'function') {
@@ -112,11 +150,7 @@ export function makeDraggable(node, options = {}) {
     if (!active || !dragging) return;
     const pid = evt && evt.pointerId !== undefined ? evt.pointerId : 0;
     if (activePointerId !== null && pid !== activePointerId) return;
-    const p = node.parent;
-    const sx = p && p.scaleX ? p.scaleX : 1;
-    const sy = p && p.scaleY ? p.scaleY : 1;
-    node.x += evt.dx / sx;
-    node.y += evt.dy / sy;
+    moveBy(node, evt.dx, evt.dy);
     setHovered(findZone());
   };
 
@@ -130,8 +164,6 @@ export function makeDraggable(node, options = {}) {
       setHovered(null);
       if (raiseOnDrag) node.zIndex = originZ;
       if (evt.immediate) {
-        returning = false;
-        if (tweens) tweens.killOf(node);
         node.x = originX;
         node.y = originY;
       } else {
@@ -146,20 +178,15 @@ export function makeDraggable(node, options = {}) {
     setHovered(null);
     if (raiseOnDrag) node.zIndex = originZ;
 
-    if (targetZone) {
+    // An onLeave handler may have removed the target or disposed the drag.
+    if (!active) return;
+    const to = targetZone && inLayer(center(targetZone.node), layer(targetZone.node), layer(node));
+    if (to) {
+      // A short accepted drop can still be within Scene2D's tap tolerance.
+      evt._tapConsumed = true;
       if (snap === 'center') {
-        const zb = getNodeGlobalBounds(targetZone.node);
-        const parentPos = node.parent && !node.parent._isScene
-          ? node.parent.getGlobalPosition()
-          : { x: 0, y: 0 };
-        const psx = node.parent && node.parent.scaleX ? node.parent.scaleX : 1;
-        const psy = node.parent && node.parent.scaleY ? node.parent.scaleY : 1;
-        const ax = node.anchor ? node.anchor[0] : 0;
-        const ay = node.anchor ? node.anchor[1] : 0;
-        const w = (node.width || 0) * (node.scaleX || 1);
-        const h = (node.height || 0) * (node.scaleY || 1);
-        node.x = (zb.cx - parentPos.x) / psx + w * (ax - 0.5);
-        node.y = (zb.cy - parentPos.y) / psy + h * (ay - 0.5);
+        const from = center(node);
+        moveBy(node, to.x - from.x, to.y - from.y);
       }
       const payload = { node, data, zone: targetZone, x: node.x, y: node.y };
       if (targetZone.onDrop) targetZone.onDrop(payload);
@@ -178,6 +205,7 @@ export function makeDraggable(node, options = {}) {
 
   return {
     reset() {
+      stopReturn();
       dragging = false;
       activePointerId = null;
       setHovered(null);
@@ -188,6 +216,8 @@ export function makeDraggable(node, options = {}) {
     destroy() {
       if (!active) return;
       active = false;
+      stopReturn();
+      if (dragging && raiseOnDrag) node.zIndex = originZ;
       dragging = false;
       activePointerId = null;
       setHovered(null);

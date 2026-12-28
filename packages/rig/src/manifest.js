@@ -19,6 +19,16 @@ export function createRigFromManifest(manifest, resolvePart = null, options = {}
     throw new Error('FizzJS Rig: createRigFromManifest requires a manifest object');
   }
 
+  const ctrlCfg = (manifest.controllers && typeof manifest.controllers === 'object') ? manifest.controllers : {};
+
+  const springDefs = Array.isArray(ctrlCfg.springs) ? ctrlCfg.springs : [];
+  const targets = new Set();
+  for (const def of springDefs) {
+    if (!def?.bone) continue;
+    if (targets.has(def.bone)) throw new Error(`FizzJS Rig: duplicate spring target ${def.bone}`);
+    targets.add(def.bone);
+  }
+
   const rig = new Rig2D({
     x: options.x !== undefined ? options.x : (manifest.x || 0),
     y: options.y !== undefined ? options.y : (manifest.y || 0),
@@ -46,11 +56,8 @@ export function createRigFromManifest(manifest, resolvePart = null, options = {}
   }
 
   const features = new Set(Array.isArray(manifest.features) ? manifest.features : []);
-  const ctrlCfg = (manifest.controllers && typeof manifest.controllers === 'object') ? manifest.controllers : {};
-
   // 1. Springs (secondary inertia follow-through)
-  const springs = {};
-  const springDefs = Array.isArray(ctrlCfg.springs) ? ctrlCfg.springs : [];
+  const springs = Object.create(null);
   for (let i = 0; i < springDefs.length; i++) {
     const sd = springDefs[i];
     const targetBone = sd && sd.bone ? rig.getBone(sd.bone) : null;

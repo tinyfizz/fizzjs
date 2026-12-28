@@ -1,0 +1,27 @@
+{
+  "$schema": "https://fizzjs.tinyfizz.com/schemas/character-check.schema.json",
+  "clip": "sway",
+  "periodMs": 2000,
+  "minChanges": 40,
+  "speed": 1,
+  "restRotation": { "body": 0, "tail": 0, "head": 0, "eyes": 0, "mouth": 0, "hat": 0 },
+  "rotationTolerance": 0.001,
+  "motion": [
+    { "bone": "body", "property": "y", "minRange": 5, "bounds": [-7, 1] },
+    { "bone": "head", "property": "rotation", "minRange": 0.1, "bounds": [-0.06, 0.06] },
+    { "bone": "tail", "property": "rotation", "minRange": 0.16, "bounds": [-0.09, 0.11] }
+  ],
+  "blink": { "bone": "eyes", "minCycles": 3, "maxCycles": 12, "minClosedMs": 64, "maxClosedMs": 160, "maxClosedRatio": 0.2 },
+  "slots": {
+    "expression": { "bone": "mouth", "values": ["smile", "laugh", "surprise"], "default": "smile" },
+    "accessory": { "bone": "hat", "values": ["none", "cap", "crown"], "default": "none", "empty": "none" }
+  },
+  "parents": { "body": null, "tail": "body", "head": "body", "eyes": "head", "mouth": "head", "hat": "head" },
+  "fixed": { "tail": "tail", "body": "body", "head": "head", "eyes": "eyes" },
+  "order": ["tail", "body", "head", "eyes", "$expression", "$accessory"],
+  "jointTolerance": 0.01,
+  "viewports": {
+    "desktop": { "width": 1080, "height": 810 },
+    "mobile": { "width": 320, "height": 740 }
+  }
+}

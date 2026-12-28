@@ -8,7 +8,7 @@
 
 ---
 
-**[2D character animation](./character-animation.md)** — Tap the character to make it jump and watch it blink on its own.
+**[2D character animation](./character-animation.md)** — [Change the red panda’s expression and hat](https://fizzjs.tinyfizz.com/character-slots/?lang=en).
 
 ## Choose Your Path
 
@@ -54,3 +54,5 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 ## For coding agents
 
 [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
+
+[Play 10 games](../starters/) · [Game templates and testing](./game-templates.md)

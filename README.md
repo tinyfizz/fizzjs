@@ -66,6 +66,14 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 npm install fizzjs
 ```
 
+Install the project skill with `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs`. See [the skill](./skills/fizzjs/SKILL.md) for JSON diagnostics. In a checkout, run `npx --no-install playwright-core install chromium` then `npm run test:browser` for six-language visual and input regression. Compare multiple benchmark reports with `npm run perf:trend -- before.json after.json`.
+
+[Try the red panda studio](https://fizzjs.tinyfizz.com/character-slots/?lang=en) or [copy the layered PNG example](./skills/fizzjs/references/character-slots.md). Run `npm run check:character` to verify the sample. For your copied rig add `-- --entry ./character-slots/scene.mjs --json` and verify the reported paths.
+
+Run `npm run benchmark` for frame timing and `npm run check:perf` for operation and retained heap budgets. Run `npm run test:consumer-browser` with Chromium to verify a modified template from installed tarballs. See [benchmark methodology](./skills/fizzjs/references/performance.md). The gallery supports live switching between six languages.
+
+Explore [ten playable starters](./skills/fizzjs/references/templates.md). Run `npm run check:games -- merge` to verify one game or omit the ID to test all ten. See [common fixes](./skills/fizzjs/references/troubleshooting.md).
+
 From a checkout, run `npm ci` and `npm run verify` to check the core, extensions, architecture contracts and size limits. Verification also installs all five local tarballs offline into a temporary project and tests public imports and strict TypeScript usage. Use `npm run build:site` to build the documentation site.
 
 ## Quick Preview (Declarative Safe-Area Layout + World/HUD + Juice)

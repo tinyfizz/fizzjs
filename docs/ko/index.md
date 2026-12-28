@@ -4,7 +4,7 @@ AI와 함께 만드는 가벼운 2D 게임 엔진
 
 JavaScript로 웹과 미니게임 플랫폼용 캐주얼 게임을 만드세요. 뼈대 애니메이션, 의상 교체, 시각 효과를 선택해 추가하세요.
 
-**[2D 캐릭터 애니메이션](./character-animation.md)** — 탭하면 점프하고 스스로 눈을 깜박이는 캐릭터를 만드세요.
+**[2D 캐릭터 애니메이션](./character-animation.md)** — [레서판다의 표정과 모자 바꾸기](https://fizzjs.tinyfizz.com/character-slots/?lang=ko).
 
 ## AI로 첫 게임 만들기
 
@@ -25,3 +25,5 @@ JavaScript로 웹과 미니게임 플랫폼용 캐주얼 게임을 만드세요.
 ## AI 코딩 도구
 
 [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
+
+[게임 10종 플레이](../starters/) · [게임 템플릿과 자동 검증](./game-templates.md)

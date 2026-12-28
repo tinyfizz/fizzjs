@@ -266,6 +266,7 @@ export declare class AssetLoader {
   setTheme(theme?: ThemeConfig | null): void;
   color(name: string, fallback?: string): string;
   string(name: string, fallback?: string): string;
+  /** Shares in-flight requests by key and resolved URL. Unload a cached key before replacing it. */
   load(manifest: Record<string, string>): Promise<void>;
   get(key: string): ImageLike | null;
   has(key: string): boolean;

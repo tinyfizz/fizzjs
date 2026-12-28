@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Game starters · FizzJS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101a29; color: #daecff; font: 600 14px system-ui,sans-serif;
+      display: grid; place-content: center; min-height: 100dvh; gap: 12px; }
+    nav { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: min(96vw, 460px); }
+    a { color: #96ebdb; text-decoration: none; }
+    select { color: white; border: 1px solid #50647d; background: #22354b; font: inherit;
+      min-width: 0; flex: 1; border-radius: 10px; padding: 9px; }
+    #language { max-width: 130px; }
+    @media (max-width: 440px) {
+      nav { display: grid; grid-template-columns: 1fr 1fr; }
+      #source { grid-area: 1 / 2; justify-self: end; }
+      #language { max-width: none; }
+      canvas { max-width: calc((100dvh - 112px) * 0.52); }
+    }
+    output { text-align: center; font-size: 12px; }
+    body.measuring canvas { max-width: min(96vw, 440px, (100dvh - 160px) * 0.52); }
+    canvas { width: min(96vw, 440px, (100dvh - 80px) * 0.52); aspect-ratio: 13 / 25;
+      justify-self: center; border-radius: 22px; touch-action: none; box-shadow: 0 12px 40px #040e1d; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "fizzjs/i18n": "../../src/i18n/index.js",
+        "fizzjs/core": "../../src/core/index.js",
+        "fizzjs/2d": "../../src/2d/index.js",
+        "fizzjs/host/web": "../../src/host/web.js",
+        "fizzjs/juice": "../../src/juice/index.js",
+        "fizzjs/grid": "../../src/grid/index.js",
+        "fizzjs/dnd": "../../src/dnd/index.js",
+        "fizzjs/storage": "../../src/storage/index.js",
+        "fizzjs/input": "../../src/input/index.js",
+        "fizzjs/physics": "../../src/physics/index.js",
+        "@tinyfizz/fizzjs-motion": "../../packages/motion/src/index.js",
+        "@tinyfizz/fizzjs-rig": "../../packages/rig/src/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="https://fizzjs.tinyfizz.com/">← Home</a>
+    <select id="game"></select>
+    <select id="language"></select>
+    <a id="source" target="_blank" rel="noopener">Code ↗</a>
+  </nav>
+  <canvas style="height:auto"></canvas>
+  <output hidden></output>
+  <script type="module">
+    import { createApp } from 'fizzjs/core';
+    import { createWebHost } from 'fizzjs/host/web';
+    import { games } from '../../skills/fizzjs/assets/templates/catalog.mjs';
+
+    import { languages, messages, resolveLocale } from '../../skills/fizzjs/assets/templates/messages.mjs';
+
+    const menu = document.querySelector('#game');
+    const picker = document.querySelector('#language');
+    const home = document.querySelector('nav a');
+    const source = document.querySelector('#source');
+    const url = new URL(location.href);
+    const measuring = url.searchParams.get('perf') === '1';
+    document.body.classList.toggle('measuring', measuring);
+    const entry = games.find(({ id }) => id === url.searchParams.get('game')) || games[0];
+    let saved;
+    try { saved = localStorage.getItem('fizzjs_locale'); } catch {}
+    const locale = resolveLocale(url.searchParams.get('lang'), saved, ...(navigator.languages || [navigator.language]));
+    for (const code of languages) picker.add(new Option(messages[code].name, code));
+    for (const { id } of games) menu.add(new Option('', id));
+    menu.value = entry.id;
+    menu.onchange = () => {
+      url.searchParams.set('game', menu.value);
+      location.assign(url);
+    };
+    const file = entry.id === 'tap-game' ? 'tap-game/scene' : 'templates/' + entry.id;
+    source.href = '../../skills/fizzjs/assets/' + file + '.mjs';
+    const { createGameScene } = await entry.load();
+    const canvas = document.querySelector('canvas');
+    const host = createWebHost({ canvas });
+    const app = createApp({ host, designWidth: 720, designHeight: 1560, seed: 1 });
+    const game = createGameScene(app, locale);
+    const output = document.querySelector('output');
+    const sampler = measuring ? await import('./frame-sampler.mjs') : null;
+    let stop;
+    let download;
+    function measure(code) {
+      stop?.();
+      if (download) URL.revokeObjectURL(download);
+      output.hidden = false;
+      output.textContent = messages[code].sampling;
+      stop = sampler.measureFramePacing(canvas, entry.id, code, (report) => {
+        const link = document.createElement('a');
+        download = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }));
+        link.href = download;
+        link.download = 'fizzjs-' + entry.id + '-' + code + '.json';
+        link.textContent = messages[code].report;
+        output.textContent = `P50 ${report.p50Ms} ms · P95 ${report.p95Ms} ms · `;
+        output.append(link);
+      });
+    }
+    function translate(code) {
+      const text = messages[code];
+      document.documentElement.lang = code;
+      document.title = text[entry.id] + ' · FizzJS';
+      picker.value = code;
+      picker.setAttribute('aria-label', text.language);
+      menu.setAttribute('aria-label', text.game);
+      for (const option of menu.options) option.text = text[option.value];
+      home.textContent = '← ' + text.home;
+      const target = new URL(home.href);
+      target.searchParams.set('lang', code);
+      home.href = target;
+      source.textContent = text.code + ' ↗';
+      url.searchParams.set('lang', code);
+    }
+    picker.onchange = () => {
+      game.setLocale(picker.value);
+      translate(picker.value);
+      if (measuring) measure(picker.value);
+      history.replaceState(history.state, '', url);
+      try { localStorage.setItem('fizzjs_locale', picker.value); } catch {}
+    };
+    translate(locale);
+    app.mount(game.scene);
+    app.start();
+    if (measuring) measure(locale);
+  </script>
+</body>
+</html>

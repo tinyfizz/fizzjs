@@ -3,6 +3,10 @@
 > Ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine for Web H5, Douyin Station, WeChat/Douyin Minigames, single-file HTML cards, and global HTML5 portals.
 
 ## Start here
+- [Performance benchmarks](./skills/fizzjs/references/performance.md) cover ten games, nodes, layout, particles and Rig.
+- [Ten game templates](./skills/fizzjs/references/templates.md) map genres to playable source and assertions. [Try the gallery](https://fizzjs.tinyfizz.com/starters/).
+- [Acceptance harness](./skills/fizzjs/scripts/acceptance.mjs) and [gameplay cases](./skills/fizzjs/scripts/check-games.mjs) exercise real inputs in Node.
+- [Troubleshooting](./skills/fizzjs/references/troubleshooting.md) maps symptoms to fixes and regression checks.
 - [Complete English context](https://fizzjs.tinyfizz.com/llms-full.txt) combines the skill, reference, guides, tested starter and schemas. Load it only when the task spans several modules.
 - [Playable scene](./skills/fizzjs/assets/tap-game/scene.mjs) and [headless checks](./skills/fizzjs/assets/tap-game/verify.mjs) form a matched pair.
 - [Layout and feedback](./skills/fizzjs/references/layout.md) covers safe areas, text and camera spaces.
@@ -11,6 +15,8 @@
 - [Testing](./skills/fizzjs/references/testing.md) covers input, teardown and debugging.
 
 ## Character animation
+- [Character art schema](./schemas/character-art.schema.json) and [character check schema](./schemas/character-check.schema.json) define crop rectangles, motion, blink and viewport validation.
+- [Art preparation](./skills/fizzjs/references/character-art.md) and [live texture slots](./skills/fizzjs/references/character-slots.md) cover layered PNGs, pivots, expressions and hats. [Play](https://fizzjs.tinyfizz.com/character-slots/) or run [character acceptance](./skills/fizzjs/scripts/check-character.mjs) with `--entry` for project copies. Configure [motion and slot checks](./skills/fizzjs/assets/character-slots/character-check.json). See the [layer manifest](./skills/fizzjs/assets/character-slots/character-art.json).
 - [Rig authoring](./skills/fizzjs/references/character-animation.md) includes layer naming, clip timing and verification.
 - [Rig manifest schema](./schemas/rig-manifest.schema.json) and [animation clip schema](./schemas/animation-clip.schema.json) use JSON Schema draft 7.
 - [Manifest](./skills/fizzjs/assets/character.json) and [clip](./skills/fizzjs/assets/nod.json) are validated with the [authoring CLI](./skills/fizzjs/scripts/validate-rig.mjs).

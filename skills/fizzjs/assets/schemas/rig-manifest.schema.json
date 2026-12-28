@@ -1,0 +1,272 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fizzjs.tinyfizz.com/schemas/rig-manifest.schema.json",
+  "title": "FizzJS RigManifest (JSON)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "skeleton"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "lod": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "bones": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "uniqueItems": true
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "walk",
+          "run",
+          "jump",
+          "strike",
+          "springTail",
+          "lookAt",
+          "blink"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "zIndex": {
+      "type": "number"
+    },
+    "skeleton": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/bone"
+      },
+      "minItems": 1
+    },
+    "poses": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "$ref": "animation-clip.schema.json#/definitions/pose"
+      }
+    },
+    "clips": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "$ref": "animation-clip.schema.json"
+      }
+    },
+    "controllers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "springs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bone"
+            ],
+            "properties": {
+              "bone": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "stiffness": {
+                "type": "number",
+                "minimum": 0
+              },
+              "damping": {
+                "type": "number",
+                "minimum": 0
+              },
+              "gravity": {
+                "type": "number"
+              },
+              "maxOffset": {
+                "type": "number",
+                "minimum": 0
+              },
+              "maxRotation": {
+                "type": "number",
+                "minimum": 0
+              },
+              "inertiaGain": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "lookAt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bone": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "maxRotation": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxOffsetX": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxOffsetY": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "smoothSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "originX": {
+              "type": "number"
+            },
+            "originY": {
+              "type": "number"
+            }
+          }
+        },
+        "blink": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bone": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minIntervalMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxIntervalMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blinkDurationMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "closedScaleY": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "doubleBlinkChance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "bone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Radians"
+        },
+        "scaleX": {
+          "type": "number"
+        },
+        "scaleY": {
+          "type": "number"
+        },
+        "zIndex": {
+          "type": "number"
+        },
+        "length": {
+          "type": "number",
+          "minimum": 0
+        },
+        "part": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "image": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pivotX": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pivotY": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/bone"
+          }
+        }
+      }
+    }
+  }
+}

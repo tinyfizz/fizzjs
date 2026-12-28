@@ -38,13 +38,25 @@ export function createInput(host, options = {}) {
   const listeners = new Set();
   let prevConfirm = false;
   let prevCancel = false;
+  let pendingConfirm = false;
+  let pendingCancel = false;
   let unsubKey = null;
+
+  function clearKeys() {
+    downKeys.clear();
+    prevConfirm = prevCancel = pendingConfirm = pendingCancel = false;
+  }
 
   if (host && typeof host.onKey === 'function') {
     unsubKey = host.onKey((evt) => {
       if (!evt || !evt.code) return;
       if (evt.type === 'down') {
-        downKeys.add(evt.code);
+        // Preserve sub-frame presses until the next read, ignoring auto-repeat.
+        if (!evt.repeat && !downKeys.has(evt.code)) {
+          if (keyMap.confirm.includes(evt.code) && !anyKey(keyMap.confirm)) pendingConfirm = true;
+          if (keyMap.cancel.includes(evt.code) && !anyKey(keyMap.cancel)) pendingCancel = true;
+          downKeys.add(evt.code);
+        }
       } else if (evt.type === 'up') {
         downKeys.delete(evt.code);
       }
@@ -52,12 +64,12 @@ export function createInput(host, options = {}) {
     });
   }
 
-  const anyKey = (codes) => {
+  function anyKey(codes) {
     for (let i = 0; i < codes.length; i++) {
       if (downKeys.has(codes[i])) return true;
     }
     return false;
-  };
+  }
 
   return {
     isDown(code) {
@@ -110,8 +122,9 @@ export function createInput(host, options = {}) {
         y /= len;
       }
 
-      const confirmJustPressed = confirm && !prevConfirm;
-      const cancelJustPressed = cancel && !prevCancel;
+      const confirmJustPressed = pendingConfirm || (confirm && !prevConfirm);
+      const cancelJustPressed = pendingCancel || (cancel && !prevCancel);
+      pendingConfirm = pendingCancel = false;
       prevConfirm = confirm;
       prevCancel = cancel;
 
@@ -126,17 +139,13 @@ export function createInput(host, options = {}) {
         gamepadConnected,
       };
     },
-    reset() {
-      downKeys.clear();
-      prevConfirm = false;
-      prevCancel = false;
-    },
+    reset: clearKeys,
     dispose() {
       if (unsubKey) {
         unsubKey();
         unsubKey = null;
       }
-      downKeys.clear();
+      clearKeys();
       listeners.clear();
     },
   };

@@ -106,6 +106,8 @@ juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
+Use `juice.particles.clearEffects()` ao reiniciar para limpar partículas e textos flutuantes. Arraste entre o mundo e o HUD da mesma cena com zoom, deslocamento e tremor da câmera. A posição final conta e um encaixe válido consome o toque. Toques rápidos de confirmação e cancelamento ficam registrados até a próxima chamada a `input.read()`.
+
 `ParticlePool` reutiliza uma quantidade fixa de partículas com `app.rng` e amortecimento pelo tempo decorrido.
 
 ## 5. Módulos opcionais

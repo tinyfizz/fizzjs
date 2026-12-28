@@ -8,3 +8,46 @@ Run `node skills/fizzjs/assets/tap-game/verify.mjs` from a checkout, or `node no
 - On clipped labels test a narrow phone, a tablet and long translations. If HUD buttons shake, move them to `scene.hud`.
 - For retained state, switch scenes and check old callbacks, then call `app.destroy()`. Advance another frame and verify drawing stopped. A long run alone cannot establish absence of leaks.
 - For animation, sample rest, peak and completion. Verify one-shot completion and check the actual target device for image pivots, clipping and frame pacing. Headless draw logs cannot prove visual quality.
+
+## Run gameplay acceptance
+
+From a checkout use `npm run check:games` for all ten across six languages or `npm run check:games -- merge` for one. From an installed project use `node node_modules/fizzjs/skills/fizzjs/scripts/check-games.mjs merge`. Omit the ID for the complete suite with both optional packages. A failed assertion or unknown ID exits nonzero. The full checkout gates are `npm run check:ai` and `npm run verify`. The latter also exercises the installed tarballs.
+
+## Test an adapted game
+
+Copy [acceptance.mjs](../scripts/acceptance.mjs) beside your scene, `stage.mjs` and `messages.mjs`, then save this example as `verify.mjs` next to a copied idle template. Run `node verify.mjs`. Running the packaged suite alone only verifies the original templates.
+
+```js
+import assert from 'node:assert/strict';
+import { acceptGame } from './acceptance.mjs';
+import { createGameScene } from './idle.mjs';
+
+acceptGame(createGameScene, ({ game, tap, advance, snapshot }) => {
+  tap(game.sun, game.sun, game.sun, game.buy);
+  advance(1100);
+  assert.deepEqual(snapshot(), { suns: 1, trees: 1 });
+});
+```
+
+- Return `scene`, `resetBtn`, `hudNodes` (distinct visible HUD leaves), `snapshot()` (cloneable gameplay data) and input handles. For shuffled games supply a third argument `(state, initial) => { ... }` asserting restart invariants. The optional fourth argument is a seed, default 1. The fifth argument, `prepareRestart(controls)`, defaults to `play`. Supply a shorter action such as `({ game, tap }) => tap(game.sun)` for repeated resets. Both paths must leave observable progress in `snapshot()`.
+- The synchronous play callback receives `app`, `host`, `game`, `snapshot`, `tap(...nodes)`, `drag(from, to)`, `swipe(node, direction)` and `advance(ms)`. Always assert a gameplay outcome. See [the ten cases](../scripts/check-games.mjs).
+- Two fresh sessions compare the first phone input trace. The longer session repeats play and restart after resizing to 320 × 568, 768 × 1024 and 844 × 390. The 390 × 844 phone includes an inset and an exclusion zone. The harness checks HUD rectangles after interaction and reset, camera independence, first draw, replacement and teardown.
+- After 50 consecutive restarts, 2,000 additional 16 ms frames probe transforms, node and timer growth and lingering tweens every 100 frames. Adjust those budgets for intentionally persistent effects. The first rendered frame supplies the resource budget. The harness checks scene and app timers, tweens, node input handlers and app and host subscriptions. It discards the old scene, checks for callbacks after 4.2 seconds and creates and discards five fresh scenes. Each one is unmounted and remounted before disposal. The first and second mounts must have equal resource counts. Register timers and listeners on each mount. For heap growth and target hardware see [performance checks](performance.md). Inspect text fit, frame pacing and touch targets on the target host.
+
+Use `--json` with [check-games.mjs](../scripts/check-games.mjs) to collect the ID, locale, seed, error and expected and actual values when provided by the assertion. Run [check-api.mjs](../scripts/check-api.mjs) with the actual project files to check imports, method names and argument types. Install TypeScript 5.6 or newer in the project and `@types/node@22` when checking Node tests. Plain JavaScript needs type annotations at untyped boundaries. The CLI checks side-effect imports without running game code. For non-JavaScript imports, pass your asset declaration file alongside the scene, e.g. `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs assets.d.ts --json`.
+
+To test a multi-touch restart, hold a pointer on the target, tap reset with a different pointer, then release the held one. Check both the score and the active drag position. Use `app.cancelPointers(true)` before clearing state. A HUD probe must have visible ancestors, positive opacity and nonzero scale.
+
+## Check the installed workflow
+
+Run `npm run test:consumer-browser` from a checkout with Chromium installed. It packs the SDK, installs the project Skill, copies the idle template, checks that the original fails a double-harvest specification, and verifies diagnosis and repair of a type error. It then tests the changed rules headlessly and in Chromium. The headless part also runs in `npm run verify`.
+
+When testing a drag, send the last move over an accepted tile and release over a rejected tile. Check the board and the return position. Also release outside the canvas and return with no buttons held. The tile must remain at its origin.
+
+## Verify the acceptance checks
+
+Run `npm run test:acceptance-faults` from a linked checkout with Chromium installed. `npm run test:faults:node` runs the Node portion only. Each stress round must start with a change, register exactly one reset tap and restore the expected state. The harness also tests all five remounted instances. A custom restart assertion should check each invariant explicitly, especially after a shuffle. Use a game-specific score or board assertion alongside these checks.
+
+The negative cases include disabled, inert and unbound reset buttons, duplicate settlement, stale input, zero scoring, hidden HUD, missing timers and malformed diagnostics. Chromium intercepts pointer input, disables bursts and freezes the actor in separate test pages. A fault that goes undetected fails the suite.
+
+For Rig2D expression changes use [character acceptance](character-slots.md#verify) with a trusted `--entry`. Record the character ID, actual PNG paths, blink cycles and tested scope. [Repair art and motion](troubleshooting.md#character-art-and-motion) before updating the visual baseline.

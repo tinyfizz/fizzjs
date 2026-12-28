@@ -29,6 +29,16 @@ export function checkResources(root, site = false) {
     }
   }
   for (const name of ['schemas/rig-manifest.schema.json', 'schemas/animation-clip.schema.json',
+    'schemas/character-art.schema.json', 'schemas/character-check.schema.json',
+    'skills/fizzjs/assets/character-slots/validators.mjs',
+    'skills/fizzjs/references/character-art.md', 'skills/fizzjs/references/character-slots.md',
+    'skills/fizzjs/assets/character-slots/character-check.json', 'skills/fizzjs/scripts/character-worker.mjs',
+    'skills/fizzjs/assets/character-slots/character-art.json', 'skills/fizzjs/assets/character-slots/art.mjs',
+    'skills/fizzjs/assets/character-slots/source/head.svg', 'skills/fizzjs/assets/character-slots/sync-art.mjs',
+    'skills/fizzjs/assets/character-slots/scene.mjs', 'skills/fizzjs/scripts/check-character.mjs',
+    'skills/fizzjs/references/templates.md', 'skills/fizzjs/references/troubleshooting.md',
+    'skills/fizzjs/scripts/install.mjs', 'skills/fizzjs/scripts/check-api.mjs',
+    'skills/fizzjs/scripts/acceptance.mjs', 'skills/fizzjs/scripts/check-games.mjs',
     'skills/fizzjs/assets/tap-game/verify.mjs', 'skills/fizzjs/scripts/validate-rig.mjs']) {
     assert.ok(visited.has(name), `Unreachable resource: ${name}`);
   }

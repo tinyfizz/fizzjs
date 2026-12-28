@@ -1,0 +1,62 @@
+{
+  "nodes-1000": {
+    "peakOps": 11011,
+    "totalOps": 5285228
+  },
+  "layout-100": {
+    "peakOps": 455,
+    "totalOps": 218065
+  },
+  "particles-500": {
+    "peakOps": 1664,
+    "totalOps": 798337
+  },
+  "rig-20": {
+    "peakOps": 2416,
+    "totalOps": 1156736
+  },
+  "rig-100": {
+    "peakOps": 12014,
+    "totalOps": 5762503
+  },
+  "tap-game": {
+    "peakOps": 189,
+    "totalOps": 78624
+  },
+  "match-3": {
+    "peakOps": 923,
+    "totalOps": 439825
+  },
+  "merge": {
+    "peakOps": 514,
+    "totalOps": 246577
+  },
+  "idle": {
+    "peakOps": 123,
+    "totalOps": 53324
+  },
+  "runner": {
+    "peakOps": 157,
+    "totalOps": 74976
+  },
+  "virtual-pet": {
+    "peakOps": 256,
+    "totalOps": 119879
+  },
+  "dress-up": {
+    "peakOps": 251,
+    "totalOps": 120385
+  },
+  "cards": {
+    "peakOps": 269,
+    "totalOps": 128833
+  },
+  "interest-card": {
+    "peakOps": 174,
+    "totalOps": 73128
+  },
+  "character": {
+    "peakOps": 294,
+    "totalOps": 139886
+  }
+}

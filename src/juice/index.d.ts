@@ -28,6 +28,8 @@ export declare class ParticlePool extends Node2D {
     vy?: number;
     durationMs?: number;
   }): void;
+  /** Discard active particles and floating text without destroying the pool. */
+  clearEffects(): void;
   readonly activeCount: number;
 }
 

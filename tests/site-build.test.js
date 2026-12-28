@@ -1,5 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { games } from '../skills/fizzjs/assets/templates/catalog.mjs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -110,4 +111,70 @@ test('Localized guides keep the canonical code examples and diagrams', () => {
       assert.deepEqual(examples(lang, page), canonical, `${lang}/${page}`);
     }
   }
+});
+
+test('The starter gallery loads local SDK modules and the published catalog', (t) => {
+  const site = buildSite(t);
+  const dir = path.join(site, 'starters');
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.ok(fs.statSync(path.join(dir, 'frame-sampler.mjs')).isFile());
+  assert.ok(html.includes('../skills/fizzjs/assets/templates/catalog.mjs'));
+  assert.ok(fs.existsSync(path.join(site, 'skills/fizzjs/assets/templates/catalog.mjs')));
+  const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]+?)<\/script>/)[1]);
+  for (const specifier of Object.values(imports)) {
+    assert.ok(fs.statSync(path.resolve(dir, specifier)).isFile(), specifier);
+  }
+  for (const lang of languages) {
+    const guide = fs.readFileSync(path.join(site, lang, 'index.html'), 'utf8');
+    assert.ok(guide.includes(`../starters/?lang=${lang}"`), lang);
+    const templates = fs.readFileSync(path.join(site, lang, 'game-templates.html'), 'utf8');
+    const links = [...templates.matchAll(/href="(\.\.\/starters\/\?[^"]+)"/g)]
+      .map(([, href]) => new URL(href.replaceAll('&amp;', '&'), 'https://local.test/').searchParams);
+    for (const link of links) assert.equal(link.get('lang'), lang);
+    const ids = links.filter((link) => link.has('game') && !link.has('perf')).map((link) => link.get('game'));
+    assert.deepEqual(ids.sort(), games.map((entry) => entry.id).sort());
+    assert.ok(links.some((link) => link.get('perf') === '1' && link.get('game') === 'virtual-pet'));
+  }
+});
+
+test('Both character previews resolve their modules and all six guides link to localized controls', (t) => {
+  const site = buildSite(t);
+  const assets = 'skills/fizzjs/assets/character-slots';
+  const read = (file) => fs.readFileSync(path.join(site, file), 'utf8');
+  for (const route of ['character-slots', assets]) {
+    const html = read(`${route}/index.html`);
+    const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]+?)<\/script>/)[1]);
+    for (const entry of Object.values(imports)) {
+      assert.ok(fs.existsSync(path.resolve(site, route, entry)), entry);
+    }
+    for (const file of ['scene.mjs', 'web.mjs']) {
+      const target = path.join(site, assets, file);
+      assert.ok(fs.existsSync(target));
+      assert.ok(html.includes(path.relative(path.join(site, route), target).split(path.sep).join('/')));
+    }
+  }
+  assert.equal(fs.readdirSync(path.join(site, assets)).filter((file) => file.endsWith('.png')).length, 9);
+  for (const lang of languages) {
+    for (const page of ['index', 'character-animation']) {
+      const html = read(`${lang}/${page}.html`);
+      assert.ok(html.includes(`href="../character-slots/?lang=${lang}"`), `${lang}/${page}`);
+      const folder = path.join(root, 'docs', lang);
+      const source = fs.readFileSync(path.join(folder, page + '.md'), 'utf8');
+      assert.ok(source.includes(`https://fizzjs.tinyfizz.com/character-slots/?lang=${lang}`));
+      for (const [, target] of source.matchAll(/\]\(([^)]+character-slots\/[^)]+)\)/g)) {
+        if (!target.startsWith('https://')) assert.ok(fs.statSync(path.resolve(folder, target)).isFile());
+      }
+      if (page === 'character-animation') {
+        for (const file of ['scene.mjs', 'character-art.json', 'character-check.json']) {
+          assert.ok(source.includes(`../../${assets}/${file}`));
+          assert.ok(html.includes(`href="../${assets}/${file}"`));
+        }
+        for (const token of ['check:character', '--entry', 'test:character-browser', 'sync-art.mjs', 'test:consumer-browser', 'report.json', 'minRange', 'clipTimeMs', 'CHARACTER_PERIOD_MISMATCH',
+          'character-art.schema.json', 'character-check.schema.json', 'maxClosedRatio']) {
+          assert.ok(html.includes(token), lang + ' missing ' + token);
+        }
+      }
+    }
+  }
+  assert.ok(read('llms-full.txt').includes('export function createCharacter('));
 });

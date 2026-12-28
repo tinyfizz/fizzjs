@@ -25,6 +25,7 @@ try {
   host.advanceFrame(16);
   assert.ok(host.ctx.ops.length > 0);
   const hudPosition = getNodeCenterScreen(app, resetBtn);
+  assert.ok(hudPosition);
   assert.ok(hudPosition.y < 810 && hudPosition.x < 390);
   tap(target, '10');
   assert.deepEqual(getNodeCenterScreen(app, resetBtn), hudPosition);

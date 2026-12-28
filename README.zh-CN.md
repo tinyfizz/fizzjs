@@ -68,6 +68,14 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 npm install fizzjs
 ```
 
+在项目中运行 `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` 安装独立 [Skill](./skills/fizzjs/SKILL.md)。在源码仓库运行 `npx --no-install playwright-core install chromium` 和 `npm run test:browser` 检查六语画面和输入，用 `npm run perf:trend -- before.json after.json` 查看耗时与内存变化。
+
+[体验小熊猫装扮室](https://fizzjs.tinyfizz.com/character-slots/?lang=zh-CN)，查看[分层贴图与热切换示例](./docs/zh-CN/character-animation.md)。在仓库运行 `npm run check:character` 可验证内置示例。验收自己的角色时追加 `-- --entry ./character-slots/scene.mjs --json` 并核对资源路径。
+
+模板支持六种语言实时切换。运行 `npm run benchmark` 测量帧耗时，使用 `npm run check:perf` 检查操作量与堆内存预算。安装 Chromium 后，可用 `npm run test:consumer-browser` 验证从打包产物安装并改编的游戏。详见[性能基准说明](./skills/fizzjs/references/performance.md)。
+
+从[十种游戏模板](./skills/fizzjs/references/templates.md)选择玩法。用 `npm run check:games -- merge` 验收合成游戏，省略 ID 可运行全部十种。失败时查阅[常见错误修复指南](./skills/fizzjs/references/troubleshooting.md)。
+
 在仓库根目录运行 `npm ci` 和 `npm run verify`，检查主包、扩展、架构契约和体积预算。验证脚本还会在临时项目中离线安装五个本地 tarball，运行公开入口和 TypeScript 严格模式测试。运行 `npm run build:site` 构建文档站。
 
 ## 快速预览（安全区声明式布局 + World/HUD 分离 + Juice）

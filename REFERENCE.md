@@ -2,6 +2,10 @@
 
 A single-file API, coordinate, layout, and contract reference for developers and AI agents.
 
+[Choose a game template](./skills/fizzjs/references/templates.md) · [Run gameplay acceptance](./skills/fizzjs/references/testing.md) · [Repair a failure](./skills/fizzjs/references/troubleshooting.md)
+
+[Benchmark gameplay and rendering](./skills/fizzjs/references/performance.md) with `npm run benchmark` in a checkout. Use `npm run check:perf` for reproducible operation budgets.
+
 ## Units, Coordinates & Conventions
 - **Time**: All durations, delays, intervals, and `dtMs` are in **milliseconds (`ms`)**.
 - **Angles**: `rotation` is in **radians**, clockwise (`+y` points down).
@@ -143,6 +147,8 @@ juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
+Call `juice.particles.clearEffects()` on reset to clear particles and floating text. Drag between world and HUD nodes in the same scene, even during camera zoom, movement or shake. The release position counts even without a final move event. A successful drop consumes the tap. Short confirm and cancel presses are retained until the next `input.read()`.
+
 ---
 
 ## 4. On-Demand Modular Subpaths (Zero-DOM, Tree-Shaken)
@@ -181,7 +187,8 @@ import { createDropZone, makeDraggable } from 'fizzjs/dnd';
 const zone = createDropZone(slotNode, { id: 'cup', accept: (d) => d.kind === 'tea', onDrop });
 makeDraggable(itemNode, { data: { kind: 'tea' }, zones: [zone], tweens: scene.tweens });
 ```
-- Handles drag lift (`zIndex`), drop-zone hover/enter/leave, center snap, and tween return on invalid drop.
+- `getNodeGlobalBounds(node)` encloses the four transformed corners. Drop tests map the dragged center into the rotated target’s local rectangle. Movement and snapping account for nested scale and rotation.
+- Handles drag lift (`zIndex`), drop-zone hover/enter/leave, center snap, and tween return on invalid drop. Detached zones are ignored. A drag handle cancels its own return tween on `reset()` or `destroy()`.
 
 ### `fizzjs/physics` (Lightweight 2D Arcade Physics)
 ```js
@@ -296,9 +303,12 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 
 Use the [authoring guide](./skills/fizzjs/references/character-animation.md), [manifest schema](./schemas/rig-manifest.schema.json) and [clip schema](./schemas/animation-clip.schema.json) for JSON assets. Run `npm run validate:rig -- manifest path/to/rig.json` or `npm run validate:rig -- clip path/to/clip.json` from a checkout. The CLI uses Ajv only during development. A standalone clip needs a manifest to check bone references.
 
+- For finished characters, follow the [PNG export guide](./skills/fizzjs/references/character-art.md) and [slot example](./skills/fizzjs/references/character-slots.md). Keep one aligned mouth sprite and change `texture`. For different hat footprints, toggle preattached sprites with `visible`. Keep blinking on the eyes bone. Run `npm run check:character` for the sample or `npm run check:character -- --entry ./character-slots/scene.mjs --json` for a trusted copy. Check the reported resource paths. Configure [motion, blink and slot expectations](./skills/fizzjs/assets/character-slots/character-check.json). Concurrent loads for the same key and resolved URL share one request per app. Unload cached keys before changing URLs.
 - Build a `new Rig2D({ bones })` from nested bone definitions. Use `rig.getBone(name)` and `rig.attach(name, node)` for visuals. Position and rotation deltas add to the rest pose, while scale factors multiply it.
 - `createRigFromManifest(manifest, resolvePart?, options?)` returns `{ rig, poses, gaze, blink, springs, features, manifest }`. Supply a resolver that returns a visual node for each part or image. Add the rig to a scene for automatic updates.
-- Register a `PosePlayer` with `rig.use()` when constructing manually. Call `transitionTo(name, { durationMs })` for static poses or `play(name, { blendMs, loop, speed })` for clips. The built-in presets are `createWalkClip`, `createRunClip`, `createJumpClip`, and `createStrikeClip`. A one-shot clip reaches its final keyframe before `onComplete`.
+- `PosePlayer.clipTimeMs` reports signed playback time without wrapping at loop boundaries. It returns `null` outside a clip. A reverse one-shot starts at the duration. See [character artwork](./schemas/character-art.schema.json) and [acceptance settings](./schemas/character-check.schema.json).
+- Register a `PosePlayer` with `rig.use()` when constructing manually. Call `transitionTo(name, { durationMs })` for static poses or `play(name, { blendMs, loop, speed })` for clips. The built-in presets are `createWalkClip`, `createRunClip`, `createJumpClip`, and `createStrikeClip`. A one-shot reaches its playback endpoint before `onComplete`. Use `speed: -1` to play a one-shot backward from the end. Zero and non-finite speeds return `false` without interrupting playback. The validator preserves spaces and escapes `/` and `~` in JSON Pointer paths.
+- Use one spring per bone. A non-looping clip holds its nearest endpoint outside the keyed interval. JSON authoring requires `durationMs >= 16`.
 - `SpringFollow` and `LookAt2D` add offsets after playback. `BlinkController` multiplies the animated eye scale or toggles open and closed nodes. Scene updates already call `rig.tick(dtMs)`.
 
 ```js

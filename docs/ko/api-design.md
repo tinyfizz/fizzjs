@@ -106,6 +106,8 @@ juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
+초기화할 때 `juice.particles.clearEffects()`로 입자와 떠오르는 글자를 지웁니다. 같은 장면의 월드와 HUD 사이에서 카메라 확대, 이동, 흔들림을 반영해 드래그할 수 있습니다. 놓는 위치로 판정하고 성공한 드롭은 탭을 발생시키지 않습니다. 짧은 확인 및 취소 입력은 다음 `input.read()`까지 유지됩니다.
+
 `ParticlePool`은 고정된 수의 입자를 재사용하며 `app.rng`와 경과 시간에 따른 감쇠를 사용합니다.
 
 ## 5. 선택 모듈

@@ -1,22 +1,38 @@
 ---
 name: fizzjs
-description: Build, port, debug or test FizzJS 2D games for web and minigame hosts. Use for FizzJS scene layout, input, effects, Rig character animation, JSON manifests and deterministic gameplay verification.
+description: Build, port, debug or test FizzJS 2D games for web and minigame hosts. Use for FizzJS scene layout, input, effects, Rig animation, layered PNG artwork, expression and accessory slots, JSON manifests and deterministic gameplay verification.
 ---
 
 # FizzJS game development
 
 Identify the target host, existing entry point, installed package versions and the interaction the player should see. Preserve the project's structure. For a new game, start from the smallest playable loop and verify it before adding effects.
 
+## Standalone installation
+
+Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` from the consumer project or copy this folder into `.agents/skills/fizzjs` there. The [installer](scripts/install.mjs) refuses to overwrite an existing skill. Project-local placement lets the examples resolve the project's SDK. Rig and motion are optional except for their templates. The bundled schemas work offline. Install `ajv@8` and `typescript@^5.6` as project dev dependencies for the two authoring checks. Include `@types/node@22` for type-checking Node-based acceptance scripts.
+
+Use the [API checker](scripts/check-api.mjs) on the edited game file with `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs --json`. Annotate the app parameter as `import('fizzjs/core').FizzApp` in JSDoc. Rig, API and game checks support `--json` and exit nonzero on failure.
+
+## Interaction and reset
+
+Call `juice.particles.clearEffects()` on reset to clear particles and floating text. Drag between world and HUD nodes in the same scene, even during camera zoom, movement or shake. The release position counts even without a final move event. A successful drop consumes the tap. Short confirm and cancel presses are retained until the next `input.read()`.
+
 ## Choose the relevant resource
 
-- New game — adapt [scene.mjs](assets/tap-game/scene.mjs) and [verify.mjs](assets/tap-game/verify.mjs) together. The factory returns an object. Mount its `scene` and keep the other handles for tests.
+- New game — choose one of [ten playable templates](references/templates.md) and its [input assertions](scripts/check-games.mjs). For a minimal tap loop adapt [scene.mjs](assets/tap-game/scene.mjs) and [verify.mjs](assets/tap-game/verify.mjs) together. The factory returns an object. Mount its `scene` and keep the other handles for tests.
+- Localized templates — pass a locale to `createGameScene(app, locale)` and use `game.setLocale(locale)` for live changes. Translate visible cues and preserve command IDs. Use `game.reset()` to cancel pending input and restart. Check the same scene after unmount and remount.
+- Performance — follow the [benchmark protocol](references/performance.md) to reproduce a workload, check operation budgets and compare timing on the same machine.
 - Layout, safe areas, localized text or visual feedback — [Layout and feedback](references/layout.md).
 - Platform integration, lifecycle, Canvas restrictions or third-party SDKs — [Host boundaries](references/platform.md).
 - Boards, drag and drop, input, physics, storage, audio or UI — [Module selection](references/modules.md).
+- Finished characters and visual demos — default to [preloaded transparent PNG sprites](references/character-art.md). Keep geometric stand-ins for tests and prototypes. Honor deliberately vector-based art direction.
+- Expressions and accessories — use the [slot recipe](references/character-slots.md) and [working character](assets/character-slots/scene.mjs). Swap the texture for aligned variants or toggle preattached children for different silhouettes. Preserve playback and blink ownership. Validate the [art schema](assets/schemas/character-art.schema.json) and [check schema](assets/schemas/character-check.schema.json). Set [motion, slot and viewport expectations](assets/character-slots/character-check.json) next to the scene. For a trusted copy run [character acceptance](scripts/check-character.mjs) with `--entry ./character-slots/scene.mjs --json`. Confirm `scope: project`, ID and resolved image paths. Without an entry only the bundled sample runs. Read `issues[].code` and `hint` before changing artwork. Check `PosePlayer.clipTimeMs` for unexpected speed or direction. See [character repairs](references/troubleshooting.md#character-art-and-motion).
 - Skeletal characters — [Rig authoring](references/character-animation.md). Use `@tinyfizz/fizzjs-rig` for a `Rig2D` with `Bone2D` attachments or `createRigFromManifest`. The scene samples `PosePlayer` before `SpringFollow`, `LookAt2D` and `BlinkController`.
-- Gameplay tests and failure diagnosis — [Verification](references/testing.md).
+- Automated acceptance — [Verification](references/testing.md). Use the [headless harness](scripts/acceptance.mjs) with your edited scene. Run `npm run check:games -- <id>` in a checkout to reproduce a stock template.
+- For drag and drop, use transformed bounds and test rotated or scaled targets. For Rig, declare at most one spring per bone and use clips of at least 16 ms.
+- Broken input, layout, game state or animation — [Common errors and fixes](references/troubleshooting.md). Capture the failing seed, viewport and action before editing.
 
-Look up unfamiliar calls in the [quick reference](../../REFERENCE.md), then check the installed subpath's declarations. Use the package export map for paths such as `fizzjs/input/2d`. Avoid guessing option names. The [AI index](../../llms.txt) links to longer guides.
+Look up unfamiliar calls in the [quick reference](https://fizzjs.tinyfizz.com/REFERENCE.md), then check the installed subpath's declarations. Use the package export map for paths such as `fizzjs/input/2d`. Avoid guessing option names. The [AI index](https://fizzjs.tinyfizz.com/llms.txt) links to longer guides.
 
 ## Runtime invariants
 

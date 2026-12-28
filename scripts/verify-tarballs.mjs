@@ -3,12 +3,15 @@
 // external consumer directory outside the repo, and verifies ESM exports, class identity,
 // and runtime behavior without relying on local symlinks or npm registry fetches.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkCharacterConsumer } from './consumer-character.mjs';
+import { checkAdaptation } from './consumer-game.mjs';
 import { checkResources } from './agent-resources.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -82,6 +85,10 @@ try {
   const installed = path.join(consumerDir, 'node_modules/fizzjs');
   checkResources(installed);
   execFileSync(process.execPath, [path.join(installed, 'skills/fizzjs/assets/tap-game/verify.mjs')], {
+    cwd: consumerDir,
+    stdio: 'inherit',
+  });
+  execFileSync(process.execPath, [path.join(installed, 'skills/fizzjs/scripts/check-games.mjs')], {
     cwd: consumerDir,
     stdio: 'inherit',
   });
@@ -180,6 +187,60 @@ console.log('Tarball verification passed across all ${tarballs.length} packages.
   const entryPath = path.join(consumerDir, 'verify.mjs');
   fs.writeFileSync(entryPath, verifyScript);
   execFileSync(process.execPath, [entryPath], { cwd: consumerDir, stdio: 'inherit' });
+
+  // Install a detached skill after verifying the runtime packages without dev tools.
+  const run = (args, status = 0) => {
+    const result = spawnSync(process.execPath, args, { cwd: consumerDir, encoding: 'utf8' });
+    assert.equal(result.status, status, result.stderr + result.stdout);
+    return result.stdout || result.stderr;
+  };
+  const installer = path.join(installed, 'skills/fizzjs/scripts/install.mjs');
+  run([installer]);
+  run([installer], 1);
+  const portable = '.agents/skills/fizzjs';
+  const script = (name) => `${portable}/scripts/${name}.mjs`;
+  // Hide the original skill and root schemas so parent-relative lookups cannot pass.
+  fs.renameSync(path.join(installed, 'skills'), path.join(tmpDir, 'original-skills'));
+  fs.renameSync(path.join(installed, 'schemas'), path.join(tmpDir, 'original-schemas'));
+  for (const tool of ['ajv', 'typescript', '@types', 'undici-types']) {
+    fs.symlinkSync(path.join(ROOT, 'node_modules', tool), path.join(consumerDir, 'node_modules', tool), 'junction');
+  }
+  for (const [kind, asset] of [['manifest', 'character'], ['clip', 'nod']]) {
+    const report = run([script('validate-rig'), kind, `${portable}/assets/${asset}.json`, '--json']);
+    assert.equal(JSON.parse(report).ok, true);
+  }
+  const character = JSON.parse(run([script('check-character'), '--json']));
+  assert.ok(character.ok && character.assets === 9 && character.switches === 1000);
+  assert.equal(character.scope, 'sample');
+  const custom = path.join(consumerDir, 'custom hero');
+  fs.cpSync(path.join(consumerDir, portable, 'assets/character-slots'), custom, { recursive: true });
+  const config = path.join(custom, 'character-art.json');
+  const art = JSON.parse(fs.readFileSync(config, 'utf8'));
+  art.id = 'consumer';
+  art.joints.mouth[1] += 4;
+  art.parts.eyes.file = 'consumer-eyes.png';
+  fs.renameSync(path.join(custom, 'eyes.png'), path.join(custom, art.parts.eyes.file));
+  fs.writeFileSync(config, JSON.stringify(art));
+  run([path.join(custom, 'sync-art.mjs')]);
+  const command = [script('check-character'), '--entry', 'custom hero/scene.mjs', '--json'];
+  const project = JSON.parse(run(command));
+  assert.equal(project.scope, 'project');
+  assert.equal(project.id, 'consumer');
+  assert.equal(project.resources.eyes, fs.realpathSync(path.join(custom, art.parts.eyes.file)));
+  await checkCharacterConsumer(consumerDir, run, process.argv.includes('--browser'));
+  fs.renameSync(project.resources.eyes, path.join(custom, 'hidden.png'));
+  const failure = JSON.parse(run(command, 1));
+  assert.equal(failure.ok, false);
+  assert.match(failure.issues[0].message, /consumer-eyes/);
+  console.log('Verified custom character and rejected missing project art.');
+  console.log('Detached skill verified the character assets and 1,000 live switches.');
+  await checkAdaptation(consumerDir, portable, run, process.argv.includes('--browser'));
+  const scene = `${portable}/assets/templates/idle.mjs`;
+  assert.equal(JSON.parse(run([script('check-api'), scene, script('acceptance'), `${portable}/assets/tap-game/verify.mjs`, '--json'])).ok, true);
+  const report = JSON.parse(run([script('check-games'), '--json']));
+  assert.ok(report.ok && report.results.length === 60);
+  assert.equal(JSON.parse(run([script('check-games'), 'missing', '--json'], 1)).ok, false);
+  console.log('Standalone skill passed all games, CLI diagnostics and isolated schema checks.');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

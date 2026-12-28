@@ -129,6 +129,8 @@ juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
+重开时调用 `juice.particles.clearEffects()` 清除粒子和浮字。同一场景的世界层与 HUD 可双向拖放，支持相机缩放、偏移和抖动。松手位置会计入最后一段位移，成功放置不会再触发点击。确认和取消键的短按会保留到下一次 `input.read()`。
+
 `ParticlePool` 采用固定容量对象池、时间无关阻尼（`Math.pow(0.94, dtMs / 16.67)`）与基于 `app.rng` 的确定性随机数。
 
 ---

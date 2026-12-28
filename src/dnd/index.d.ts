@@ -55,10 +55,13 @@ export interface DraggableOptions<T = unknown> {
 }
 
 export interface DraggableHandle {
+  /** Cancel the drag and its return tween, restoring the origin without cancelling other tweens. */
   reset(): void;
   destroy(): void;
 }
 
+/** Axis-aligned bounds of all four transformed corners in scene coordinates. */
 export declare function getNodeGlobalBounds(node: Node2D): GlobalBounds;
 export declare function createDropZone<T = unknown>(node: Node2D, options?: DropZoneOptions<T>): DropZone<T>;
+/** Hit-test and snap across world and HUD layers in the same scene. Detached zones are ignored. */
 export declare function makeDraggable<T = unknown>(node: Node2D, options?: DraggableOptions<T>): DraggableHandle;

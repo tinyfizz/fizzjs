@@ -240,9 +240,22 @@ export function createWebHost(options) {
     cleanups.push(() => observer.disconnect());
   }
 
+  const active = new Map();
+  const finish = (id, notify) => {
+    const point = active.get(id);
+    if (!active.delete(id)) return false;
+    if (hasPointer) {
+      try { canvas.releasePointerCapture?.(id); } catch { /* Already released by the browser. */ }
+    }
+    if (notify) pointerListeners.forEach((fn) => fn({ ...point, type: 'cancel' }));
+    return true;
+  };
+  const cancelAll = () => active.forEach((_, id) => finish(id, true));
+
   if (doc && typeof doc.addEventListener === 'function') {
     const onVis = () => {
       const visible = doc.visibilityState !== 'hidden';
+      if (!visible) cancelAll();
       visibilityListeners.forEach((fn) => fn(visible));
     };
     doc.addEventListener('visibilitychange', onVis);
@@ -254,6 +267,14 @@ export function createWebHost(options) {
     for (let i = 0; i < pts.length; i++) {
       const pt = pts[i];
       const payload = { type, clientX: pt.clientX, clientY: pt.clientY, id: pt.id };
+      if (type === 'down') {
+        active.set(pt.id, payload);
+        if (hasPointer) {
+          try { canvas.setPointerCapture?.(pt.id); } catch { /* Window fallback below. */ }
+        }
+      } else if (type === 'move') {
+        if (active.has(pt.id)) active.set(pt.id, payload);
+      } else if (!finish(pt.id, false)) continue;
       pointerListeners.forEach((fn) => fn(payload));
     }
   };
@@ -281,6 +302,17 @@ export function createWebHost(options) {
     bindEvent(canvas, 'mousedown', (e) => emitPointer('down', e));
     bindEvent(canvas, 'mousemove', (e) => emitPointer('move', e));
     bindEvent(canvas, 'mouseup', (e) => emitPointer('up', e));
+  }
+
+  bindEvent(win, 'blur', cancelAll);
+  if (!useTouch) {
+    const outside = (type) => (e) => {
+      if (e.target !== canvas && active.has(e.pointerId ?? 0)) emitPointer(type, e);
+    };
+    const prefix = hasPointer ? 'pointer' : 'mouse';
+    bindEvent(win, prefix + 'move', outside('move'));
+    bindEvent(win, prefix + 'up', outside('up'));
+    if (hasPointer) bindEvent(win, 'pointercancel', outside('cancel'));
   }
 
   const emitKey = (type, e) => {
@@ -374,6 +406,7 @@ export function createWebHost(options) {
         cleanups[i]();
       }
       cleanups.length = 0;
+      active.forEach((_, id) => finish(id, false));
       resizeListeners.clear();
       visibilityListeners.clear();
       pointerListeners.clear();

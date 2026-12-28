@@ -129,6 +129,8 @@ juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
+Call `juice.particles.clearEffects()` on reset to clear particles and floating text. Drag between world and HUD nodes in the same scene, even during camera zoom, movement or shake. The release position counts even without a final move event. A successful drop consumes the tap. Short confirm and cancel presses are retained until the next `input.read()`.
+
 `ParticlePool` uses fixed-capacity object pooling, frame-rate-independent damping (`Math.pow(0.94, dtMs / 16.67)`), and deterministic RNG via `app.rng`.
 
 ---

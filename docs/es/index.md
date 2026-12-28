@@ -4,7 +4,7 @@ Un motor 2D ligero y sin DOM para crear juegos con IA
 
 Crea juegos casuales en JavaScript para la web y plataformas de minijuegos. Añade animación esquelética, cambios de vestuario y efectos visuales según tu proyecto.
 
-**[Animación de personajes 2D](./character-animation.md)** — Toca al personaje para que salte y observa cómo parpadea por sí solo.
+**[Animación de personajes 2D](./character-animation.md)** — [Cambia la expresión y el sombrero del panda rojo](https://fizzjs.tinyfizz.com/character-slots/?lang=es).
 
 ## Crea tu primer juego con IA
 
@@ -25,3 +25,5 @@ Abre la [demo](../demo/) y toca la pantalla. Ejecuta el ejemplo y cambia la punt
 ## Para asistentes de programación
 
 [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
+
+[Probar 10 juegos](../starters/) · [Plantillas y pruebas de juegos](./game-templates.md)

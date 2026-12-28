@@ -11,7 +11,7 @@
   "properties": {
     "durationMs": {
       "type": "number",
-      "exclusiveMinimum": 0
+      "minimum": 16
     },
     "loop": {
       "type": "boolean",

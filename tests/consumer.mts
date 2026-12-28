@@ -67,14 +67,15 @@ scene.add(
 const mounted: SceneLike = scene;
 app2d.mount(mounted);
 app2d.replaceScene(new Scene2D());
-createJuice(scene);
+createJuice(scene).particles.clearEffects();
 createInput(host);
 createSpringManager();
 createHitStop(app2d);
 void SpringFollow;
 void LookAt2D;
 void BlinkController;
-void PosePlayer;
+const clock: number | null = new PosePlayer(null).clipTimeMs;
+void clock;
 void createWalkClip({ sameSideArms: true, exaggeration: 1.5 });
 void createRunClip();
 void createJumpClip();

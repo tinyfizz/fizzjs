@@ -50,6 +50,11 @@ export class PosePlayer {
     return this._currentName;
   }
 
+  /** Signed clip clock in ms, unwrapped across loops. Inactive clips return null. */
+  get clipTimeMs() {
+    return this._mode === 'clip' ? this._clipTime : null;
+  }
+
   get isPlaying() {
     return this._mode !== 'idle';
   }
@@ -129,18 +134,21 @@ export class PosePlayer {
     if (!this.rig || !clip || !Array.isArray(clip.keyframes) || clip.keyframes.length === 0) {
       return false;
     }
+    const speed = options.speed === undefined ? 1 : options.speed;
+    if (!Number.isFinite(speed) || speed === 0) return false;
     this._startBlend(false);
     this._mode = 'clip';
     this._currentName = clipName;
     this._clip = clip;
     this._clipTime = 0;
     this._clipLoop = options.loop !== undefined ? Boolean(options.loop) : clip.loop !== false;
-    this._clipSpeed = Number.isFinite(options.speed) ? options.speed : 1;
+    this._clipSpeed = speed;
     this._blendElapsed = 0;
     this._blendDuration = Math.max(0, Number(options.blendMs ?? 120));
-    if (!this._clipLoop && this._clipSpeed > 0) {
+    if (!this._clipLoop) {
       const duration = Math.max(16, Number(clip.durationMs) || 600);
-      this._blendDuration = Math.min(this._blendDuration, duration / this._clipSpeed);
+      if (speed < 0) this._clipTime = duration;
+      this._blendDuration = Math.min(this._blendDuration, duration / Math.abs(speed));
     }
     this._onComplete = typeof options.onComplete === 'function' ? options.onComplete : null;
     return true;
@@ -191,8 +199,8 @@ export class PosePlayer {
         if (normT >= kfs[i].t && normT <= kfs[i + 1].t) {
           prev = kfs[i];
           next = kfs[i + 1];
-          const span = Math.max(1e-6, next.t - prev.t);
-          localT = (normT - prev.t) / span;
+          const span = next.t - prev.t;
+          localT = span > 0 ? (normT - prev.t) / span : 0;
           found = true;
           break;
         }
@@ -202,11 +210,11 @@ export class PosePlayer {
           // Wrap smoothly from last keyframe back to first keyframe
           prev = kfs[kfs.length - 1];
           next = kfs[0];
-          const span = Math.max(1e-6, 1 - prev.t + next.t);
+          const span = 1 - prev.t + next.t;
           const dist = normT >= prev.t ? normT - prev.t : 1 - prev.t + normT;
-          localT = dist / span;
+          localT = span > 0 ? dist / span : 0;
         } else {
-          prev = kfs[kfs.length - 1];
+          prev = normT < kfs[0].t ? kfs[0] : kfs[kfs.length - 1];
           next = prev;
           localT = 1;
         }
@@ -273,9 +281,14 @@ export class PosePlayer {
         const normT = ((this._clipTime % dur) + dur) % dur / dur;
         this._sampleClip(normT, blendAlpha);
       } else {
-        const normT = Math.min(1, this._clipTime / dur);
-        this._sampleClip(normT, normT === 1 ? 1 : blendAlpha);
-        if (this._clipTime >= dur) {
+        // Fractional frame steps may leave a rounding residual at either endpoint.
+        const reverse = this._clipSpeed < 0;
+        const remaining = reverse ? this._clipTime : dur - this._clipTime;
+        const finished = remaining <= dur * 1e-12;
+        if (finished) this._clipTime = reverse ? 0 : dur;
+        const normT = Math.max(0, Math.min(1, this._clipTime / dur));
+        this._sampleClip(normT, finished ? 1 : blendAlpha);
+        if (finished) {
           const finishedName = this._currentName;
           const cb = this._onComplete;
           this._mode = 'idle';

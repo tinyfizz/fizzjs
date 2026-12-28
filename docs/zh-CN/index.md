@@ -8,7 +8,7 @@
 
 ---
 
-**[2D 角色动画](./character-animation.md)** — 点击角色让它跳起来，观察它如何自动眨眼。
+**[2D 角色动画](./character-animation.md)** — [给小熊猫换表情和帽子](https://fizzjs.tinyfizz.com/character-slots/?lang=zh-CN)。
 
 ## 按你的身份快速开始
 
@@ -54,3 +54,5 @@
 ## AI 编程助手入口
 
 [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
+
+[试玩 10 种游戏](../starters/) · [游戏模板与自动化验收](./game-templates.md)

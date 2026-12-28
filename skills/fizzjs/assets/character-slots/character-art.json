@@ -1,0 +1,132 @@
+{
+  "$schema": "https://fizzjs.tinyfizz.com/schemas/character-art.schema.json",
+  "id": "panda",
+  "scale": 2,
+  "stage": {
+    "width": 400,
+    "height": 420,
+    "x": 186,
+    "y": 252
+  },
+  "slots": {
+    "expression": [
+      "smile",
+      "laugh",
+      "surprise"
+    ],
+    "accessory": [
+      "none",
+      "cap",
+      "crown"
+    ]
+  },
+  "defaults": {
+    "expression": "smile",
+    "accessory": "none"
+  },
+  "parts": {
+    "body": {
+      "file": "body.png",
+      "width": 156,
+      "height": 152,
+      "anchor": [
+        0.5,
+        0.25
+      ]
+    },
+    "tail": {
+      "file": "tail.png",
+      "width": 134,
+      "height": 154,
+      "anchor": [
+        0.14,
+        0.83
+      ]
+    },
+    "head": {
+      "file": "head.png",
+      "width": 220,
+      "height": 182,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "eyes": {
+      "file": "eyes.png",
+      "width": 120,
+      "height": 40,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "smile": {
+      "file": "smile.png",
+      "width": 52,
+      "height": 34,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "laugh": {
+      "file": "laugh.png",
+      "width": 52,
+      "height": 34,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "surprise": {
+      "file": "surprise.png",
+      "width": 52,
+      "height": 34,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "cap": {
+      "file": "cap.png",
+      "width": 124,
+      "height": 80,
+      "anchor": [
+        0.5,
+        0.85
+      ]
+    },
+    "crown": {
+      "file": "crown.png",
+      "width": 96,
+      "height": 76,
+      "anchor": [
+        0.5,
+        0.86
+      ]
+    }
+  },
+  "joints": {
+    "tail": [
+      34,
+      72
+    ],
+    "head": [
+      0,
+      -71
+    ],
+    "eyes": [
+      0,
+      14
+    ],
+    "mouth": [
+      0,
+      44
+    ],
+    "hat": [
+      0,
+      -52
+    ]
+  }
+}

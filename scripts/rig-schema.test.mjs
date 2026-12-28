@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 import { Circle2D } from 'fizzjs/2d';
@@ -121,4 +123,91 @@ test('Authoring CLI reports failure to automation and identifies the input file'
   const invalid = run('manifest', file);
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /nod.json.*skeleton/);
+});
+
+test('Authoring rejects duplicate spring bindings and sub-frame clips', () => {
+  assert.throws(() => validateRig({ ...character, controllers: {
+    springs: [{ bone: 'tail' }, { bone: 'tail', damping: 20 }],
+  } }), /springs\/1.*duplicate/i);
+  assert.throws(() => validateRig({ ...nod, durationMs: 1 }, 'clip'), /durationMs/);
+});
+
+test('JSON diagnostics identify paths for malformed assets', () => {
+  const result = spawnSync(process.execPath, [
+    'skills/fizzjs/scripts/validate-rig.mjs', 'manifest', 'skills/fizzjs/assets/nod.json', '--json',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.ok, false);
+  assert.ok(report.issues.some((issue) => issue.keyword === 'required' && issue.params.missingProperty === 'skeleton'));
+});
+
+test('Semantic CLI issues preserve spaces and escape JSON Pointer tokens', (t) => {
+  const dir = fs.mkdtempSync(join(tmpdir(), 'fizzjs-pointer-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'invalid.json');
+  const manifest = {
+    skeleton: [{ name: 'head' }],
+    clips: { 'Big Wave/~': { durationMs: 400, keyframes: [{ t: 0, bones: { 'eye~/': { rotation: 0 } } }] } },
+  };
+  fs.writeFileSync(file, JSON.stringify(manifest));
+  const result = spawnSync(process.execPath, [
+    'skills/fizzjs/scripts/validate-rig.mjs', 'manifest', file, '--json',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  const [issue] = JSON.parse(result.stdout).issues;
+  const verifyPointer = (path) => {
+    const target = path.split('/').slice(1).reduce((value, key) =>
+      value?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], manifest);
+    assert.equal(target, manifest.clips['Big Wave/~'].keyframes[0].bones['eye~/'], 'Wrong diagnostic path');
+  };
+  verifyPointer(issue.path);
+  assert.throws(() => verifyPointer('/clips/Big'), /Wrong diagnostic path/);
+  assert.match(issue.message, /unknown bone/);
+});
+
+test('Playback acceptance rejects a one-shot that keeps running past its deadline', (t) => {
+  const { rig, poses } = createRigFromManifest({ ...character, clips: { nod } });
+  t.after(() => rig.destroy());
+  const verifyCompletion = () => {
+    const finished = [];
+    assert.ok(poses.play('nod', { onComplete: (name) => finished.push(name) }));
+    rig.tick(nod.durationMs);
+    assert.ok(!poses.isPlaying, 'Missed completion deadline');
+    rig.tick(16);
+    assert.deepEqual(finished, ['nod']);
+  };
+  verifyCompletion();
+  poses.defineClip('nod', { ...nod, loop: true });
+  assert.throws(verifyCompletion, /Missed completion deadline/);
+});
+
+test('JSON Pointer identifies the root object, including malformed JSON diagnostics', (t) => {
+  const dir = fs.mkdtempSync(join(tmpdir(), 'fizz-root-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'invalid.json');
+  for (const input of ['{}', '{']) {
+    fs.writeFileSync(file, input);
+    const result = spawnSync(process.execPath, [
+      'skills/fizzjs/scripts/validate-rig.mjs', 'manifest', file, '--json',
+    ], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    const [issue] = JSON.parse(result.stdout).issues;
+    assert.equal(issue.path, '');
+  }
+});
+
+test('API checker rejects missing side-effect imports and allows explicit asset declarations', (t) => {
+  const dir = fs.mkdtempSync(join(tmpdir(), 'fizz-import-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'game.mjs');
+  const assets = join(dir, 'assets.d.ts');
+  fs.writeFileSync(file, "import 'fizzjs/missing-game-plugin';\nimport './absent.mjs';\nimport './style.css';");
+  fs.writeFileSync(assets, "declare module '*.css';");
+  const result = spawnSync(process.execPath, [
+    'skills/fizzjs/scripts/check-api.mjs', file, assets, '--json',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  const { issues } = JSON.parse(result.stdout);
+  assert.deepEqual(issues.map(({ code, line }) => [code, line]), [['TS2307', 1], ['TS2307', 2]]);
 });

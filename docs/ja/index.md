@@ -4,7 +4,7 @@ AI と作る、DOM に依存しない軽量 2D ゲームエンジン
 
 JavaScript でブラウザやミニゲーム向けのゲームを開発。必要に応じてボーンアニメーション、着せ替え、エフェクトを追加できます。
 
-**[2D キャラクターアニメーション](./character-animation.md)** — タップでジャンプし、自動でまばたきするキャラクターを作ります。
+**[2D キャラクターアニメーション](./character-animation.md)** — [レッサーパンダの表情と帽子を切り替える](https://fizzjs.tinyfizz.com/character-slots/?lang=ja)。
 
 ## AI と初めてのゲームを作る
 
@@ -25,3 +25,5 @@ JavaScript でブラウザやミニゲーム向けのゲームを開発。必要
 ## AI コーディング用
 
 [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
+
+[10 種類のゲームを試す](../starters/) · [ゲームテンプレートと自動テスト](./game-templates.md)

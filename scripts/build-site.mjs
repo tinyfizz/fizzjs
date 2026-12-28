@@ -17,6 +17,7 @@ const DOC_PAGES = [
   { slug: 'index', group: 'start' },
   { slug: 'comparison', group: 'start' },
   { slug: 'getting-started', group: 'start' },
+  { slug: 'game-templates', group: 'start' },
   { slug: 'character-animation', group: 'core' },
   { slug: 'architecture', group: 'core' },
   { slug: 'api-design', group: 'core' },
@@ -83,6 +84,8 @@ function renderInline(text, tokens = []) {
   let out = text.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
   out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
     let url = href.trim();
+    if (url.startsWith(`${SITE_URL}/character-slots/`)) url = '..' + url.slice(SITE_URL.length);
+    if (url.startsWith('../../skills/')) url = url.slice(3);
     if (!/^https?:/.test(url) && url.endsWith('.md')) {
       url = url.replace(/\.md$/, '.html');
     } else if (!/^https?:/.test(url) && url.includes('.md#')) {
@@ -1198,7 +1201,10 @@ function buildDocsForLocale(locale) {
     const page = DOC_PAGES[idx];
     const mdPath = path.join(dir, `${page.slug}.md`);
     const md = fs.readFileSync(mdPath, 'utf8');
-    const content = renderMarkdown(md, t).replaceAll('href="../demo/"', `href="../demo/?lang=${locale}"`);
+    const content = renderMarkdown(md, t)
+      .replaceAll('href="../demo/"', `href="../demo/?lang=${locale}"`)
+      .replaceAll('href="../starters/"', `href="../starters/?lang=${locale}"`)
+      .replaceAll('href="../starters/?game=', `href="../starters/?lang=${locale}&amp;game=`);
     const tocItems = extractToc(md);
     const label = t[page.slug];
 
@@ -1273,6 +1279,12 @@ function copyDemo() {
 
   fs.cpSync(src, dest, { recursive: true });
 
+  const starters = path.join(OUT, 'starters');
+  fs.mkdirSync(starters, { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'examples/starters/frame-sampler.mjs'), path.join(starters, 'frame-sampler.mjs'));
+  let gallery = fs.readFileSync(path.join(ROOT, 'examples/starters/index.html'), 'utf8')
+    .replace(`href="${SITE_URL}/"`, 'href="../index.html"')
+    .replaceAll('../../skills/', '../skills/');
   const vendorDir = path.join(dest, 'vendor');
   const indexPath = path.join(dest, 'index.html');
   let html = fs.readFileSync(indexPath, 'utf8');
@@ -1283,8 +1295,10 @@ function copyDemo() {
       recursive: true,
       filter: (item) => !item.endsWith('.d.ts'),
     });
+    gallery = gallery.replaceAll(`../../${source}/`, `../demo/vendor/${name}/src/`);
     html = html.replaceAll(`../../${source}/`, `./vendor/${name}/src/`);
   }
+  fs.writeFileSync(path.join(starters, 'index.html'), gallery, 'utf8');
   fs.writeFileSync(indexPath, html, 'utf8');
 }
 
@@ -1297,6 +1311,21 @@ function buildAgentResources() {
     fs.cpSync(path.join(ROOT, file), path.join(OUT, file), { recursive: true });
   }
 
+  // Both URLs share one set of PNGs. Keep the downloadable example navigable too.
+  const slots = 'skills/fizzjs/assets/character-slots';
+  const entry = path.join(OUT, slots, 'index.html');
+  const source = fs.readFileSync(entry, 'utf8');
+  for (const dir of [slots, 'character-slots']) {
+    const base = dir === slots ? '../../../../' : '../';
+    const assets = dir === slots ? './' : base + slots + '/';
+    const html = source.replace(`href="${SITE_URL}/"`, `href="${base}"`)
+      .replaceAll('../../../../src/', base + 'demo/vendor/fizzjs/src/')
+      .replaceAll('../../../../packages/rig/src/', base + 'demo/vendor/rig/src/')
+      .replace('./web.mjs', assets + 'web.mjs').replace('./scene.mjs', assets + 'scene.mjs');
+    fs.mkdirSync(path.join(OUT, dir), { recursive: true });
+    fs.writeFileSync(path.join(OUT, dir, 'index.html'), html);
+  }
+
   // Keep the expanded context generated from the same sources as the short index.
   const files = ['skills/fizzjs/SKILL.md', 'REFERENCE.md'];
   for (const dir of ['skills/fizzjs/references', 'skills/fizzjs/assets', 'skills/fizzjs/assets/tap-game', 'schemas']) {
@@ -1304,6 +1333,7 @@ function buildAgentResources() {
       if (/\.(md|json|mjs)$/.test(name)) files.push(`${dir}/${name}`);
     }
   }
+  files.push(slots + '/scene.mjs', slots + '/character-art.json', slots + '/character-check.json', slots + '/art.mjs');
   files.push(...DOC_PAGES.map(({ slug }) => `docs/en/${slug}.md`));
   const sections = files.map((file) => {
     const content = fs.readFileSync(path.join(ROOT, file), 'utf8').trim();

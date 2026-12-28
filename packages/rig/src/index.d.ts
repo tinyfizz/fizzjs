@@ -167,6 +167,7 @@ export interface PoseKeyframe {
 }
 
 export interface PoseClipDef {
+  /** Playback clamps to 16 ms. JSON authoring requires at least 16 ms. */
   durationMs: number;
   loop?: boolean;
   keyframes: PoseKeyframe[];
@@ -179,11 +180,14 @@ export declare class PosePlayer implements RigController {
   clips: Record<string, PoseClipDef>;
   active: boolean;
   readonly currentName: string | null;
+  /** Signed clip clock in ms, unwrapped across loops. Null outside clip playback. */
+  readonly clipTimeMs: number | null;
   readonly isPlaying: boolean;
   definePose(name: string, poseMap: PoseMap): this;
   defineClip(name: string, clipDef: PoseClipDef): this;
   transitionTo(poseName: string, options?: { durationMs?: number; easing?: 'quadOut' | 'inOut'; onComplete?: (name: string) => void }): boolean;
   /** Non-looping clips cap the blend at the playback duration and finish on the final keyframe. */
+  /** Speed defaults to 1. Negative values play backwards. Zero and non-finite speeds return false without interrupting playback. */
   play(clipName: string, options?: { blendMs?: number; loop?: boolean; speed?: number; onComplete?: (name: string) => void }): boolean;
   stop(): this;
   update(dtMs: number): void;
@@ -263,6 +267,7 @@ export interface RigManifest {
   poses?: Record<string, PoseMap>;
   clips?: Record<string, PoseClipDef>;
   controllers?: {
+    /** At most one spring target per bone. */
     springs?: Array<{ bone: string } & SpringFollowOptions>;
     lookAt?: { bone?: string } & LookAt2DOptions;
     blink?: { bone?: string } & BlinkControllerOptions;

@@ -122,6 +122,14 @@ export class ParticlePool extends Node2D {
     }
   }
 
+  clearEffects() {
+    for (const particle of this._particles) particle.active = false;
+    for (const label of this._texts) {
+      label.active = false;
+      label.text = '';
+    }
+  }
+
   get activeCount() {
     let n = 0;
     for (let i = 0; i < this._particles.length; i++) {

@@ -25,7 +25,9 @@ export interface InputSnapshot {
   direction: InputDirection;
   confirm: boolean;
   cancel: boolean;
+  /** Includes a keyboard press released between consecutive reads. */
   confirmJustPressed: boolean;
+  /** Includes a keyboard press released between consecutive reads. */
   cancelJustPressed: boolean;
   gamepadConnected: boolean;
 }

@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fizzjs.tinyfizz.com/schemas/animation-clip.schema.json",
+  "title": "FizzJS PoseClipDef",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "durationMs",
+    "keyframes"
+  ],
+  "properties": {
+    "durationMs": {
+      "type": "number",
+      "minimum": 16
+    },
+    "loop": {
+      "type": "boolean",
+      "default": true
+    },
+    "keyframes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "bones"
+        ],
+        "properties": {
+          "t": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Normalized time in strictly increasing order."
+          },
+          "bones": {
+            "$ref": "#/definitions/pose"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  },
+  "definitions": {
+    "pose": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "rotation": {
+            "type": "number",
+            "description": "Radians"
+          },
+          "scaleX": {
+            "type": "number"
+          },
+          "scaleY": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

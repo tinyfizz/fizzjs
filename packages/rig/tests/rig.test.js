@@ -382,3 +382,114 @@ test('Multiple constraints on one bone unwind in reverse order across instant po
   for (let i = 0; i < 300; i++) rig.tick(16);
   assert.ok(Math.abs(head.x - 30) < 1e-6);
 });
+
+test('One-shot playback holds the first sample until a delayed first keyframe', () => {
+  const { rig, poses } = createRigFromManifest({
+    skeleton: [{ name: 'body' }],
+    clips: { late: { durationMs: 100, loop: false, keyframes: [
+      { t: 0.3, bones: { body: { y: 5 } } },
+      { t: 0.8, bones: { body: { y: 100 } } },
+    ] } },
+  });
+  poses.play('late', { blendMs: 0 });
+  rig.tick(10);
+  assert.equal(rig.getBone('body').y, 5);
+  rig.tick(80);
+  assert.equal(rig.getBone('body').y, 100);
+  rig.destroy();
+});
+
+test('Duplicate spring targets fail before resolving artwork', () => {
+  const manifest = { skeleton: [{ name: 'tail', part: 'tail' }],
+    controllers: { springs: [{ bone: 'tail' }, { bone: 'tail', stiffness: 50 }] } };
+  assert.throws(() => createRigFromManifest(manifest, () => assert.fail('unexpected resolver')), /duplicate spring.*tail/i);
+});
+
+test('Negative speed runs a one-shot backwards and invalid speeds preserve current playback', () => {
+  const { rig, poses } = createRigFromManifest({
+    skeleton: [{ name: 'body' }],
+    clips: { slide: { durationMs: 100, loop: false, keyframes: [
+      { t: 0, bones: { body: { y: 10 } } },
+      { t: 1, bones: { body: { y: 60 } } },
+    ] } },
+  });
+  const body = rig.getBone('body');
+  const completed = [];
+  assert.ok(poses.play('slide', { speed: -2, blendMs: 0, onComplete: (name) => completed.push([name, body.y]) }));
+  rig.tick(25);
+  assert.equal(body.y, 35);
+  for (const speed of [0, Infinity, NaN]) assert.equal(poses.play('slide', { speed }), false);
+  rig.tick(30);
+  rig.tick(60);
+  assert.deepEqual(completed, [['slide', 10]]);
+  assert.equal(poses.isPlaying, false);
+  assert.ok(poses.play('slide', { speed: -1, loop: true, blendMs: 0 }));
+  rig.tick(150);
+  assert.equal(body.y, 35);
+  assert.ok(poses.isPlaying);
+  rig.destroy();
+});
+
+test('One-shot and loop interpolation preserve sub-micro normalized spans', () => {
+  const { rig, poses } = createRigFromManifest({
+    skeleton: [{ name: 'body' }],
+    clips: { slide: { durationMs: 100, loop: false, keyframes: [
+      { t: 0.9999999, bones: { body: { y: 10 } } },
+      { t: 1, bones: { body: { y: 60 } } },
+    ] }, wrap: { durationMs: 100, keyframes: [
+      { t: 0.0000001, bones: { body: { y: 10 } } },
+      { t: 0.9999999, bones: { body: { y: 60 } } },
+    ] } },
+  });
+  poses.play('slide');
+  rig.tick(100);
+  assert.equal(rig.getBone('body').y, 60);
+  poses.play('wrap', { blendMs: 0 });
+  rig.tick(100);
+  assert.ok(Math.abs(rig.getBone('body').y - 35) < 1e-6);
+  rig.destroy();
+});
+
+test('Fixed-step playback lands exactly on either endpoint and completes once', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const durationMs of [300, 1000]) {
+      for (const speed of [1, -1]) {
+        const { rig, poses } = createRigFromManifest({
+          skeleton: [{ name: 'body' }],
+          clips: { slide: { durationMs, loop: false, keyframes: [
+            { t: 0, bones: { body: { y: 10 } } },
+            { t: 1, bones: { body: { y: 60 } } },
+          ] } },
+        });
+        const results = [];
+        poses.play('slide', { speed, onComplete: () => results.push(rig.getBone('body').y) });
+        for (let i = 1; i < hz * durationMs / 1000; i++) rig.tick(1000 / hz);
+        assert.ok(poses.isPlaying);
+        rig.tick(1000 / hz);
+        assert.equal(poses.isPlaying, false, `${hz}Hz ${durationMs}ms speed ${speed}`);
+        rig.tick(1000 / hz);
+        assert.deepEqual(results, [speed > 0 ? 60 : 10]);
+        rig.destroy();
+      }
+    }
+  }
+});
+
+test('PosePlayer exposes signed, unwrapped clip time only during clip playback', () => {
+  const { poses, rig } = createRigFromManifest({
+    skeleton: [{ name: 'body' }],
+    clips: { cycle: { durationMs: 100, keyframes: [{ t: 0, bones: {} }, { t: 1, bones: {} }] } },
+  });
+  assert.equal(poses.clipTimeMs, null);
+  poses.play('cycle', { loop: true, speed: 2 });
+  rig.tick(75);
+  assert.equal(poses.clipTimeMs, 150);
+  poses.play('cycle', { loop: true, speed: -1 });
+  rig.tick(135);
+  assert.equal(poses.clipTimeMs, -135);
+  poses.play('cycle', { loop: false, speed: -1 });
+  assert.equal(poses.clipTimeMs, 100);
+  rig.tick(100);
+  assert.equal(poses.clipTimeMs, null);
+  rig.destroy();
+});

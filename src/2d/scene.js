@@ -275,7 +275,10 @@ export class Scene2D extends Node2D {
       ? { x: designX, y: designY }
       : this.designToWorld(designX, designY, activeLayout);
 
-    if (type === 'move') {
+    // Some hosts coalesce the last move into pointer up. Consume its delta once.
+    const finalMove = type === 'up' && (designX !== active.lastDesignX || designY !== active.lastDesignY ||
+      pt.x !== active.lastX || pt.y !== active.lastY);
+    if (type === 'move' || finalMove) {
       const dx = pt.x - active.lastX;
       const dy = pt.y - active.lastY;
       active.lastX = pt.x;
@@ -313,6 +316,7 @@ export class Scene2D extends Node2D {
             };
             for (let i = 0; i < active.target._swipeHandlers.length; i++) {
               active.target._swipeHandlers[i](sEvt);
+              if (this._activePointers.get(pointerId) !== active) return true;
             }
           }
         }
@@ -320,15 +324,16 @@ export class Scene2D extends Node2D {
           const evt = { x: pt.x, y: pt.y, designX, designY, dx, dy, pointerId, target: active.target };
           for (let i = 0; i < active.target._dragHandlers.length; i++) {
             active.target._dragHandlers[i](evt);
+            if (this._activePointers.get(pointerId) !== active) return true;
           }
         }
       }
-      return Boolean(active.target);
+      if (type === 'move') return Boolean(active.target);
     }
 
     if (type === 'up') {
       const target = active.target;
-      const wasTap = !active.moved;
+      const wasTap = !active.moved && !active.swiped;
       this._activePointers.delete(pointerId);
       if (target && !target._destroyed) {
         const root = active.inHud ? this.hud : this;
@@ -368,7 +373,7 @@ export class Scene2D extends Node2D {
             target._upHandlers[i](evt);
           }
         }
-        if (live && wasTap && target._tapHandlers.length > 0) {
+        if (live && wasTap && !evt._tapConsumed && target._tapHandlers.length > 0) {
           for (let i = 0; i < target._tapHandlers.length; i++) {
             target._tapHandlers[i](evt);
           }

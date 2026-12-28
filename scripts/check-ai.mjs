@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { checkSignatures } from './example-types.mjs';
 import { checkResources } from './agent-resources.mjs';
 import { locales } from './site-locales.mjs';
 
@@ -31,9 +32,22 @@ function checkDocs() {
 
 function checkSkills() {
   checkResources(root);
+  execFileSync(process.execPath, ['scripts/compile-character-schemas.mjs', '--check'], { cwd: root, stdio: 'inherit' });
+  for (const name of ['rig-manifest', 'animation-clip', 'character-art', 'character-check']) {
+    const file = `schemas/${name}.schema.json`;
+    assert.equal(read(`${skill}/assets/${file}`), read(file), 'Outdated portable schema ' + file);
+  }
   const entry = read(`${skill}/SKILL.md`);
   assert.match(entry, /^---\nname: fizzjs\ndescription: .+\n---/);
   for (const file of references) assert.ok(entry.includes(file.slice(skill.length + 1)), `Unlinked skill reference: ${file}`);
+  const templates = `${skill}/assets/templates`;
+  execFileSync(process.execPath, [
+    `${skill}/scripts/check-api.mjs`, `${skill}/assets/tap-game/scene.mjs`,
+    `${skill}/scripts/check-character.mjs`, `${skill}/scripts/character-worker.mjs`, `${skill}/assets/character-slots/scene.mjs`,
+    `${skill}/assets/character-slots/web.mjs`,
+    `${skill}/scripts/acceptance.mjs`, `${skill}/assets/tap-game/verify.mjs`,
+    ...fs.readdirSync(path.join(root, templates)).filter((name) => name.endsWith('.mjs')).map((name) => `${templates}/${name}`),
+  ], { cwd: root, stdio: 'inherit' });
   execFileSync(process.execPath, [`${skill}/assets/tap-game/verify.mjs`], { cwd: root, stdio: 'inherit' });
 }
 
@@ -43,6 +57,7 @@ function runModule(code) {
 
 async function checkExamples() {
   let count = 0;
+  const snippets = [];
   const files = ['README.md', 'README.zh-CN.md', 'REFERENCE.md', 'packages/rig/README.md', ...references, ...guides];
   for (const file of files) {
     for (const [, language, source] of read(file).matchAll(/^```(js|ts|javascript)\n([\s\S]*?)^```/gm)) {
@@ -60,22 +75,25 @@ async function checkExamples() {
           }
         }
       }
+      snippets.push({ file, source });
       count++;
     }
   }
-  console.log(`Parsed ${count} JS/TS blocks and checked package imports.`);
+  checkSignatures(root, snippets);
+  console.log(`Parsed ${count} JS/TS blocks and checked imports and API arguments.`);
 
   // Swap only the browser bootstrap. Execute the guide's actual scene and tap handlers.
-  for (const page of ['getting-started', 'character-animation']) {
-    const blocks = [...read(`docs/en/${page}.md`).matchAll(/```js\n([\s\S]*?)```/g)];
-    const source = blocks.find(([, code]) => code.includes('document.createElement'))[1];
+  for (const { file, source } of snippets.filter((s) => s.source.includes('document.createElement'))) {
     const game = source.replace(/const canvas = document\.createElement[\s\S]*?document\.body\.appendChild\(canvas\);/, '')
       .replace('createWebHost({ canvas })', 'createHeadlessHost({ width: 360, height: 780 })');
-    const interaction = page === 'getting-started'
-      ? `assert.ok(tapNode(app, mascot));
-         assert.equal(scoreText.text, 'Score: 1');
+    const target = file.startsWith('README') ? 'orb' : 'mascot';
+    const interaction = !file.endsWith('character-animation.md')
+      ? `assert.ok(tapNode(app, ${target}));
+         assert.equal(score, ${target === 'orb' ? 10 : 1});
+         assert.ok(scoreText.text.endsWith(String(score)));
          assert.ok(tapNode(app, resetBtn));
-         assert.equal(scoreText.text, 'Score: 0');`
+         assert.equal(score, 0);
+         assert.ok(scoreText.text.endsWith('0'));`
       : `assert.ok(tapNode(app, body));
          for (let i = 0; i < 18; i++) app.host.advanceFrame(16);
          assert.ok(rig.getBone('body').y < 0);
@@ -108,6 +126,31 @@ async function checkExamples() {
     for (let i = 0; i < 11; i++) app.step(20);
     assert.equal(poses.isPlaying, false);
     app.destroy();`);
+  const slots = snippets.find((s) => s.file.endsWith('/character-slots.md')).source;
+  runModule(`import assert from 'node:assert/strict';
+    import { createApp } from 'fizzjs/core';
+    import { Scene2D } from 'fizzjs/2d';
+    import { createCharacterHost } from './skills/fizzjs/scripts/check-character.mjs';
+    const { host } = createCharacterHost();
+    const app = createApp({ host, designWidth: 400, designHeight: 420 });
+    const scene = new Scene2D();
+    ${slots.replace('./scene.mjs', './skills/fizzjs/assets/character-slots/scene.mjs')}
+    app.mount(scene);
+    app.step(16);
+    assert.deepEqual(actor.snapshot(), { expression: 'laugh', accessory: 'crown' });
+    assert.ok(actor.poses.isPlaying);
+    app.destroy();`);
+  const rigExample = snippets.find((s) => s.file === 'packages/rig/README.md').source;
+  runModule(`import assert from 'node:assert/strict';
+    import { Scene2D } from 'fizzjs/2d';
+    const scene = new Scene2D();
+    ${rigExample}
+    rig.tick(180);
+    assert.equal(rig.getBone('tail').rotation, 0.25);
+    scene.dispose();`);
+  const harness = snippets.find((s) => s.file.endsWith('/testing.md')).source;
+  runModule(harness.replace('./idle.mjs', './skills/fizzjs/assets/templates/idle.mjs')
+    .replace('./acceptance.mjs', './skills/fizzjs/scripts/acceptance.mjs'));
   console.log('Headless guide and skill interactions passed.');
 }
 

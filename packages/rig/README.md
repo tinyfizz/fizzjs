@@ -21,6 +21,10 @@ npm install fizzjs @tinyfizz/fizzjs-rig
 
 Use the [manifest schema](https://fizzjs.tinyfizz.com/schemas/rig-manifest.schema.json) and [clip schema](https://fizzjs.tinyfizz.com/schemas/animation-clip.schema.json). From a game project with `fizzjs` installed, add `ajv@8` as a dev dependency and run `node node_modules/fizzjs/skills/fizzjs/scripts/validate-rig.mjs manifest rig.json`. For a standalone clip use `clip action.json`. Check referenced bones by validating the clip inside the manifest. See the [authoring guide](https://fizzjs.tinyfizz.com/skills/fizzjs/references/character-animation.md).
 
+Declare a single spring per bone. Duplicate bindings fail before artwork resolution. JSON clips require at least 16 ms. One-shot clips hold the nearest endpoint outside the keyed interval. Use `player.play('jump', { loop: false, speed: -1 })` to play backwards from the end and complete once at time zero. Speed defaults to 1. Zero and non-finite speeds return `false` without interrupting playback. Add `--json` to the validator to read structured diagnostics.
+
+`PosePlayer.clipTimeMs` gives the unwrapped clip clock in milliseconds. Looping clips start at zero and advance by signed speed times elapsed time. A reverse one-shot starts at its duration. Outside clip playback the getter returns `null`.
+
 ## Quick Example
 
 ```js
