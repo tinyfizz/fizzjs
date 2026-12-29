@@ -15,7 +15,7 @@
 ### 初次开发游戏或使用 AI 辅助开发
 不懂底层渲染也没关系，按这个顺序看最快上手：
 
-1. **[引擎选型对比](./comparison.md)** — 30 秒搞懂 FizzJS 和 Kontra / Leafer / LittleJS / KAPLAY 有什么区别，适不适合你的想法。
+1. **[引擎选型对比](./comparison.md)** — 30 秒搞懂 FizzJS 和 KAPLAY / Kontra / Leafer / LittleJS 有什么区别，适不适合你的想法。
 2. **[快速开始](./getting-started.md)** — 复制一段声明式代码，直接跑出带安全区布局和爽感特效的小游戏。
 3. **打开 [在线 Demo](../demo/)** — 先直观感受实际跑起来的点击反馈、布局与视觉效果。
 4. **使用 AI 辅助开发**：把 [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) 或 [`SKILL.md`](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md) 提供给编程助手，帮助它遵循布局和宿主约束。
@@ -36,6 +36,7 @@
 | :--- | :--- | :--- |
 | 入门与选型 | **[引擎选型对比](./comparison.md)** | 5 款主流 2D JS 引擎对比、选型建议与实测 gzip 体量 |
 | 入门与选型 | **[快速开始](./getting-started.md)** | 按需导入、最小可运行示例、抖音小站双场景接入与素材规范 |
+| 入门与选型 | **[游戏模板](./game-templates.md)** | 十种可试玩起步模板、源码查看与自动化验收 |
 | 核心文档 | [2D 角色动画](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | 核心文档 | **[架构设计](./architecture.md)** | 分层架构图、`HostAdapter` 契约、声明式布局管线与包体预算 |
 | 核心文档 | **[API 设计规范](./api-design.md)** | `core`、`2d`（含布局容器与多行中文 `Text2D`）、`juice` 与扩展包 |

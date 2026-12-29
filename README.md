@@ -173,9 +173,9 @@ fizzjs                                   # Core zero-DOM engine (zero runtime de
 └── skills/fizzjs/SKILL.md               # Official AI Agent skill (+ REFERENCE.md & llms.txt)
 
 Official Workspace Extensions (@tinyfizz/*)
-├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, SpringFollow, LookAt2D, BlinkController
+├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, createRigFromManifest, SpringFollow, LookAt2D, BlinkController
 ├── @tinyfizz/fizzjs-motion              # SpringManager (analytical), squashStretch, createMicroMotion, SpriteAnimator, Paperdoll2D
-├── @tinyfizz/fizzjs-effects             # Arbitrated createHitStop, zero-GC Trail2D, ScreenFX2D, createOffscreenMask
+├── @tinyfizz/fizzjs-effects             # createHitStop, Trail2D, ScreenFX2D, createOffscreenMask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D
 └── @tinyfizz/fizzjs-host-minigame       # WeChat/Douyin/TikTok/Kuaishou/Alipay Minigame & ./douyin-station HostAdapters
 ```
 

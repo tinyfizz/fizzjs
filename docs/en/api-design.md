@@ -66,7 +66,7 @@ export interface HostAdapter {
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
-- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })` / `createStationBridgeHost(stationApp, options)`
 
 ---
 
@@ -170,7 +170,8 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 - **`fizzjs/physics`**: `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`.
 - **`fizzjs/juice` additions**: `confetti`, `countUp`, and cancellable `pulse`.
 - **`@tinyfizz/fizzjs-host-minigame`**: regional zero-DOM host adapters for WeChat/Douyin/TikTok/Kuaishou/Alipay minigames and `./douyin-station` (`createDouyinStationHost`, `createStationBridgeHost`).
-- **`@tinyfizz/fizzjs-motion`** & **`@tinyfizz/fizzjs-effects`**: official optional animation and visual-effects packages (spring physics, Paperdoll2D, arbitrated HitStop, Trail2D, ScreenFX2D, offscreen masking).
+- **`@tinyfizz/fizzjs-motion`**: `SpringManager` / `createSpringManager()` / `SpringHandle` (closed-form analytical damped springs), `squashStretch(node, springs, options?)`, `createMicroMotion(target, options?)` (`breathe` / `bob` / `wobble` / `tailWag` / `blink`), `SpriteAnimator`, and `Paperdoll2D`.
+- **`@tinyfizz/fizzjs-effects`**: `createHitStop(app)` (arbitrated unscaled-time freeze), `Trail2D`, `ScreenFX2D`, `createOffscreenMask(host, w, h)`, `SpriteParticlePool` (`burst` / `splash` / `steam` / `sparkle`), `Shockwave2D`, `LiquidSurface2D`, `LightBurst2D`, and `SpeedLines2D`.
   - `LiquidSurface2D` follows the wave surface when shading the liquid. Reset effects with `clearParticles()` on `SpriteParticlePool`, `clearRings()` on `Shockwave2D`, `clearPulse()` on `LightBurst2D`, and `clearLines()` on `SpeedLines2D`. The inherited `clear()` detaches children.
 - **`fizzjs/host/headless` additions**: `tapNode(app, node)`, `swipeNode(app, node, dir)`, and `getNodeCenterScreen(app, node)` (accounts for anchor, rotation, parent transforms, and world camera).
 - **`fizzjs/input`**, **`fizzjs/input/2d`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**.

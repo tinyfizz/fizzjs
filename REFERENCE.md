@@ -281,7 +281,7 @@ fsm.transition('playing');
 ```
 - Deterministic FSM with `allow` transition guards, re-entrancy protection, `elapsedMs`, and `reset()`.
 
-### `fizzjs/juice` & `fizzjs/physics` v0.5 Additions
+### Additional `fizzjs/juice`, `fizzjs/physics`, `core` & `2d` Helpers
 - `fizzjs/juice`: `juice.confetti(pos, opts)`, `juice.countUp(from, to, durationMs, onUpdate)`, `juice.pulse(node, opts)` (returns `{ cancel() }`).
 - `fizzjs/physics`: `resolveCircleCollision(a, b, restitution)` (separates concentric & overlapping circles) and `createObjectPool(factory, reset, initialSize)` (zero-GC object pooling).
 - `fizzjs/core` & `fizzjs/2d`: `createApp({ fontFamily })` global font inheritance, linear gradient `fill` objects + `gloss` highlights on `Button2D`/`Stack2D`/`Rect2D`/`ProgressBar2D`, and `Scene2D({ clear: false, background: 'transparent' | { type: 'image', image } })` (stored on `scene.clearBeforeRender`, preserving `scene.clear()`).
@@ -332,6 +332,21 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 
 - **Effect resets** use `pool.clearParticles()`, `waves.clearRings()`, `burst.clearPulse()`, and `lines.clearLines()`. The inherited `clear()` detaches children.
 - **Not recommended for FizzJS**: AAA 3D FPS/open-world games (use Three.js/Unity/Godot directly), or Figma-grade million-shape vector editors (use LeaferJS).
+
+### `@tinyfizz/fizzjs-motion`
+```js
+import { createSpringManager, squashStretch, createMicroMotion, SpriteAnimator, Paperdoll2D } from '@tinyfizz/fizzjs-motion';
+
+const springs = createSpringManager(); // SpringManager: .to(target, props, opts), .springTo, .killOf, .clear, .update(dtMs), .dispose
+squashStretch(node, springs, { scaleX: 1.2, scaleY: 0.82 });
+const breathe = createMicroMotion(node, { mode: 'breathe', amplitude: 0.04 }); // 'breathe' | 'bob' | 'wobble' | 'tailWag' | 'blink'
+const anim = new SpriteAnimator({ walk: { frames: ['f0', 'f1'], fps: 10, loop: true } });
+const doll = new Paperdoll2D({ slots: ['body', 'outfit', 'hat'] }); // .setSlot / .getSlot / .clearSlot
+```
+
+### `@tinyfizz/fizzjs-effects`
+- `createHitStop(app)` (arbitrated unscaled-time freeze), `Trail2D`, `ScreenFX2D`, `createOffscreenMask(host, w, h)`.
+- `SpriteParticlePool` (`burst` / `splash` / `steam` / `sparkle`), `Shockwave2D`, `LiquidSurface2D` (accepts `createMask`), `LightBurst2D`, `SpeedLines2D`.
 
 ### `@tinyfizz/fizzjs-rig`
 

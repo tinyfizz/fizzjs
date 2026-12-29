@@ -175,9 +175,9 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 └── skills/fizzjs/SKILL.md               # 官方 AI Agent 技能（配套 REFERENCE.md 与 llms.txt）
 
 官方可选扩展包（@tinyfizz/*）
-├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, SpringFollow, LookAt2D, BlinkController
+├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, createRigFromManifest, SpringFollow, LookAt2D, BlinkController
 ├── @tinyfizz/fizzjs-motion              # 解析解弹簧 SpringManager、squashStretch、微动画、序列帧与 Paperdoll2D 换装
-├── @tinyfizz/fizzjs-effects             # 多实例仲裁 HitStop、零 GC Trail2D、ScreenFX2D 与安全离屏遮罩
+├── @tinyfizz/fizzjs-effects             # createHitStop、Trail2D、ScreenFX2D、createOffscreenMask、SpriteParticlePool、Shockwave2D、LiquidSurface2D、LightBurst2D、SpeedLines2D
 └── @tinyfizz/fizzjs-host-minigame       # 微信/抖音/TikTok/快手/支付宝小游戏与 ./douyin-station 抖音小站宿主
 ```
 

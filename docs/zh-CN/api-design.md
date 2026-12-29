@@ -66,7 +66,7 @@ export interface HostAdapter {
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
-- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })` / `createStationBridgeHost(stationApp, options)`
 
 ---
 
@@ -170,7 +170,8 @@ juice.combo(count, { x, y });
 - **`fizzjs/physics`**：`aabbOverlap`、`circleOverlap`、`circleRectOverlap`、`stepBody`、`predictTrajectory`、`checkStackBalance`、`resolveCircleCollision`、`createObjectPool`。
 - **`fizzjs/juice` 扩展**：`confetti`（全屏彩带）、`countUp`（数字滚动跳变）、可取消 `pulse`（呼吸引导）。
 - **`@tinyfizz/fizzjs-host-minigame`**：区域化零 DOM 宿主扩展包（微信/抖音/TikTok/快手/支付宝小游戏与 `./douyin-station` 的 `createDouyinStationHost` / `createStationBridgeHost`）。
-- **`@tinyfizz/fizzjs-motion`** 与 **`@tinyfizz/fizzjs-effects`**：官方可选动效与特效扩展包（解析解弹簧、换装、多实例仲裁 HitStop、拖尾、全屏特效与安全离屏遮罩）。
+- **`@tinyfizz/fizzjs-motion`**：`SpringManager` / `createSpringManager()` / `SpringHandle`（解析解阻尼弹簧）、`squashStretch(node, springs, options?)`、`createMicroMotion(target, options?)`（`breathe` / `bob` / `wobble` / `tailWag` / `blink`）、`SpriteAnimator` 与 `Paperdoll2D`。
+- **`@tinyfizz/fizzjs-effects`**：`createHitStop(app)`（多实例仲裁顿帧）、`Trail2D`、`ScreenFX2D`、`createOffscreenMask(host, w, h)`、`SpriteParticlePool`（`burst` / `splash` / `steam` / `sparkle`）、`Shockwave2D`、`LiquidSurface2D`、`LightBurst2D` 与 `SpeedLines2D`。
   - `LiquidSurface2D` 的液体明暗效果随波动的液面变化。重置特效时，分别调用 `SpriteParticlePool` 的 `clearParticles()`、`Shockwave2D` 的 `clearRings()`、`LightBurst2D` 的 `clearPulse()` 和 `SpeedLines2D` 的 `clearLines()`。继承的 `clear()` 用于移除子节点。
 - **`fizzjs/host/headless` 扩展**：`tapNode(app, node)`、`swipeNode(app, node, dir)`、`getNodeCenterScreen(app, node)`（自动计入锚点、旋转、父级缩放与世界相机）。
 - **`fizzjs/input`**、**`fizzjs/input/2d`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**。

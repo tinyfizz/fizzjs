@@ -11,6 +11,7 @@ An optional zero-DOM, zero-WASM 2D skeletal animation runtime for **FizzJS**. At
 - **`LookAt2D`** — Smooth gaze & head-tilt tracking toward a target point (e.g. a milk tea cup or pointer).
 - **`BlinkController`** — Natural randomized eye-blink controller with deterministic `rng` support (works via `scaleY` squish or open/closed node toggle).
 - **`PosePlayer`** — Smooth pose transition and looping multi-keyframe animation clip state machine with automatic cross-fade blending.
+- **`createRigFromManifest(manifest, resolvePart?, options?)`** — Builds `{ rig, poses, gaze, blink, springs, features, manifest }` directly from a declarative rig manifest object.
 - **Biomechanical & Comedy Presets** — `createWalkClip`, `createRunClip`, `createJumpClip`, `createStrikeClip` with built-in physical coordination (opposite arm/leg phase, double-frequency torso bounce, 3-beat anticipation/action/follow-through) plus direct comedy knobs (`sameSideArms: true` for same-side arm and leg motion, `exaggeration`, `lean`, `direction`).
 
 ## Install

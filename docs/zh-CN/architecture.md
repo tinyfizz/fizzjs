@@ -2,7 +2,7 @@
 
 FizzJS 将 **宿主无关运行时核心**、**零 DOM 2D 场景图与声明式布局引擎**、**游戏爽感反馈（`juice`）**、**平台宿主适配器** 与 **AI 交付套件** 清晰解耦，并通过单向依赖铁律与子路径导出严格守卫包体。
 
-> 还在做技术选型？查看 **[与主流 2D 游戏 JS SDK 选型对比](./comparison.md)**（Kontra.js / LeaferJS / LittleJS / KAPLAY / FizzJS）。
+> 还在做技术选型？查看 **[与主流 2D 游戏 JS SDK 选型对比](./comparison.md)**（FizzJS / KAPLAY / Kontra.js / LeaferJS / LittleJS）。
 
 ---
 
@@ -19,7 +19,7 @@ flowchart TD
     subgraph Official["官方可选扩展包（@tinyfizz/*）"]
         Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
         Rig["@tinyfizz/fizzjs-rig\nRig2D · Bone2D · PosePlayer"]
-        Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask"]
+        Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask\nSpriteParticlePool · Shockwave2D · LiquidSurface2D · LightBurst2D · SpeedLines2D"]
         MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
     end
 

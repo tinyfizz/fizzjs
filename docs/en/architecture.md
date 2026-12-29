@@ -2,7 +2,7 @@
 
 FizzJS decouples the **host-agnostic runtime**, **zero-DOM 2D scene graph & layout engine**, **tactile feedback (`juice`)**, **platform host adapters**, and **optional extensions** behind strict unidirectional dependency rules and subpath exports.
 
-> Still evaluating options? Check the **[5-Engine SDK Comparison](./comparison.md)** (Kontra.js / LeaferJS / LittleJS / KAPLAY / FizzJS).
+> Still evaluating options? Check the **[5-Engine SDK Comparison](./comparison.md)** (FizzJS / KAPLAY / Kontra.js / LeaferJS / LittleJS).
 
 ---
 
@@ -19,7 +19,7 @@ flowchart TD
     subgraph Official["Official Optional Packages (@tinyfizz/*)"]
         Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
         Rig["@tinyfizz/fizzjs-rig\nRig2D · Bone2D · PosePlayer"]
-        Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask"]
+        Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask\nSpriteParticlePool · Shockwave2D · LiquidSurface2D · LightBurst2D · SpeedLines2D"]
         MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
     end
 

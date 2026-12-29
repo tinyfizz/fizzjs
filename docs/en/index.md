@@ -15,7 +15,7 @@
 ### Beginners & AI-Driven Creators
 New to game engines? Follow this short path to ship your first playable game:
 
-1. **[SDK Comparison](./comparison.md)** — See how FizzJS compares with Kontra.js, LeaferJS, LittleJS, and KAPLAY in 30 seconds.
+1. **[SDK Comparison](./comparison.md)** — See how FizzJS compares with KAPLAY, Kontra.js, LeaferJS, and LittleJS in 30 seconds.
 2. **[Getting Started](./getting-started.md)** — Copy a minimal declarative example with safe-area HUD and game juice.
 3. **Try the [Live Demo](../demo/)** — Feel the responsive layout and tap feedback directly in the browser.
 4. **Build with AI**: Give [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) or [`SKILL.md`](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md) to Claude, Cursor, or ChatGPT to avoid brittle hardcoded coordinates.
@@ -36,6 +36,7 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 | :--- | :--- | :--- |
 | Start & Compare | **[SDK Comparison](./comparison.md)** | 5-engine selection matrix, when to pick FizzJS, and verified gzip sizes |
 | Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, race-safe Douyin Station pattern |
+| Start & Compare | **[Game Templates](./game-templates.md)** | Ten playable starters with source inspection and automated checks |
 | Core Guides | [2D character animation](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | Core Guides | **[Architecture & Design](./architecture.md)** | Layer diagram, `HostAdapter` contract, declarative layout pipeline |
 | Core Guides | **[API Specification](./api-design.md)** | `core`, `2d` (layouts & CJK `Text2D`), `juice`, and official extensions |
