@@ -203,11 +203,27 @@ export function createWebHost(options) {
   // Measure in the same CSS space as clientX/clientY. Buffer pixels include DPR.
   const initialWidth = canvas.width || 390;
   const initialHeight = canvas.height || 844;
+  // An intrinsic axis follows backing-buffer writes. Track CSS sizing per axis.
+  function axis(key, initial) {
+    let matched = initial;
+    return (size) => {
+      if (!size) return win?.[key === 'width' ? 'innerWidth' : 'innerHeight'] || initial;
+      const style = canvas.style?.[key];
+      if (size !== canvas[key] || (style && style !== 'auto')) {
+        matched = 0;
+        return size;
+      }
+      // CSS can resize to exactly the old buffer. Never follow subsequent buffer writes.
+      return matched ||= size;
+    };
+  }
+  const width = axis('width', initialWidth);
+  const height = axis('height', initialHeight);
   const measure = () => {
     const rect = canvas.getBoundingClientRect?.();
     return {
-      width: Math.max(1, rect?.width || canvas.clientWidth || win.innerWidth || initialWidth),
-      height: Math.max(1, rect?.height || canvas.clientHeight || win.innerHeight || initialHeight),
+      width: Math.max(1, width(canvas.clientWidth || rect?.width)),
+      height: Math.max(1, height(canvas.clientHeight || rect?.height)),
       dpr: win.devicePixelRatio || 1,
     };
   };
@@ -228,10 +244,10 @@ export function createWebHost(options) {
     if (hasPointer) {
       try { canvas.releasePointerCapture?.(id); } catch { /* Already released by the browser. */ }
     }
-    if (notify) pointerListeners.forEach((fn) => fn({ ...point, type: 'cancel' }));
+    if (notify) finishTasks(Array.from(pointerListeners, (fn) => () => fn({ ...point, type: 'cancel' })));
     return true;
   };
-  const cancelAll = () => active.forEach((_point, id) => finish(id, true));
+  const cancelAll = () => finishTasks(Array.from(active.keys(), (id) => () => finish(id, true)));
 
   const emitPointer = (type, e) => {
     const pts = getCanvasPoints(e, canvas, viewport, type === 'down' || type === 'move');
@@ -271,23 +287,7 @@ export function createWebHost(options) {
     bindEvent(win, 'resize', emitResize);
 
     if (typeof win.ResizeObserver === 'function' && canvas.nodeType === 1) {
-      let cssSized = Boolean(canvas.style && (canvas.style.width || canvas.style.height));
-      let lastBackingW = canvas.width;
-      let lastBackingH = canvas.height;
-      const observer = new win.ResizeObserver(() => {
-        // An intrinsically sized canvas can follow backing-store writes. Avoid a DPR feedback loop.
-        if (canvas.clientWidth !== canvas.width || canvas.clientHeight !== canvas.height) {
-          cssSized = true;
-          lastBackingW = canvas.width;
-          lastBackingH = canvas.height;
-          emitResize();
-        } else if (cssSized && canvas.width === lastBackingW && canvas.height === lastBackingH) {
-          emitResize();
-        } else {
-          lastBackingW = canvas.width;
-          lastBackingH = canvas.height;
-        }
-      });
+      const observer = new win.ResizeObserver(emitResize);
       cleanups.push(() => observer.disconnect());
       observer.observe(canvas);
     }
@@ -295,8 +295,9 @@ export function createWebHost(options) {
     if (doc && typeof doc.addEventListener === 'function') {
       const onVis = () => {
         const visible = doc.visibilityState !== 'hidden';
-        if (!visible) cancelAll();
-        visibilityListeners.forEach((fn) => fn(visible));
+        const tasks = Array.from(visibilityListeners, (fn) => () => fn(visible));
+        if (!visible) tasks.push(cancelAll);
+        finishTasks(tasks);
       };
       bindEvent(doc, 'visibilitychange', onVis);
     }
@@ -332,8 +333,7 @@ export function createWebHost(options) {
     }
 
     bindEvent(win, 'blur', () => {
-      cancelAll();
-      blurListeners.forEach((fn) => fn());
+      finishTasks([cancelAll, () => finishTasks(blurListeners)]);
     });
 
     bindEvent(win, 'focus', () => focusListeners.forEach((fn) => fn()));

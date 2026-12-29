@@ -304,3 +304,39 @@ test('station input uses native touch without probing DOM APIs on a host surface
   host.dispose();
   assert.equal(onStart, null);
 });
+
+test('legacy import validates first, retries failed copies and never overwrites a newer save', () => {
+  const storage = createMemoryStorage();
+  storage.setItem('score', '17');
+  const read = (...legacyKeys) => createStorage({ storage }, { legacyKeys });
+  assert.throws(() => read('score', 'other:score'), /legacy/i);
+  assert.equal(storage.getItem('score'), '17');
+  const write = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key === 'fizzjs:score') throw Error('quota');
+    write(key, value);
+  };
+  assert.throws(() => read('score'), /quota/);
+  assert.equal(storage.getItem('score'), '17');
+  storage.setItem = write;
+  assert.equal(read('score').getJSON('score'), 17);
+  storage.setItem('score', 'old');
+  read().set('score', '');
+  assert.equal(read('score').get('score'), '');
+  assert.equal(read().getJSON('missing', undefined), null);
+});
+
+test('enumerable storage imports only explicitly listed legacy keys', () => {
+  const data = new Map([['farm', '{"trees":3}'], ['another', 'keep']]);
+  const storage = {
+    get length() { return data.size; },
+    key: (index) => [...data.keys()][index],
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: (key) => data.delete(key),
+  };
+  const store = createStorage({ storage }, { legacyKeys: ['farm'] });
+  assert.deepEqual(store.getJSON('farm'), { trees: 3 });
+  store.clear();
+  assert.deepEqual([...data], [['another', 'keep']]);
+});

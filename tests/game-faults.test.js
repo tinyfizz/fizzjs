@@ -188,3 +188,35 @@ test('Acceptance detects an old card gesture reaching the results screen', () =>
     return game;
   }, finish), /Stale gesture changed the final result/);
 });
+
+test('idle keeps HUD and rules in sync across quota errors and reports recovery', (t) => {
+  const { game, app, host } = mount(t, idle);
+  const write = host.storage.setItem;
+  host.storage.setItem = () => { throw Error('quota'); };
+  for (let i = 1; i <= 3; i++) {
+    tapNode(app, game.sun);
+    assert.match(game.status.text, new RegExp('Suns ' + i));
+    assert.match(game.status.text, /unsaved/i);
+  }
+  tapNode(app, game.buy);
+  assert.deepEqual(game.snapshot(), { suns: 0, trees: 1 });
+  assert.match(game.status.text, /Suns 0/);
+  for (let i = 0; i < 10; i++) app.update(100);
+  assert.match(game.status.text, /Suns 1.*unsaved/i);
+  host.storage.setItem = write;
+  tapNode(app, game.sun);
+  assert.doesNotMatch(game.status.text, /unsaved/i);
+  assert.deepEqual(JSON.parse(host.storage.getItem('fizz-orchard:farm')), game.snapshot());
+});
+
+test('idle never overwrites an unreadable save with starting values', (t) => {
+  const host = createHeadlessHost();
+  const app = createApp({ host });
+  t.after(() => app.destroy());
+  host.storage.getItem = () => { throw Error('read failed'); };
+  host.storage.setItem = assert.fail;
+  const game = idle(app);
+  app.mount(game.scene);
+  tapNode(app, game.sun);
+  assert.match(game.status.text, /Suns 1.*unsaved/i);
+});

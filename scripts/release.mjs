@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sdkPeerRange } from '../skills/fizzjs/scripts/package-spec.mjs';
 import { catalogJson, extensionCatalog } from './workspaces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,14 +88,42 @@ function run(cmd, args, { capture = false, dryRun = false } = {}) {
   }
 }
 
-export function prepareCandidate(root, version, execute) {
-  const files = candidateFiles.map((file) => path.join(root, file));
+export function prepareCandidate(root, version, execute, { dryRun = false } = {}) {
+  const range = sdkPeerRange(version);
+  const updates = extensionCatalog(root).filter((entry) => entry.peers.fizzjs !== range);
+  // Only add or retire an exact preview pin. A new compatibility line requires explicit review.
+  if (updates.length) {
+    const current = JSON.parse(readFileSync(path.join(root, 'package.json'))).version;
+    if (updates.some(({ peers }) => peers.fizzjs !== sdkPeerRange(current) ||
+        peers.fizzjs.split(' || ')[0] !== range.split(' || ')[0])) {
+      throw new Error('Update and verify extension peer bounds before changing SDK compatibility lines');
+    }
+  }
+  const changed = [...candidateFiles, ...updates.map(({ dir }) => dir + '/package.json')];
+  if (dryRun) {
+    // Verify the unchanged checkout after validating the proposed peer updates.
+    execute('npm', ['run', 'verify']);
+    return changed;
+  }
+  const files = changed.map((file) => path.join(root, file));
   const originals = files.map((file) => readFileSync(file));
   try {
     execute('npm', ['version', version, '--no-git-tag-version', '--ignore-scripts']);
+    if (updates.length) {
+      const lock = JSON.parse(readFileSync(files[1]));
+      const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+      for (const { dir } of updates) {
+        const file = path.join(root, dir, 'package.json');
+        const pkg = JSON.parse(readFileSync(file));
+        pkg.peerDependencies.fizzjs = range;
+        save(file, pkg);
+        if (dir.startsWith('packages/')) lock.packages[dir].peerDependencies.fizzjs = range;
+      }
+      save(files[1], lock);
+    }
     writeFileSync(files[2], catalogJson(version, extensionCatalog(root)));
     execute('npm', ['run', 'verify']);
-    return candidateFiles;
+    return changed;
   } catch (error) {
     files.forEach((file, i) => writeFileSync(file, originals[i]));
     throw error;
@@ -138,13 +167,12 @@ function main() {
 
   // Verify the actual candidate before committing or pushing anything.
   const changed = nextVersion !== currentVersion;
-  if (changed && !opts.dryRun) prepareCandidate(ROOT, nextVersion, run);
-  else run('npm', ['run', 'verify']);
   if (changed) {
+    const files = prepareCandidate(ROOT, nextVersion, run, opts);
     if (opts.dryRun) console.log(`[dry-run] update version and extension catalog: ${currentVersion} -> ${nextVersion}`);
-    run('git', ['add', ...candidateFiles], { dryRun: opts.dryRun });
+    run('git', ['add', ...files], { dryRun: opts.dryRun });
     run('git', ['commit', '-m', `chore: release ${tag}`], { dryRun: opts.dryRun });
-  }
+  } else run('npm', ['run', 'verify']);
 
   // Local publishing must never push a tag triggering the OIDC publisher.
   if (opts.localPublish) {

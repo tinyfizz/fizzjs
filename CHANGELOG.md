@@ -25,6 +25,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added performance benchmarks, fault injection with passing controls, browser tests for packed consumers and visual regression checks across animation frames.
 
 ### Fixed
+- Invalidate layouts when grid cell sizes change, keep Unicode code points intact during wrapping and truncation, and ignore invalid gamepad dead zones.
+- Remeasure constrained rows and grids before placing siblings, resize icon buttons after content edits and suppress taps on targets disabled during release.
+- Keep pop, shake and independent movement tweens from cancelling one another. Finish pointer cleanup when a host listener throws.
+- Bind build evidence to installed entry files, check peer resolution from those files and distinguish template type imports from dynamic imports. Reject invalid SDK versions and multiline advanced blend assignments.
+- Reflow explicit text on stretch, refresh unversioned safe areas and reject non-finite timer delays and intervals.
+- Reuse idle native sound effects, forward Station audio interruptions and cancel bridge frames individually.
+- Stabilize intrinsic canvas sizes across DPR changes and restore interrupted drags before scene teardown. Isolate delayed native audio stops.
+- Defer queued fixed steps during a freeze, remeasure stretched columns and invalidate button metrics after font loads.
+- Support explicit v0.8 save migration with `legacyKeys`, preserve literal tilde prefixes and keep idle game feedback current on storage failures.
+- Protect reassigned visuals, roll back failed rig creation, exclude constraint offsets from blends and honor run head tilt. Preserve fractional frame timing over long loops.
+- Check dependencies from their importing files, reject empty bridge peer ranges and allow only the exact candidate prerelease alongside the stable SDK range.
 - Preserve flex text constraints, auto grid columns and pending fixed steps during pause. Cancel stale pointer ownership and handle listener changes during dispatch.
 - Correct transformed controls, audio scheduling and host playback rollback. Keep UI text metrics and storage types consistent with runtime behavior.
 - Verify extension peers and the generated catalog against the candidate SDK before publishing.

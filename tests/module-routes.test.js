@@ -341,3 +341,71 @@ test('official visual features need a render surface even without a template', (
   probe.features.push('canvas2d');
   assert.equal(plan(probe, 'web', ...visual).status, 'verified');
 });
+
+test('local providers cannot verify a different SDK resolved from a nested importer', (t) => {
+  const { cwd, install, plan } = project(t);
+  install('fizzjs', { version: sdkVersion, exports: {
+    './core': './index.js', './host/web': './index.js', './extensions': './index.js',
+  } });
+  const provider = { capability: 'webgl-renderer', entry: './view.mjs', owns: ['world-surface'] };
+  const run = () => plan({ host: 'web', features: ['webgl2'], providers: [provider] }, 'web', 'web-3d');
+  fs.mkdirSync(path.join(cwd, 'src'));
+  fs.writeFileSync(path.join(cwd, 'view.mjs'), "import 'fizzjs/extensions'; import './src/addon.mjs';");
+  fs.writeFileSync(path.join(cwd, 'src/addon.mjs'), "import 'fizzjs/extensions';");
+  const original = run();
+  assert.equal(original.status, 'verified');
+  const nested = path.join(cwd, 'src/node_modules/fizzjs');
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, 'package.json'), JSON.stringify({ name: 'fizzjs', version: '0.8.0', exports: {} }));
+  const changed = run();
+  assert.equal(changed.status, 'blocked');
+  assert.notEqual(changed.planId, original.planId);
+  assert.deepEqual(changed.imports, []);
+  assert.match(JSON.stringify(changed.reasons), /addon.mjs/);
+});
+
+test('a direct package entry change invalidates existing build evidence at the same version', (t) => {
+  const { plan, install, cwd } = project(t);
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js', './core': './index.js' } });
+  const probe = { host: 'web', features: [] };
+  const run = () => plan(probe, 'web', 'clock');
+  probe.checks = { planId: run().planId, artifact: './game.js' };
+  fs.writeFileSync(path.join(cwd, 'game.js'), 'export const v = 1;');
+  assert.equal(run().verification.build, 'measured');
+  fs.writeFileSync(path.join(cwd, 'node_modules/fizzjs/index.js'), 'export const v = 2;');
+  const updated = run();
+  assert.notEqual(updated.planId, probe.checks.planId);
+  assert.equal(updated.status, 'review');
+});
+
+test('the planner checks the actual ESM entry conditions and its nearest peer', (t) => {
+  const { cwd, install, plan } = project(t);
+  const sdk = { version: sdkVersion, exports: { './2d': './index.js', './host/web': './index.js' } };
+  install('fizzjs', sdk);
+  const run = () => plan({ host: 'web', features: ['canvas2d', 'pointer'] }, 'web', 'animated-character');
+  const name = '@tinyfizz/fizzjs-rig';
+  const rig = (target) => install(name, { version: rigVersion, peerDependencies, exports: { '.': target } });
+  rig({ import: null, default: './index.js' });
+  assert.equal(run().status, 'blocked');
+  rig({ default: './missing.js', import: './index.js' });
+  assert.equal(run().status, 'blocked');
+  rig('./src/index.js');
+  const src = path.join(cwd, 'node_modules', name, 'src');
+  fs.mkdirSync(src);
+  fs.writeFileSync(path.join(src, 'index.js'), "import 'fizzjs/2d';");
+  assert.equal(run().status, 'verified');
+  install(name + '/src/node_modules/fizzjs', sdk);
+  assert.equal(run().status, 'blocked');
+});
+
+test('JSDoc type imports do not require runtime review but dynamic imports do', (t) => {
+  const { cwd, install, plan } = project(t);
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js' } });
+  const provider = { capability: 'paperdoll', entry: './layers.js', owns: ['layers'] };
+  const run = () => plan({ host: 'web', features: [], providers: [provider] }, 'web', 'paperdoll');
+  const file = path.join(cwd, 'layers.js');
+  fs.writeFileSync(file, "/** @param {import('fizzjs/core').FizzApp} app */\nexport function setup(app) {}");
+  assert.equal(run().status, 'verified');
+  fs.appendFileSync(file, "\nimport('other');");
+  assert.equal(run().status, 'review');
+});

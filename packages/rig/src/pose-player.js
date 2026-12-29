@@ -49,6 +49,7 @@ export class PosePlayer {
     // Clip playback state
     this._clip = null;
     this._clipTime = 0;
+    this._clipDuration = 0;
     this._clipLoop = true;
     this._clipSpeed = 1;
     this._blendElapsed = 0;
@@ -81,15 +82,15 @@ export class PosePlayer {
   }
 
   // Snapshot the base pose so a cross-fade never bakes in a live constraint.
-  // During a rig update the offsets have already been removed.
+  // During a constraint pass only the completed prefix has applied offsets.
   _startBlend(instant) {
     const rig = this.rig;
-    if (!rig._updating) rig._removeOffsets();
+    rig._removeOffsets();
     try {
       this._captureCurrentRigDelta();
       if (instant) this._applyTransition(1);
     } finally {
-      if (!rig._updating) rig._applyOffsets();
+      rig._applyOffsets(rig._updating ? rig._applied : undefined);
     }
   }
 
@@ -117,12 +118,13 @@ export class PosePlayer {
   transitionTo(poseName, options = {}) {
     if (!Object.hasOwn(this.poses, poseName)) return false;
     const target = this.poses[poseName];
-    if (!this.rig || !target) return false;
+    const duration = options.durationMs ?? 180;
+    if (!this.rig || !target || !Number.isFinite(duration)) return false;
     this._mode = 'transition';
     this._currentName = poseName;
     this._targetPose = target;
     this._transElapsed = 0;
-    this._transDuration = Math.max(0, Number(options.durationMs ?? 180));
+    this._transDuration = Math.max(0, duration);
     this._transEasing = options.easing === 'inOut' ? easeInOutQuad : easeQuadOut;
     this._onComplete = typeof options.onComplete === 'function' ? options.onComplete : null;
     this._startBlend(this._transDuration === 0);
@@ -146,7 +148,9 @@ export class PosePlayer {
       return false;
     }
     const speed = options.speed === undefined ? 1 : options.speed;
-    if (!Number.isFinite(speed) || speed === 0) return false;
+    const blend = options.blendMs ?? 120;
+    const duration = clip.durationMs ?? 600;
+    if (!Number.isFinite(speed) || speed === 0 || !Number.isFinite(blend) || !Number.isFinite(duration)) return false;
     this._startBlend(false);
     this._mode = 'clip';
     this._currentName = clipName;
@@ -155,11 +159,11 @@ export class PosePlayer {
     this._clipLoop = options.loop !== undefined ? Boolean(options.loop) : clip.loop !== false;
     this._clipSpeed = speed;
     this._blendElapsed = 0;
-    this._blendDuration = Math.max(0, Number(options.blendMs ?? 120));
+    this._blendDuration = Math.max(0, blend);
+    this._clipDuration = Math.max(16, duration);
     if (!this._clipLoop) {
-      const duration = Math.max(16, Number(clip.durationMs) || 600);
-      if (speed < 0) this._clipTime = duration;
-      this._blendDuration = Math.min(this._blendDuration, duration / Math.abs(speed));
+      if (speed < 0) this._clipTime = this._clipDuration;
+      this._blendDuration = Math.min(this._blendDuration, this._clipDuration / Math.abs(speed));
     }
     this._onComplete = typeof options.onComplete === 'function' ? options.onComplete : null;
     return true;
@@ -265,12 +269,12 @@ export class PosePlayer {
 
   update(dtMs) {
     if (!this.active || !this.rig || this._mode === 'idle') return;
-    const dt = Math.max(0, Number(dtMs) || 0);
-    if (dt === 0) return;
+    if (!Number.isFinite(dtMs) || dtMs <= 0) return;
 
     if (this._mode === 'transition') {
-      this._transElapsed += dt;
-      const raw = this._transDuration > 0 ? Math.min(1, this._transElapsed / this._transDuration) : 1;
+      this._transElapsed += dtMs;
+      const raw = this._transDuration - this._transElapsed <= this._transDuration * 1e-12
+        ? 1 : this._transElapsed / this._transDuration;
       this._applyTransition(this._transEasing(raw));
       if (raw >= 1) {
         const finishedName = this._currentName;
@@ -283,14 +287,16 @@ export class PosePlayer {
     }
 
     if (this._mode === 'clip' && this._clip) {
-      const dur = Math.max(16, Number(this._clip.durationMs) || 600);
-      this._clipTime += dt * this._clipSpeed;
-      this._blendElapsed += dt;
+      const dur = this._clipDuration;
+      const nextTime = this._clipTime + dtMs * this._clipSpeed;
+      if (!Number.isFinite(nextTime)) return;
+      this._clipTime = nextTime;
+      this._blendElapsed += dtMs;
       const blendAlpha = this._blendDuration > 0 ? Math.min(1, this._blendElapsed / this._blendDuration) : 1;
 
       if (this._clipLoop) {
-        const normT = ((this._clipTime % dur) + dur) % dur / dur;
-        this._sampleClip(normT, blendAlpha);
+        const normT = (this._clipTime % dur) / dur;
+        this._sampleClip(normT < 0 ? normT + 1 : normT, blendAlpha);
       } else {
         // Fractional frame steps may leave a rounding residual at either endpoint.
         const reverse = this._clipSpeed < 0;

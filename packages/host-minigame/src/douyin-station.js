@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { createHostAudio } from './host-audio.js';
-import { createHostResources, createNativeStorage } from './host-resources.js';
+import { notifyAll, createRelay, createHostResources, createNativeStorage } from './host-resources.js';
 
 function exportStationImage(dy, canvas, options = {}) {
   if (dy && typeof dy.canvasToTempFilePath === 'function') {
@@ -91,6 +91,22 @@ export function createDouyinStationHost(options = {}) {
   if (inputMode !== 'dom' && inputMode !== 'native') throw new TypeError('Unknown station input mode');
   const domCanvas = inputMode === 'dom' ? canvas : null;
 
+  // An intrinsic axis follows backing-buffer writes. Track CSS sizing per axis.
+  function axis(key, initial) {
+    let matched = initial;
+    return (size) => {
+      if (!size) return win?.[key === 'width' ? 'innerWidth' : 'innerHeight'] || initial;
+      const style = domCanvas.style?.[key];
+      if (size !== domCanvas[key] || (style && style !== 'auto')) {
+        matched = 0;
+        return size;
+      }
+      // CSS can resize to exactly the old buffer. Never follow subsequent buffer writes.
+      return matched ||= size;
+    };
+  }
+  const width = axis('width', initialWidth);
+  const height = axis('height', initialHeight);
   const measure = () => {
     if (dy && typeof dy.getSystemInfoSync === 'function') {
       try {
@@ -106,8 +122,8 @@ export function createDouyinStationHost(options = {}) {
     }
     const rect = domCanvas?.getBoundingClientRect?.();
     return {
-      width: Math.max(1, domCanvas?.clientWidth || rect?.width || win?.innerWidth || initialWidth),
-      height: Math.max(1, domCanvas?.clientHeight || rect?.height || win?.innerHeight || initialHeight),
+      width: Math.max(1, width(domCanvas?.clientWidth || rect?.width)),
+      height: Math.max(1, height(domCanvas?.clientHeight || rect?.height)),
       dpr: win?.devicePixelRatio || 1,
     };
   };
@@ -131,11 +147,13 @@ export function createDouyinStationHost(options = {}) {
     if (!touch) {
       try { domCanvas.releasePointerCapture?.(id); } catch { /* Capture was lost. */ }
     }
-    if (cancel) dispatch({ ...point, type: 'cancel' });
+    if (cancel) notifyAll(pointerListeners, (fn) => fn({ ...point, type: 'cancel' }));
     return true;
   };
-  const cancelAll = () => active.forEach((_point, id) => finish(id, true));
+  const cancelAll = () => notifyAll(active.keys(), (id) => finish(id, true));
 
+  const pointerId = (point, fallback = 0) => typeof point.identifier === 'number' ? point.identifier
+    : typeof point.pointerId === 'number' ? point.pointerId : fallback;
   const emitPointer = (type, event) => {
     const rect = domCanvas?.getBoundingClientRect?.();
     if (rect && !viewport) getViewport();
@@ -145,7 +163,7 @@ export function createDouyinStationHost(options = {}) {
       : (type === 'down' || type === 'move') && event?.touches?.length ? event.touches : [event];
     for (let i = 0; i < list.length; i++) {
       const pt = list[i] || {};
-      const id = typeof pt.identifier === 'number' ? pt.identifier : (typeof pt.pointerId === 'number' ? pt.pointerId : i);
+      const id = pointerId(pt, i);
       const point = {
         type, id,
         clientX: ((pt.clientX ?? pt.x ?? 0) - (rect?.left || 0)) * sx,
@@ -167,24 +185,30 @@ export function createDouyinStationHost(options = {}) {
 
   resources.install(() => {
     const bindDom = (target, name, callback, options) => {
-      resources.track(() => target.removeEventListener(name, callback, options));
-      target.addEventListener(name, callback, options);
+      const relay = createRelay(callback);
+      resources.track(() => {
+        relay.detach();
+        target.removeEventListener(name, relay, options);
+      });
+      target.addEventListener(name, relay, options);
     };
     if (typeof dy?.watchSafeArea === 'function') {
-      const off = dy.watchSafeArea((snapshot) => {
+      const relay = createRelay((snapshot) => {
         latestSafeArea = normalizeSafeSnapshot(snapshot, getViewport());
         emitResize();
       });
-      if (typeof off === 'function') resources.track(off);
-      else if (typeof off?.unsubscribe === 'function') resources.track(() => off.unsubscribe());
+      let off;
+      resources.track(() => {
+        relay.detach();
+        if (typeof off === 'function') off();
+        else off?.unsubscribe?.();
+      });
+      off = dy.watchSafeArea(relay);
     }
     if (typeof win?.addEventListener === 'function') bindDom(win, 'resize', emitResize);
     else resources.bind(dy, 'WindowResize', emitResize);
 
-    const visible = (show) => {
-      if (!show) cancelAll();
-      visibilityListeners.forEach((fn) => fn(show));
-    };
+    const visible = (show) => notifyAll(visibilityListeners, (fn) => fn(show), show ? null : cancelAll);
     if (typeof doc?.addEventListener === 'function') {
       bindDom(doc, 'visibilitychange', () => visible(doc.visibilityState !== 'hidden'));
     } else {
@@ -192,15 +216,18 @@ export function createDouyinStationHost(options = {}) {
       resources.bind(dy, 'Hide', () => visible(false));
     }
 
+    resources.bind(dy, 'AudioInterruptionBegin', () => muteListeners.forEach((fn) => fn(true)));
+    resources.bind(dy, 'AudioInterruptionEnd', () => muteListeners.forEach((fn) => fn(false)));
+
     if (domCanvas) {
       resources.track(() => active.forEach((_point, id) => finish(id, false)));
-      if (!touch) bindDom(domCanvas, 'lostpointercapture', (event) => finish(event.pointerId, true));
+      if (!touch) bindDom(domCanvas, 'lostpointercapture', (event) => finish(pointerId(event), true));
       if (typeof win?.addEventListener === 'function') {
         bindDom(win, 'blur', cancelAll);
         if (!touch) {
           for (const type of ['move', 'up', 'cancel']) {
             bindDom(win, 'pointer' + type, (event) => {
-              if (event.target !== domCanvas && active.has(event.pointerId)) emitPointer(type, event);
+              if (event.target !== domCanvas && active.has(pointerId(event))) emitPointer(type, event);
             });
           }
         }
@@ -220,8 +247,8 @@ export function createDouyinStationHost(options = {}) {
 
   let nextFallbackId = 1;
   const fallbackTimers = new Map();
-  const now = () => typeof performance !== 'undefined' && typeof performance.now === 'function'
-    ? performance.now() : Date.now();
+  const scheduler = [dy, win, g].find((provider) => typeof provider?.requestAnimationFrame === 'function');
+  const now = () => scheduler?.performance?.now?.() ?? g.performance?.now?.() ?? Date.now();
 
   return {
     canvas,
@@ -230,9 +257,7 @@ export function createDouyinStationHost(options = {}) {
     now,
 
     requestFrame(callback) {
-      if (dy && typeof dy.requestAnimationFrame === 'function') return dy.requestAnimationFrame(callback);
-      if (win && typeof win.requestAnimationFrame === 'function') return win.requestAnimationFrame(callback);
-      if (typeof g.requestAnimationFrame === 'function') return g.requestAnimationFrame(callback);
+      if (scheduler) return scheduler.requestAnimationFrame(callback);
       const id = nextFallbackId++;
       const t = setTimeout(() => {
         fallbackTimers.delete(id);
@@ -243,18 +268,7 @@ export function createDouyinStationHost(options = {}) {
     },
 
     cancelFrame(id) {
-      if (dy && typeof dy.cancelAnimationFrame === 'function') {
-        dy.cancelAnimationFrame(id);
-        return;
-      }
-      if (win && typeof win.cancelAnimationFrame === 'function') {
-        win.cancelAnimationFrame(id);
-        return;
-      }
-      if (typeof g.cancelAnimationFrame === 'function') {
-        g.cancelAnimationFrame(id);
-        return;
-      }
+      if (scheduler) return scheduler.cancelAnimationFrame?.(id);
       const t = fallbackTimers.get(id);
       if (t !== undefined) {
         clearTimeout(t);
@@ -336,7 +350,8 @@ export function createStationBridgeHost(stationApp, options = {}) {
   const resizeListeners = new Set();
   const visibilityListeners = new Set();
   const storageMap = new Map();
-  let rafCb = null;
+  const frames = new Map();
+  let nextFrameId = 1;
 
   // Read the initial buffer once, before createApp applies its render DPR cap.
   const size = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0;
@@ -382,8 +397,12 @@ export function createStationBridgeHost(stationApp, options = {}) {
       return exportStationImage(dy, stationApp.canvas, options);
     },
     now: () => Date.now(),
-    requestFrame(callback) { rafCb = callback; return 1; },
-    cancelFrame() { rafCb = null; },
+    requestFrame(callback) {
+      const id = nextFrameId++;
+      frames.set(id, callback);
+      return id;
+    },
+    cancelFrame(id) { frames.delete(id); },
     createImage() {
       if (dy && typeof dy.createImage === 'function') return dy.createImage();
       if (win && typeof win.Image === 'function') return new win.Image();
@@ -403,7 +422,7 @@ export function createStationBridgeHost(stationApp, options = {}) {
     },
     setVisible(visible) {
       const v = Boolean(visible);
-      visibilityListeners.forEach((fn) => fn(v));
+      notifyAll(visibilityListeners, (fn) => fn(v));
     },
     onPointer(fn) {
       pointerListeners.add(fn);
@@ -441,15 +460,17 @@ export function createStationBridgeHost(stationApp, options = {}) {
     },
 
     flushFrame() {
-      if (rafCb) {
-        const callback = rafCb;
-        rafCb = null;
-        callback(Date.now());
+      const boundary = nextFrameId;
+      const now = Date.now();
+      for (const [id, callback] of frames) {
+        if (id >= boundary) break;
+        frames.delete(id);
+        callback(now);
       }
     },
 
     dispose() {
-      rafCb = null;
+      frames.clear();
       pointerListeners.clear();
       safeListeners.clear();
       resizeListeners.clear();

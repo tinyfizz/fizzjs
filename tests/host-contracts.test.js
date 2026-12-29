@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/core/index.js';
+import { makeDraggable } from '../src/dnd/index.js';
 import { Scene2D, Button2D } from '../src/2d/index.js';
 import { createWebHost } from '../src/host/web.js';
 import { createHeadlessHost } from '../src/host/headless.js';
@@ -375,4 +376,274 @@ test('native audio releases a failed BGM candidate and preserves an external SFX
   host.audio.playSfx('second');
   assert.deepEqual(stopped, ['invalid']);
   assert.ok(instances.has('second'));
+});
+
+for (const make of [createWebHost, createDouyinStationHost]) {
+  function fixture(t) {
+    const canvas = {
+      ...eventTarget(), width: 300, height: 150, style: { height: 'auto' },
+      get clientWidth() { return this.cssWidth ?? this.width; },
+      get clientHeight() { return this.height; },
+      getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight }; },
+      getContext: () => createHeadlessHost().ctx,
+    };
+    const win = { ...eventTarget(), devicePixelRatio: 2, PointerEvent: class {} };
+    const doc = eventTarget();
+    const host = make({ canvas, inputMode: 'dom', window: win, document: doc });
+    const app = createApp({ host, designWidth: 300, designHeight: 150 });
+    t.after(() => app.destroy());
+    return { app, canvas, win, doc };
+  }
+
+  test(make.name + ' keeps intrinsic axes stable across repeated window resizes and DPR changes', (t) => {
+    const { canvas, win } = fixture(t);
+    for (let i = 0; i < 4; i++) win.emit('resize');
+    assert.deepEqual([canvas.width, canvas.height], [600, 300]);
+    canvas.cssWidth = 400;
+    win.emit('resize');
+    assert.deepEqual([canvas.width, canvas.height], [800, 300]);
+    canvas.cssWidth = 800;
+    win.devicePixelRatio = 1;
+    win.emit('resize');
+    assert.deepEqual([canvas.width, canvas.height], [800, 150]);
+  });
+
+  for (const fault of ['hide', 'blur', 'throw']) {
+    test(make.name + ' releases a drag on ' + fault + ' before scene disposal', (t) => {
+      const { app, canvas, win, doc } = fixture(t);
+      const scene = new Scene2D();
+      app.mount(scene);
+      const node = new Button2D({ x: 50, y: 50, width: 50, height: 50 });
+      scene.add(node);
+      let released = 0;
+      canvas.releasePointerCapture = () => released++;
+      makeDraggable(node, { tweens: scene.tweens, onCancel() {
+        if (fault === 'throw') throw Error('drag failure');
+      } });
+      canvas.emit('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 });
+      canvas.emit('pointermove', { pointerId: 1, clientX: 300, clientY: 100 });
+      assert.equal(node.x, 150);
+      if (fault === 'blur') win.emit('blur');
+      doc.visibilityState = 'hidden';
+      if (fault === 'throw') assert.throws(() => doc.emit('visibilitychange'), /drag failure/);
+      else doc.emit('visibilitychange');
+      assert.equal(app.isPaused, true);
+      assert.equal(app.host.audio.isMuted(), true);
+      assert.equal(released, 1);
+      app.mount(new Scene2D());
+      app.mount(scene);
+      doc.visibilityState = 'visible';
+      doc.emit('visibilitychange');
+      for (let i = 0; i < 5; i++) app.update(100);
+      assert.equal(node.x, 50);
+    });
+  }
+}
+
+test('Station detaches DOM callbacks even when a shim fails to unregister them', () => {
+  let captured = 0;
+  const canvas = { ...eventTarget(), setPointerCapture() { captured++; },
+    removeEventListener(type) { if (type === 'pointerdown') throw Error('retained'); },
+  };
+  const host = createDouyinStationHost({ canvas, inputMode: 'dom', window: {} });
+  assert.throws(() => host.dispose(), /retained/);
+  canvas.emit('pointerdown', { pointerId: 4 });
+  assert.equal(captured, 0);
+});
+
+test('delayed native stop does not release a replayed sound slot', (t) => {
+  const live = new Set();
+  const pending = [];
+  const host = createMinigameHost({ canvas: {}, maxConcurrentAudio: 1, api: {
+    createInnerAudioContext: () => ({
+      onStop(fn) { this.stopped = fn; },
+      play() { live.add(this.src); },
+      stop() { live.delete(this.src); pending.push(this.stopped); },
+    }),
+  } });
+  t.after(() => host.dispose());
+  host.audio.playSfx('first');
+  host.audio.playSfx('first');
+  pending.shift()();
+  host.audio.playSfx('second');
+  assert.deepEqual([...live], ['second']);
+});
+
+test('native SFX reuse idle contexts and survive a throwing destroy during pending stop', (t) => {
+  const played = [];
+  const stopped = [];
+  const host = createMinigameHost({ canvas: {}, api: {
+    createInnerAudioContext: () => ({
+      onEnded(fn) { this.end = fn; },
+      onStop(fn) { this.stopped = fn; },
+      play() { played.push(this); },
+      stop() { stopped.push(this); },
+      destroy() { throw Error('already released'); },
+    }),
+  } });
+  t.after(() => host.dispose());
+  const { audio } = host;
+  audio.playSfx('tap');
+  played[0].end();
+  audio.playSfx('tap');
+  assert.equal(played[1], played[0]);
+  played[1].end();
+  audio.setMuted(true);
+  audio.setMuted(false);
+  audio.playSfx('tap');
+  assert.equal(played[2], played[0]);
+  assert.equal(stopped.length, 0);
+  audio.setMuted(true);
+  audio.setMuted(false);
+  audio.playSfx('tap');
+  assert.equal(played.length, 4);
+  assert.notEqual(played[3], played[0]);
+  assert.equal(stopped.length, 1);
+});
+
+test('Station forwards native audio interruptions and detaches both subscriptions', () => {
+  const events = new Map();
+  const dy = {};
+  for (const name of ['AudioInterruptionBegin', 'AudioInterruptionEnd']) {
+    dy['on' + name] = (fn) => events.set(name, fn);
+    dy['off' + name] = (fn) => {
+      assert.equal(fn, events.get(name));
+      events.delete(name);
+    };
+  }
+  const host = createDouyinStationHost({ dy, canvas: {}, window: null });
+  const changes = [];
+  const unsubscribe = host.onMuteChange((muted) => changes.push(muted));
+  events.get('AudioInterruptionBegin')();
+  events.get('AudioInterruptionEnd')();
+  unsubscribe();
+  events.get('AudioInterruptionBegin')();
+  assert.deepEqual(changes, [true, false]);
+  host.dispose();
+  assert.equal(events.size, 0);
+});
+
+test('Station DOM tracks capture loss and outside pointers without an explicit id', (t) => {
+  const canvas = eventTarget();
+  const win = eventTarget();
+  const host = createDouyinStationHost({ canvas, window: win, inputMode: 'dom' });
+  t.after(() => host.dispose());
+  const events = [];
+  host.onPointer(({ type, id }) => events.push([type, id]));
+  canvas.emit('pointerdown', {});
+  win.emit('pointermove', {});
+  win.emit('pointerup', {});
+  canvas.emit('pointerdown', {});
+  canvas.emit('lostpointercapture', {});
+  assert.deepEqual(events, [['down', 0], ['move', 0], ['up', 0], ['down', 0], ['cancel', 0]]);
+});
+
+test('Station bridge cancels individual frame requests and defers nested callbacks', () => {
+  const host = createStationBridgeHost({ canvas: {} });
+  const calls = [];
+  const first = host.requestFrame(() => {
+    calls.push(1);
+    host.cancelFrame(last);
+    host.requestFrame(() => calls.push(3));
+  });
+  const cancelled = host.requestFrame(assert.fail);
+  assert.notEqual(first, cancelled);
+  host.cancelFrame(cancelled);
+  host.requestFrame(() => calls.push(2));
+  const last = host.requestFrame(assert.fail);
+  host.flushFrame();
+  assert.deepEqual(calls, [1, 2]);
+  host.cancelFrame(first);
+  host.flushFrame();
+  assert.deepEqual(calls, [1, 2, 3]);
+  host.requestFrame(assert.fail);
+  host.dispose();
+  host.flushFrame();
+});
+
+for (const make of [createWebHost, createDouyinStationHost]) {
+  test(make.name + ' drains captures and cleanup subscribers after callback failures', (t) => {
+    const released = [];
+    const canvas = { ...eventTarget(), releasePointerCapture(id) { released.push(id); } };
+    const win = { ...eventTarget(), PointerEvent: class {} };
+    const doc = eventTarget();
+    const host = make({ canvas, window: win, document: doc, inputMode: 'dom' });
+    t.after(() => host.dispose());
+    const seen = [];
+    host.onPointer((event) => { if (event.type === 'cancel' && event.id === 1) throw Error('cancel fault'); });
+    host.onPointer((event) => { if (event.type === 'cancel') seen.push(event.id); });
+    host.onBlur?.(() => seen.push('blur'));
+    for (const pointerId of [1, 2]) canvas.emit('pointerdown', { pointerId });
+    assert.throws(() => win.emit('blur'), /cancel fault/);
+    assert.deepEqual(released, [1, 2]);
+    assert.deepEqual(seen, host.onBlur ? [1, 2, 'blur'] : [1, 2]);
+    const states = [];
+    host.onVisibilityChange(() => { throw Error('visibility fault'); });
+    host.onVisibilityChange((visible) => states.push(visible));
+    doc.visibilityState = 'hidden';
+    assert.throws(() => doc.emit('visibilitychange'), /visibility fault/);
+    assert.deepEqual(states, [false]);
+  });
+}
+
+test('Station detaches retained safe-area watches after disposal and failed setup', () => {
+  for (const fail of [false, true]) {
+    let watch;
+    let reads = 0;
+    const dy = {
+      watchSafeArea(fn) { watch = fn; if (fail) throw Error('watch failed'); },
+      getSystemInfoSync() { reads++; return {}; },
+    };
+    const make = () => createDouyinStationHost({ dy, canvas: {}, window: null });
+    if (fail) assert.throws(make, /watch failed/);
+    else make().dispose();
+    watch({ left: 10 });
+    assert.equal(reads, 0);
+  }
+});
+
+test('Station uses the clock and cancellation method of the chosen scheduler', () => {
+  const ids = [];
+  const win = {
+    performance: { now: () => 123 },
+    requestAnimationFrame() { return 7; },
+    cancelAnimationFrame(id) { ids.push(id); },
+  };
+  const host = createDouyinStationHost({ canvas: {}, window: win, dy: { cancelAnimationFrame: assert.fail } });
+  assert.equal(host.now(), 123);
+  host.cancelFrame(host.requestFrame(assert.fail));
+  assert.deepEqual(ids, [7]);
+  host.dispose();
+});
+
+test('pause-only native contexts obey BGM stop, concurrency and mute', () => {
+  const live = new Set();
+  const host = createDouyinStationHost({ canvas: {}, maxConcurrentAudio: 1, dy: {
+    createInnerAudioContext: () => ({
+      play() { live.add(this.src); },
+      pause() { live.delete(this.src); },
+    }),
+  } });
+  host.audio.playBgm('bgm');
+  host.audio.stopBgm();
+  host.audio.playSfx('a');
+  host.audio.playSfx('b');
+  assert.deepEqual([...live], ['b']);
+  host.audio.setMuted(true);
+  assert.equal(live.size, 0);
+  host.dispose();
+});
+
+test('partial minigame system snapshots keep the last DPR and safe insets', () => {
+  let resize;
+  let info = { windowWidth: 390, windowHeight: 700, pixelRatio: 3, safeArea: { top: 33 } };
+  const host = createMinigameHost({ canvas: {}, api: {
+    getWindowInfo: () => info,
+    onWindowResize(fn) { resize = fn; },
+  } });
+  info = { windowWidth: 390 };
+  resize({ windowWidth: 340 });
+  assert.deepEqual(host.getViewport(), { width: 340, height: 700, dpr: 3 });
+  assert.equal(host.getSafeArea().safeArea.top, 33);
+  host.dispose();
 });

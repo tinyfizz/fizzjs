@@ -190,3 +190,11 @@ test('Visual baseline ties viewport configuration, PNG bytes and sampled signatu
   delete index.frames[key];
   assert.throws(() => checkBaselines(config, index, png), /inventory/);
 });
+
+test('schema-valid mixed-case, hyphenated and underscored slot IDs survive art generation', (t) => {
+  const rename = (input) => JSON.parse(JSON.stringify(input).replaceAll('"cap"', '"Winter-cap_2"'));
+  const artwork = rename(art);
+  assert.ok(validateArt(artwork));
+  const report = project(t)({ artwork, config: rename(checks) });
+  assert.ok(report.ok, JSON.stringify(report.issues));
+});

@@ -5,13 +5,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sdkBounds } from '../skills/fizzjs/scripts/package-spec.mjs';
+import { sdkBounds, sdkPeerRange } from '../skills/fizzjs/scripts/package-spec.mjs';
 import { extensionCatalog } from './workspaces.mjs';
 import { verifyBridge } from './bridge-consumers.mjs';
 import { buildBridge } from './bridge-build.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const { min, max, previous } = sdkBounds(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version);
+const sdkVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version;
+const { max, previous } = sdkBounds(sdkVersion);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fizz-matrix-'));
 const node = process.execPath;
 const tools = path.join(root, 'node_modules');
@@ -21,12 +22,23 @@ const write = (file, data) => fs.writeFileSync(file, JSON.stringify(data));
 const mkdir = (dir) => { fs.mkdirSync(dir, { recursive: true }); return dir; };
 
 function compatibility() {
+  // Exercise npm's prerelease matching rather than just comparing manifest strings.
+  const preview = sdkVersion.split('-')[0] + '-beta.1';
+  const fixture = mkdir(path.join(tmp, 'preview'));
+  write(path.join(fixture, 'package.json'), {
+    name: 'preview-consumer', version: '1.0.0', peerDependencies: { fizzjs: sdkPeerRange(preview) },
+  });
+  const consumer = pack(fixture);
+  for (const version of [preview, preview + '.2']) {
+    write(path.join(fixture, 'package.json'), { name: 'fizzjs', version });
+    install('preview-' + version, [pack(fixture), consumer], version !== preview);
+  }
   const sdk = pack(root);
   const archives = process.argv.slice(2).filter((arg) => arg.endsWith('.tgz')).map((arg) => path.resolve(arg));
   for (const entry of extensionCatalog(root)) {
     const dir = path.join(root, entry.dir);
     const extension = pack(dir);
-    assert.equal(entry.peers.fizzjs, '>=' + min + ' <' + max, entry.name + ' stale SDK peer range');
+    assert.equal(entry.peers.fizzjs, sdkPeerRange(sdkVersion), entry.name + ' stale SDK peer range');
     if (entry.kind === 'bridge') {
       verifyBridge({ root, dir, sdk, bridge: extension, tmp, npm: 'npm', env, archives });
       continue;

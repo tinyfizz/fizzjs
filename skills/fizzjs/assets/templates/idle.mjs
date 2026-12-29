@@ -6,7 +6,14 @@ export function createGameScene(app, locale = 'en') {
   const game = stage(app, 'idle', locale);
   const { t, world, scene, status } = game;
   const store = createStorage(app.host, { namespace: 'fizz-orchard' });
-  const saved = store.getJSON('farm', { suns: 0, trees: 0 });
+  let unsaved = false;
+  let saved = { suns: 0, trees: 0 };
+  try {
+    saved = store.getJSON('farm', saved);
+  } catch {
+    unsaved = true;
+  }
+  const readable = !unsaved;
   let suns = Number.isSafeInteger(saved?.suns) && saved.suns >= 0 ? saved.suns : 0;
   let trees = Number.isSafeInteger(saved?.trees) && saved.trees >= 0 ? saved.trees : 0;
   const sun = disc(0, -75, 155, colors[2]);
@@ -22,12 +29,18 @@ export function createGameScene(app, locale = 'en') {
     return 3 + trees * 2;
   }
   function paint() {
-    status.text = t('income', { suns, trees });
+    status.text = t('income', { suns, trees }) + (unsaved ? ' · ' + t('unsaved') : '');
     buy.text = t('tree', { cost: cost() });
     buy.disabled = suns < cost();
   }
   function save() {
-    store.setJSON('farm', { suns, trees });
+    if (!readable) return paint();
+    try {
+      store.setJSON('farm', { suns, trees });
+      unsaved = false;
+    } catch {
+      unsaved = true;
+    }
     paint();
   }
   sun.onTap(() => {

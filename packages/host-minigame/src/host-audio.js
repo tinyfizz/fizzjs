@@ -12,19 +12,30 @@ export function createHostAudio(api, options, createFallback) {
   function stop(entry) {
     entry.playing = false;
     try {
-      if (entry.native) entry.inst.stop?.();
-      else {
+      if (entry.native && typeof entry.inst.stop === 'function') {
+        // Without paused, a delayed stop cannot be attributed to a later replay.
+        entry.stopping = !!entry.inst.onStop && typeof entry.inst.paused !== 'boolean';
+        entry.inst.stop();
+      } else {
         entry.inst.pause();
         entry.inst.currentTime = 0;
       }
     } catch { /* Already stopped. */ }
   }
 
-  function release(entry) {
-    stop(entry);
+  function stopSfx(entry) {
+    if (entry.playing || !entry.native) stop(entry);
+  }
+
+  function destroy(entry) {
     if (entry.native) {
       try { entry.inst.destroy?.(); } catch { /* Native context already released. */ }
     }
+  }
+
+  function release(entry) {
+    stop(entry);
+    destroy(entry);
   }
 
   function createEntry(src, isSfx = false) {
@@ -33,7 +44,10 @@ export function createHostAudio(api, options, createFallback) {
     if (!inst) return null;
     const entry = { src, native, inst, playing: false, lastUsed: 0 };
     const end = () => { entry.playing = false; };
-    const paused = () => { if (inst.paused !== false) end(); };
+    const paused = () => {
+      entry.stopping = false;
+      if (inst.paused !== false) end();
+    };
     try {
       if (native) {
         inst.src = src;
@@ -87,14 +101,19 @@ export function createHostAudio(api, options, createFallback) {
       const src = audioMap?.[keyOrUrl] || keyOrUrl;
       try {
         let entry = cache.get(src);
+        if (entry) {
+          stopSfx(entry);
+          if (entry.stopping) {
+            cache.delete(src);
+            destroy(entry);
+            entry = null;
+          } else if (entry.native) entry.inst.seek?.(0);
+        }
         if (!entry) {
           if (cache.size >= capacity) evict(true);
           entry = createEntry(src, true);
           if (!entry) return;
           cache.set(src, entry);
-        } else {
-          stop(entry);
-          if (entry.native) entry.inst.seek?.(0);
         }
         if (countActive() + (bgm?.playing ? 1 : 0) >= limit && !evict(false)) return;
         entry.inst.volume = playOpts.volume ?? 0.7;
@@ -131,7 +150,7 @@ export function createHostAudio(api, options, createFallback) {
     setMuted(value) {
       muted = Boolean(value);
       if (muted) {
-        cache.forEach(stop);
+        cache.forEach(stopSfx);
         if (bgm) {
           bgm.lastUsed = ++seq;
           try { bgm.inst.pause?.(); } catch { /* Already paused. */ }

@@ -17,8 +17,10 @@ function clampSize(val, minV, maxV) {
 }
 
 function measureChild(ctx, child, width, stretch) {
+  if (stretch) width = clampSize(width, child.minWidth, child.maxWidth);
   if (stretch && child._explicitWidth) child._setLayoutSize(width, child._height);
-  child._measure(ctx, width);
+  child._measure(ctx, width, stretch);
+  return stretch ? width : child._width;
 }
 
 function placeChild(child, slotLeft, slotTop) {
@@ -52,6 +54,28 @@ export class LayoutNode extends Node2D {
   set padding(v) {
     this._padding = normalizeInsets(v);
     this.markLayoutDirty();
+  }
+
+  get align() {
+    return this._align;
+  }
+
+  set align(v) {
+    if (this._align !== v) {
+      this._align = v;
+      this.markLayoutDirty();
+    }
+  }
+
+  get justify() {
+    return this._justify;
+  }
+
+  set justify(v) {
+    if (this._justify !== v) {
+      this._justify = v;
+      this.markLayoutDirty();
+    }
   }
 
   _visibleChildren() {
@@ -98,57 +122,54 @@ export class Stack2D extends LayoutNode {
     }
   }
 
-  get align() {
-    return this._align;
+  _alignOf(child) {
+    return child.alignSelf === 'auto' ? this._align : child.alignSelf;
   }
 
-  set align(v) {
-    if (this._align !== v) {
-      this._align = v;
-      this.markLayoutDirty();
-    }
+  _measure(ctx, maxWidth = 0, assigned = false) {
+    return this._measureStack(ctx, maxWidth, assigned);
   }
 
-  get justify() {
-    return this._justify;
-  }
-
-  set justify(v) {
-    if (this._justify !== v) {
-      this._justify = v;
-      this.markLayoutDirty();
-    }
-  }
-
-  _measure(ctx, maxWidth = 0) {
+  _measureStack(ctx, maxWidth, assigned) {
     const [pt, pr, pb, pl] = this._padding;
     const items = this._visibleChildren();
-    const limitW = this._explicitWidth
-      ? this._width
-      : (maxWidth > 0 ? maxWidth : (this.maxWidth > 0 ? this.maxWidth : 0));
-    const innerLimitW = limitW > 0 ? Math.max(0, limitW - pl - pr) : 0;
-
     const dir = this._direction;
-    let contentW = 0;
-    let contentH = 0;
+    const row = dir === 'row';
+    const fixed = assigned || this._explicitWidth;
+    const innerW = Math.max(0, (this._explicitWidth ? this._width : maxWidth || this.maxWidth) - pl - pr);
+    const gap = this._gap * Math.max(0, items.length - 1);
+    let contentW = row ? gap : 0;
+    let contentH = dir === 'column' ? gap : 0;
+    let flex = 0;
 
     for (const child of items) {
       const [mt, mr, mb, ml] = child.margin;
-      const childLimitW = dir !== 'row' && innerLimitW > 0 ? Math.max(0, innerLimitW - ml - mr) : 0;
-      child._measure(ctx, childLimitW);
+      if (row && fixed && child.flex > 0) {
+        flex += child.flex;
+        contentW += ml + mr;
+        continue;
+      }
+      const stretch = this._alignOf(child) === 'stretch' || (dir === 'overlay' && child.flex > 0);
+      measureChild(ctx, child, row ? 0 : Math.max(0, innerW - ml - mr), !row && fixed && stretch);
       const cw = child._width + ml + mr;
       const ch = child._height + mt + mb;
-
-      contentW = dir === 'row' ? contentW + cw : Math.max(contentW, cw);
+      contentW = row ? contentW + cw : Math.max(contentW, cw);
       contentH = dir === 'column' ? contentH + ch : Math.max(contentH, ch);
     }
 
-    const totalGap = this._gap * Math.max(0, items.length - 1);
-    if (dir === 'row') contentW += totalGap;
-    else if (dir === 'column') contentH += totalGap;
-
+    if (flex) {
+      const unit = Math.max(0, innerW - contentW) / flex;
+      for (const child of items) {
+        if (!(child.flex > 0)) continue;
+        measureChild(ctx, child, unit * child.flex, true);
+        const [mt, , mb] = child.margin;
+        contentH = Math.max(contentH, child._height + mt + mb);
+      }
+    }
     if (!this._explicitWidth) {
-      this._width = clampSize(contentW + pl + pr, this.minWidth, this.maxWidth);
+      const natural = contentW + pl + pr;
+      this._width = assigned ? maxWidth : clampSize(natural, this.minWidth, this.maxWidth);
+      if (!assigned && this._width !== natural) return this._measureStack(ctx, this._width, true);
     }
     if (!this._explicitHeight) {
       this._height = clampSize(contentH + pt + pb, this.minHeight, this.maxHeight);
@@ -171,13 +192,11 @@ export class Stack2D extends LayoutNode {
         const [mt, mr, mb, ml] = child.margin;
         const availW = Math.max(0, innerW - ml - mr);
         const availH = Math.max(0, innerH - mt - mb);
-        const alignH = child.alignSelf !== 'auto' ? child.alignSelf : this._align;
+        const alignH = this._alignOf(child);
         const alignV = this._justify;
 
-        const stretch = alignH === 'stretch' || child.flex > 0;
-        const w = stretch ? clampSize(availW, child.minWidth, child.maxWidth) : availW;
-        measureChild(ctx, child, w, stretch);
-        child._setLayoutSize(stretch ? w : child._width, alignV === 'stretch' || child.flex > 0
+        const w = measureChild(ctx, child, availW, alignH === 'stretch' || child.flex > 0);
+        child._setLayoutSize(w, alignV === 'stretch' || child.flex > 0
           ? clampSize(availH, child.minHeight, child.maxHeight) : child._height);
         child._layout(ctx, safeLayout);
 
@@ -200,8 +219,9 @@ export class Stack2D extends LayoutNode {
         totalFlex += child.flex;
         fixedMain += isRow ? ml + mr : mt + mb;
       } else {
-        const availW = isRow ? 0 : Math.max(0, innerW - ml - mr);
-        child._measure(ctx, availW);
+        const w = measureChild(ctx, child, isRow ? 0 : Math.max(0, innerW - ml - mr),
+          !isRow && this._alignOf(child) === 'stretch');
+        if (!isRow) child._setLayoutSize(w, child._height);
         fixedMain += isRow ? child._width + ml + mr : child._height + mt + mb;
       }
     }
@@ -212,18 +232,13 @@ export class Stack2D extends LayoutNode {
     let usedMain = totalGap;
     for (const child of items) {
       const [mt, mr, mb, ml] = child.margin;
-      const crossAlign = child.alignSelf !== 'auto' ? child.alignSelf : this._align;
-
-      const stretch = crossAlign === 'stretch';
+      const stretch = this._alignOf(child) === 'stretch';
       const flex = child.flex > 0;
-      if (flex || stretch) {
-        const alloc = flex ? remaining * child.flex / totalFlex : 0;
-        const fitWidth = isRow ? flex : stretch;
-        const fitHeight = isRow ? stretch : flex;
-        const available = isRow ? alloc : Math.max(0, innerW - ml - mr);
-        const w = fitWidth ? clampSize(available, child.minWidth, child.maxWidth) : available;
-        if (flex || fitWidth) measureChild(ctx, child, w, fitWidth);
-        child._setLayoutSize(fitWidth ? w : child._width, fitHeight
+      const alloc = flex ? remaining * child.flex / totalFlex : 0;
+      const w = flex ? measureChild(ctx, child, isRow ? alloc : Math.max(0, innerW - ml - mr), isRow || stretch)
+        : child._width;
+      if (flex || (isRow && stretch)) {
+        child._setLayoutSize(w, (isRow ? stretch : flex)
           ? clampSize(isRow ? innerH - mt - mb : alloc, child.minHeight, child.maxHeight)
           : child._height);
       }
@@ -251,7 +266,7 @@ export class Stack2D extends LayoutNode {
 
     for (const child of items) {
       const [mt, mr, mb, ml] = child.margin;
-      const crossAlign = child.alignSelf !== 'auto' ? child.alignSelf : this._align;
+      const crossAlign = this._alignOf(child);
 
       if (isRow) {
         const crossAvail = Math.max(0, innerH - mt - mb);
@@ -272,16 +287,25 @@ export class Stack2D extends LayoutNode {
   }
 }
 
+function gridOffsets(sizes, start, gap) {
+  const offsets = [];
+  for (const size of sizes) {
+    offsets.push(start);
+    start += size + gap;
+  }
+  return offsets;
+}
+
 export class Grid2D extends LayoutNode {
   constructor(props = {}) {
     super(props);
-    this._columns = Math.max(1, Math.floor(props.columns || 2));
+    this._columns = Number.isFinite(props.columns) ? Math.max(1, Math.floor(props.columns || 2)) : 2;
     this._colGap = props.colGap !== undefined ? props.colGap : (props.gap || 0);
     this._rowGap = props.rowGap !== undefined ? props.rowGap : (props.gap || 0);
-    this.cellWidth = props.cellWidth || 0;
-    this.cellHeight = props.cellHeight || 0;
-    this.align = props.align || 'stretch';
-    this.justify = props.justify || 'stretch';
+    this._cellWidth = props.cellWidth || 0;
+    this._cellHeight = props.cellHeight || 0;
+    this._align = props.align || 'stretch';
+    this._justify = props.justify || 'stretch';
   }
 
   get columns() {
@@ -289,11 +313,26 @@ export class Grid2D extends LayoutNode {
   }
 
   set columns(v) {
-    const next = Math.max(1, Math.floor(v || 1));
+    if (!Number.isFinite(v)) return;
+    const next = Math.max(1, Math.floor(v));
     if (this._columns !== next) {
       this._columns = next;
       this.markLayoutDirty();
     }
+  }
+
+  get cellWidth() { return this._cellWidth; }
+  set cellWidth(value) {
+    if (value === this._cellWidth) return;
+    this._cellWidth = value;
+    this.markLayoutDirty();
+  }
+
+  get cellHeight() { return this._cellHeight; }
+  set cellHeight(value) {
+    if (value === this._cellHeight) return;
+    this._cellHeight = value;
+    this.markLayoutDirty();
   }
 
   get colGap() {
@@ -326,7 +365,6 @@ export class Grid2D extends LayoutNode {
     const cols = this._columns;
     const rows = Math.ceil(items.length / cols);
 
-    const colWidths = new Array(cols).fill(0);
     const rowHeights = new Array(rows).fill(0);
 
     const knownW = this._explicitWidth ? this._width : targetW;
@@ -337,9 +375,7 @@ export class Grid2D extends LayoutNode {
           ? Math.max(0, (knownW - pl - pr - this._colGap * (cols - 1)) / cols)
           : 0;
 
-    if (equalColW > 0) {
-      colWidths.fill(equalColW);
-    }
+    const colWidths = new Array(cols).fill(equalColW);
 
     for (let i = 0; i < items.length; i++) {
       const child = items[i];
@@ -356,19 +392,21 @@ export class Grid2D extends LayoutNode {
     }
 
     let contentW = this._colGap * Math.max(0, cols - 1);
-    for (let c = 0; c < cols; c++) contentW += colWidths[c];
+    for (const width of colWidths) contentW += width;
     let contentH = this._rowGap * Math.max(0, rows - 1);
-    for (let r = 0; r < rows; r++) contentH += rowHeights[r];
+    for (const height of rowHeights) contentH += height;
 
     return { items, cols, rows, colWidths, rowHeights, contentW, contentH, pt, pr, pb, pl };
   }
 
   _measure(ctx, maxWidth = 0) {
-    const g = this._computeGrid(ctx, maxWidth);
-    this._grid = g;
+    let g = this._computeGrid(ctx, maxWidth);
     if (!this._explicitWidth) {
-      this._width = clampSize(g.contentW + g.pl + g.pr, this.minWidth, this.maxWidth);
+      const natural = g.contentW + g.pl + g.pr;
+      this._width = clampSize(natural, this.minWidth, this.maxWidth);
+      if (this._width !== natural) g = this._computeGrid(ctx, this._width);
     }
+    this._grid = g;
     if (!this._explicitHeight) {
       this._height = clampSize(g.contentH + g.pt + g.pb, this.minHeight, this.maxHeight);
     }
@@ -380,25 +418,11 @@ export class Grid2D extends LayoutNode {
     this._grid = null;
     const g = measured && this._width === measured.contentW + measured.pl + measured.pr
       ? measured : this._computeGrid(ctx, this._width);
-    if (!this._explicitHeight) {
-      this._height = clampSize(g.contentH + g.pt + g.pb, this.minHeight, this.maxHeight);
-    }
     const ox = -this._width * this._anchor[0];
     const oy = -this._height * this._anchor[1];
 
-    const colOffsets = new Array(g.cols);
-    let xAcc = ox + g.pl;
-    for (let c = 0; c < g.cols; c++) {
-      colOffsets[c] = xAcc;
-      xAcc += g.colWidths[c] + this._colGap;
-    }
-
-    const rowOffsets = new Array(g.rows);
-    let yAcc = oy + g.pt;
-    for (let r = 0; r < g.rows; r++) {
-      rowOffsets[r] = yAcc;
-      yAcc += g.rowHeights[r] + this._rowGap;
-    }
+    const colOffsets = gridOffsets(g.colWidths, ox + g.pl, this._colGap);
+    const rowOffsets = gridOffsets(g.rowHeights, oy + g.pt, this._rowGap);
 
     for (let i = 0; i < g.items.length; i++) {
       const child = g.items[i];
@@ -456,7 +480,7 @@ export class SafeBox2D extends Stack2D {
       const { mode, bandY, bandHeight, avoidPadding } = this;
       const revision = resolvedLayout._revision;
       const cache = this._safe;
-      if (!cache || cache.layout !== resolvedLayout || cache.revision !== revision ||
+      if (revision == null || !cache || cache.layout !== resolvedLayout || cache.revision !== revision ||
           cache.mode !== mode || cache.bandY !== bandY || cache.bandHeight !== bandHeight || cache.avoidPadding !== avoidPadding) {
         this._safe = { layout: resolvedLayout, revision, mode, bandY, bandHeight, avoidPadding,
           rect: this._resolveSafeRect(resolvedLayout) };

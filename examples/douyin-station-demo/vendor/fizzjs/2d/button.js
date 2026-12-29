@@ -34,19 +34,19 @@ export class Button2D extends Node2D {
     this._icon = props.icon || null;
     const initIconSize = Number(props.iconSize);
     this._iconSize = Number.isFinite(initIconSize) && initIconSize > 0 ? initIconSize : 44;
-    this._trailingBadge = props.trailingBadge !== undefined ? props.trailingBadge : null;
+    this._trailingBadge = props.trailingBadge ?? null;
     const rawAlign = props.align !== undefined ? props.align : (this._icon || this._trailingBadge ? 'left' : 'center');
     this._align = rawAlign === 'left' ? 'left' : 'center';
 
     const initFs = Number(props.fontSize);
-    this._explicitFontSize = props.fontSize !== undefined && Number.isFinite(initFs) && initFs > 0;
+    this._explicitFontSize = Number.isFinite(initFs) && initFs > 0;
     const initSubFs = Number(props.subtitleFontSize);
-    this._explicitSubFontSize = props.subtitleFontSize !== undefined && Number.isFinite(initSubFs) && initSubFs > 0;
+    this._explicitSubFontSize = Number.isFinite(initSubFs) && initSubFs > 0;
     this._disabled = Boolean(props.disabled);
     this._pressed = false;
     this._activePointerId = null;
 
-    const initSub = props.subtitle !== undefined && props.subtitle !== null ? String(props.subtitle) : '';
+    const initSub = String(props.subtitle ?? '');
 
     this.label = new Text2D({
       text: props.text !== undefined ? props.text : (props.label || ''),
@@ -79,12 +79,12 @@ export class Button2D extends Node2D {
 
     this.onPointerDown((e) => {
       if (this._disabled || this._activePointerId !== null) return;
-      this._activePointerId = e && e.pointerId !== undefined ? e.pointerId : 0;
+      this._activePointerId = e?.pointerId ?? 0;
       this._pressed = true;
     });
 
     this.onPointerUp((e) => {
-      const pid = e && e.pointerId !== undefined ? e.pointerId : 0;
+      const pid = e?.pointerId ?? 0;
       if (this._activePointerId !== null && pid !== this._activePointerId) return;
       this._activePointerId = null;
       this._pressed = false;
@@ -109,7 +109,7 @@ export class Button2D extends Node2D {
   }
 
   set subtitle(v) {
-    const s = v !== undefined && v !== null ? String(v) : '';
+    const s = String(v ?? '');
     this.subLabel.text = s;
     this.subLabel.visible = Boolean(s);
     this.markLayoutDirty();
@@ -120,11 +120,8 @@ export class Button2D extends Node2D {
     const next = v === 'left' ? 'left' : 'center';
     if (this._align !== next) {
       this._align = next;
-      const a = next === 'left' ? [0, 0.5] : [0.5, 0.5];
-      this.label.align = next;
-      this.label.anchor = a;
-      this.subLabel.align = next;
-      this.subLabel.anchor = a;
+      this.label.align = this.label.anchor = next;
+      this.subLabel.align = this.subLabel.anchor = next;
       this.markLayoutDirty();
     }
   }
@@ -146,7 +143,7 @@ export class Button2D extends Node2D {
 
   get trailingBadge() { return this._trailingBadge; }
   set trailingBadge(v) {
-    this._trailingBadge = v !== undefined ? v : null;
+    this._trailingBadge = v ?? null;
     this.markLayoutDirty();
   }
 
@@ -161,8 +158,7 @@ export class Button2D extends Node2D {
       if (next) {
         this._pressed = false;
         this._activePointerId = null;
-        const sc = this._getScene();
-        if (sc && typeof sc._cancelPointersForNode === 'function') sc._cancelPointersForNode(this);
+        this._getScene()?._cancelPointersForNode(this);
       }
     }
   }
@@ -230,7 +226,7 @@ export class Button2D extends Node2D {
     const fs = Number.isFinite(rawFs) && rawFs > 0
       ? rawFs
       : Math.max(14, Math.round(this.label.fontSize * 0.72));
-    const cache = this._badge;
+    const cache = !this._layoutDirty && this._badge;
     if (cache && cache.ctx === ctx && cache.text === text && cache.fam === fam && cache.fontSize === fs) return cache;
     if (ctx) ctx.font = `bold ${fs}px ${fam}`;
     const tw = ctx && typeof ctx.measureText === 'function' ? ctx.measureText(text).width : text.length * fs * 0.85;

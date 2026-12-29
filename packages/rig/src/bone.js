@@ -82,8 +82,11 @@ export class Rig2D extends Node2D {
     this.outlineWidth = Number.isFinite(props.outlineWidth) ? props.outlineWidth : 9;
 
     if (Array.isArray(props.bones)) {
-      for (let i = 0; i < props.bones.length; i++) {
-        this._buildBoneTree(props.bones[i], this);
+      try {
+        for (const bone of props.bones) this._buildBoneTree(bone, this);
+      } catch (error) {
+        try { super.destroy(); } catch (cleanup) { console.error('Skeleton rollback failed', cleanup); }
+        throw error;
       }
     }
   }
@@ -224,7 +227,7 @@ export class Rig2D extends Node2D {
 
   /** Manually step all registered rig controllers by dtMs (also called automatically inside Scene2D). */
   tick(dtMs) {
-    if (!(dtMs > 0) || this._updating || this._destroying || this.destroyed) return this;
+    if (!Number.isFinite(dtMs) || dtMs <= 0 || this._updating || this._destroying || this.destroyed) return this;
     this._updating = true;
     this._applied = 0;
     const controllers = this._controllers;

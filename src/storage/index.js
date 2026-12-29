@@ -11,9 +11,13 @@ export function createMemoryStorage() {
   };
 }
 
-export function createStorage(host, { namespace = 'fizzjs' } = {}) {
+export function createStorage(host, options = {}) {
+  const { namespace = 'fizzjs', legacyKeys = [] } = options;
   if (typeof namespace !== 'string' || !namespace.trim() || namespace.includes(':')) {
     throw new TypeError('Expected a nonempty namespace without colons');
+  }
+  if (!Array.isArray(legacyKeys) || legacyKeys.some((key) => typeof key !== 'string' || !key || key.includes(':'))) {
+    throw new TypeError('Expected nonempty legacy keys without colons');
   }
   const raw = host?.storage ?? createMemoryStorage();
   const prefix = namespace + ':';
@@ -41,13 +45,29 @@ export function createStorage(host, { namespace = 'fizzjs' } = {}) {
     return list;
   }
 
-  function set(key, value) {
-    const name = fullKey(key);
+  function remember(name) {
     if (!indexed) {
       const list = keys();
       if (!list.includes(name)) raw.setItem(prefix, JSON.stringify([...list, name]));
     }
+  }
+
+  function set(key, value) {
+    const name = fullKey(key);
+    remember(name);
     raw.setItem(name, String(value));
+  }
+
+  // Only the caller knows which unprefixed saves belong to this game.
+  for (const key of new Set(legacyKeys)) {
+    const name = fullKey(key);
+    const current = raw.getItem(name);
+    if (current != null) remember(name);
+    if (options.namespace !== undefined) continue;
+    const previous = raw.getItem(key);
+    if (previous == null) continue;
+    if (current == null) set(key, previous);
+    raw.removeItem(key);
   }
 
   return {

@@ -13,7 +13,7 @@ For architecture and library selection start with [Compose a game from capabilit
 
 Start lightweight 2D projects with FizzJS alone. For an existing full engine with no specific reuse benefit, accept `keep-engine`. Use only the `verified` plan’s imports. Supply observed features via `--evidence=probe.json` for `review` and resolve `blocked` conflicts first. Validate devices separately. Keep third-party imports confined to the target entry and pass its `hostOptions` to WebHost. Avoid switching libraries during a tick.
 
-Give each app its own host, scene and clock. Assign one writer per input channel and controller. Use public `SceneLike` methods for a custom scene and `AppEvents` for observation. Use `app.rng.fork('visual')` once for presentation. Compare per-tick state with `app.advanceTicks(count)` and a positive fixed step under manual control. Check `app.droppedMs` during live play. Scope saves to a game namespace, report write failures and check `storage.temporary`.
+Give each app its own host, scene and clock. Assign one writer per input channel and controller. Use public `SceneLike` methods for a custom scene and `AppEvents` for observation. Use `app.rng.fork('visual')` once for presentation. Compare per-tick state with `app.advanceTicks(count)` and a positive fixed step under manual control. Check `app.droppedMs` during live play. Scope saves to a game namespace, report write failures and check `storage.temporary`. For v0.8 saves, list owned keys in `legacyKeys`. Omit `namespace` to move bare keys into `fizzjs:` while keeping existing destination values, or supply the original namespace to index old saves for `clear()`.
 
 ## Standalone installation
 
@@ -24,6 +24,8 @@ Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` from the consum
 Use the [API checker](scripts/check-api.mjs) on the edited game file with `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs --json`. Annotate the app parameter as `import('fizzjs/core').FizzApp` in JSDoc. Rig, API and game checks support `--json` and exit nonzero on failure.
 
 ## Interaction and reset
+
+Use finite delays and intervals for scene timers. Invalid timing returns an inactive handle. Check the boolean result of `PosePlayer.play()` and `transitionTo()`. Non-finite clip, transition or blend durations leave the current playback intact.
 
 Call `juice.particles.clearEffects()` on reset to clear particles and floating text. Drag between world and HUD nodes in the same scene, even during camera zoom, movement or shake. The release position counts even without a final move event. A successful drop consumes the tap. Short confirm and cancel presses are retained until the next `input.read()`.
 

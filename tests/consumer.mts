@@ -147,3 +147,12 @@ new SpeedLines2D().lineCount = 32;
 new Trail2D().maxPoints = 32;
 // @ts-expect-error Capacity is set when the liquid surface is constructed.
 new LiquidSurface2D().bubbleCount = 10;
+
+function optionalSave(fallback?: number) {
+  const storage = createStorage(host, { legacyKeys: ['score'] as const });
+  const explicit: number | null = storage.getJSON<number>('score', fallback);
+  const inferred: number | null = storage.getJSON('score', fallback);
+  // @ts-expect-error An absent or undefined fallback returns null for missing JSON.
+  const unsafe: number | undefined = storage.getJSON('score', fallback);
+  return [explicit, inferred];
+}

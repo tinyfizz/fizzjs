@@ -78,10 +78,51 @@ export function packageAnalysis(files, source) {
   };
 }
 
+// Keep parsed tokens verbatim, including comment-like text in strings, templates and regexes.
+export function stripComments(tree) {
+  let code = '';
+  function visit(node) {
+    if (ts.isJSDoc(node)) return;
+    if (!ts.isToken(node)) {
+      for (const child of node.getChildren(tree)) visit(child);
+      return;
+    }
+    const start = node.getStart(tree);
+    code += tree.text.slice(code.length, start).replace(/[^\r\n]/g, ' ');
+    code += tree.text.slice(start, node.end);
+  }
+  visit(tree);
+  return code;
+}
+
 function memberName(node) {
   return ts.isPropertyAccessExpression(node) ? node.name.text
     : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
       ? node.argumentExpression.text : '';
+}
+
+const advancedBlends = new Set([
+  'screen', 'multiply', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light',
+  'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity',
+]);
+
+function advancedBlendValue(value) {
+  if (ts.isStringLiteralLike(value)) return advancedBlends.has(value.text);
+  if (ts.isParenthesizedExpression(value)) return advancedBlendValue(value.expression);
+  if (ts.isConditionalExpression(value)) return advancedBlendValue(value.whenTrue) || advancedBlendValue(value.whenFalse);
+  if (ts.isBinaryExpression(value) &&
+      [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(value.operatorToken.kind)) {
+    return advancedBlendValue(value.left) || advancedBlendValue(value.right);
+  }
+  return false;
+}
+
+function writesAdvancedBlend(node) {
+  const assignment = ts.isBinaryExpression(node) && ts.isAssignmentOperator(node.operatorToken.kind);
+  const key = assignment ? memberName(node.left) || node.left.text : node.name?.text;
+  if (key !== 'globalCompositeOperation' && key !== 'blendMode') return false;
+  const value = assignment ? node.right : node.initializer;
+  return value && advancedBlendValue(value);
 }
 
 function prototypeWrite(node, analysis) {
@@ -168,6 +209,7 @@ export function checkImports(file, source, srcDir, publicPaths, policy = {}) {
   }
   function visit(node) {
     const member = memberName(node);
+    if (writesAdvancedBlend(node)) report(node, 'unsupported advanced blend mode');
     if (prototypeWrite(node, analysis)) report(node, 'do not patch prototypes');
     if (extension && member.startsWith('_')) {
       const inherited = [ts.SyntaxKind.ThisKeyword, ts.SyntaxKind.SuperKeyword].includes(node.expression.kind);

@@ -188,9 +188,13 @@ export declare class PosePlayer implements RigController {
   readonly isPlaying: boolean;
   definePose(name: string, poseMap: PoseMap): this;
   defineClip(name: string, clipDef: PoseClipDef): this;
+  /** Non-finite durations return false without interrupting playback. */
   transitionTo(poseName: string, options?: { durationMs?: number; easing?: 'quadOut' | 'inOut'; onComplete?: (name: string) => void }): boolean;
-  /** Non-looping clips cap the blend at the playback duration and finish on the final keyframe. */
-  /** Speed defaults to 1. Negative values play backwards. Zero and non-finite speeds return false without interrupting playback. */
+  /**
+   * Non-looping clips cap the blend at the playback duration and finish at the playback endpoint.
+   * Speed defaults to 1. Negative values play backwards. Zero speed and non-finite speed, duration
+   * or blend values return false without interrupting playback.
+   */
   play(clipName: string, options?: { blendMs?: number; loop?: boolean; speed?: number; onComplete?: (name: string) => void }): boolean;
   stop(): this;
   update(dtMs: number): void;

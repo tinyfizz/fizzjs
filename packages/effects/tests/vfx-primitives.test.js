@@ -417,3 +417,61 @@ test('liquid fallback multiplies bubble opacity and shades using inherited alpha
   assert.deepEqual(fills.slice(-3), [0.25 * 0.28, 0.25, 0.25]);
   assert.equal(ctx.globalAlpha, 0.25);
 });
+
+test('invalid lifetimes cannot exhaust particle and shockwave slots', () => {
+  const pool = new SpriteParticlePool({ max: 8 });
+  const waves = new Shockwave2D({ max: 1 });
+  for (const value of [NaN, Infinity, -Infinity]) {
+    pool.emit({ count: 4, lifeMs: value });
+    pool.emit({ count: 4, lifeSpread: value });
+    waves.emit({ durationMs: value });
+    assert.equal(pool.activeCount, 8);
+    assert.equal(waves.activeCount, 1);
+    pool._update(1000);
+    waves._update(1000);
+    assert.equal(pool.activeCount, 0);
+    assert.equal(waves.activeCount, 0);
+  }
+});
+
+test('fractional particle steps keep positions finite for invalid drag', () => {
+  const pool = new SpriteParticlePool();
+  for (const drag of [-1, NaN, Infinity]) pool.emit({ count: 1, drag });
+  pool._update(8);
+  for (const particle of pool._particles.filter((p) => p.active)) {
+    assert.ok(Number.isFinite(particle.x) && Number.isFinite(particle.y));
+  }
+});
+
+test('particle presets respect an explicit single color', () => {
+  for (const preset of ['splash', 'steam', 'sparkle']) {
+    const pool = new SpriteParticlePool();
+    pool[preset]({ count: 1, color: '#ff5500' });
+    assert.equal(pool._particles[0].color, '#ff5500');
+  }
+});
+
+test('speed lines honor zero strength and recover from non-finite timing', () => {
+  const lines = new SpeedLines2D();
+  const ctx = createHeadlessHost().ctx;
+  let alpha = 0;
+  ctx.fill = () => { alpha += ctx.globalAlpha; };
+  lines.trigger(100, 0);
+  lines._drawSelf(ctx);
+  assert.equal(alpha, 0);
+  lines.trigger(Infinity);
+  lines._update(1000);
+  assert.equal(lines.active, false);
+});
+
+test('invalid ray and liquid segment counts never create nonterminating draw loops', () => {
+  const burst = new LightBurst2D({ rayCount: Infinity });
+  const surface = new LiquidSurface2D({ segments: Infinity });
+  for (const value of [Infinity, NaN, -Infinity]) {
+    assert.equal(burst.rayCount, 14);
+    assert.equal(surface.segments, 24);
+    burst.rayCount = surface.segments = value;
+  }
+  assert.equal(burst.rayCount, 14);
+  assert.equal(surface.segments, 24);
+});

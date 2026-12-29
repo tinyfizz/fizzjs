@@ -5,14 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { fileURLToPath } from 'node:url';
+import { boundedRange, compareVersions, stableVersion } from '../skills/fizzjs/scripts/package-spec.mjs';
 import { checkValues, declaredValues } from './public-api.mjs';
 
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
-const exact = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-function compare(left, right) {
-  const other = right.split('.');
-  return left.split('.').map((v, i) => Number(v) - Number(other[i])).find(Boolean) || 0;
-}
 
 function casesForHost(dir, pkg, peers) {
   const routes = pkg.fizzjsExtension?.entries ?? { '.': { verification: ['headless'] } };
@@ -67,10 +63,10 @@ export function bridgeMatrix(dir, pkg) {
   let cases = [[]];
   for (const name of peers) {
     const versions = pins[name];
-    const [, min, max] = /^>=(\d+\.\d+\.\d+) <(\d+\.\d+\.\d+)$/.exec(pkg.peerDependencies[name]) || [];
+    const { min, max } = boundedRange(pkg.peerDependencies[name]) || {};
     assert.ok(min && Array.isArray(versions) && new Set(versions).size === versions.length &&
-      versions.includes(min) && versions.every((v) => typeof v === 'string' && exact.test(v) &&
-        compare(v, min) >= 0 && compare(v, max) < 0), name + ' must pin the minimum and only supported exact versions');
+      versions.includes(min) && versions.every((v) => stableVersion(v) &&
+        compareVersions(v, min) >= 0 && compareVersions(v, max) < 0), name + ' must pin the minimum and only supported exact versions');
     cases = cases.flatMap((row) => versions.map((version) => [...row, { name, version }]));
   }
   return cases;

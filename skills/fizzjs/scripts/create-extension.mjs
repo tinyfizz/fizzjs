@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 import fs from 'node:fs';
 import path from 'node:path';
-import { sdkBounds, validPackageName } from './package-spec.mjs';
+import { boundedRange, sdkPeerRange, validPackageName } from './package-spec.mjs';
 
 const templates = {
   node: {
@@ -146,11 +146,11 @@ if (!Object.hasOwn(templates, type) || !validPackageName(name) || !destination |
 }
 const template = templates[type];
 const { sdkVersion } = JSON.parse(fs.readFileSync(new URL('../assets/extensions.json', import.meta.url)));
-const { min, max } = sdkBounds(sdkVersion);
-const peers = { fizzjs: `>=${min} <${max}` };
+const peers = { fizzjs: sdkPeerRange(sdkVersion) };
+const bounds = boundedRange(range);
 if (type === 'bridge') {
   if (!validPackageName(peer) || peer === name || peer === 'fizzjs' || peer.startsWith('@tinyfizz/fizzjs-') ||
-      !/^>=\d+\.\d+\.\d+ <\d+\.\d+\.\d+$/.test(range)) throw new Error('Expected third-party peer and bounded range');
+      !bounds) throw new Error('Expected third-party peer and bounded range');
   peers[peer] = range;
 }
 const dir = path.resolve(destination);
@@ -194,7 +194,7 @@ test('${type} behavior', () => {
   ${template.test}
 });`);
 if (type === 'bridge') {
-  write('tests/peers.json', JSON.stringify({ [peer]: [range.split(' ')[0].slice(2)] }, null, 2));
+  write('tests/peers.json', JSON.stringify({ [peer]: [bounds.min] }, null, 2));
   write('tests/peer-consumer.mjs', `// Adapt the named export and exercise the real peer API before adding this bridge to CI.
 import { world } from '${peer}';
 import { createWorldBridge } from '${name}';

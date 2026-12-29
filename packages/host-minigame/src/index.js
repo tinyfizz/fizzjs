@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { createHostAudio } from './host-audio.js';
-import { createHostResources, createNativeStorage } from './host-resources.js';
+import { notifyAll, createHostResources, createNativeStorage } from './host-resources.js';
 
 function finite(value, fallback) {
   return value != null && Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -144,20 +144,22 @@ export function createMinigameHost(options = {}) {
       const height = dimension(res?.windowHeight, 0);
       // Some platforms report only the changed axis before system info is updated.
       sys = {
+        ...sys,
         ...latest,
-        windowWidth: width || (height && sys.windowWidth) || latest.windowWidth,
-        windowHeight: height || (width && sys.windowHeight) || latest.windowHeight,
+        pixelRatio: dimension(latest.pixelRatio, sys.pixelRatio),
+        windowWidth: width || (height && sys.windowWidth) || dimension(latest.windowWidth, sys.windowWidth),
+        windowHeight: height || (width && sys.windowHeight) || dimension(latest.windowHeight, sys.windowHeight),
       };
       const vp = getViewport();
       resizeListeners.forEach((fn) => fn(vp));
     });
 
     resources.bind(api, 'Show', () => {
-      visibilityListeners.forEach((fn) => fn(true));
+      notifyAll(visibilityListeners, (fn) => fn(true));
     });
 
     resources.bind(api, 'Hide', () => {
-      visibilityListeners.forEach((fn) => fn(false));
+      notifyAll(visibilityListeners, (fn) => fn(false));
     });
 
     resources.bind(api, 'AudioInterruptionBegin', () => {

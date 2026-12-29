@@ -248,6 +248,7 @@ export declare class TimerHandle {
   readonly active: boolean;
 }
 
+/** Non-finite delays and intervals return inactive handles without scheduling callbacks. */
 export declare class TimerManager {
   after(delayMs: number, fn: () => void): TimerHandle;
   every(intervalMs: number, fn: (count: number) => void, maxCount?: number): TimerHandle;

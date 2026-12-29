@@ -24,13 +24,13 @@ assert.ok(art.stage.width > 0 && art.stage.height > 0, 'Invalid stage');
 const rows = [];
 const urls = [];
 for (const [name, part] of Object.entries(art.parts)) {
-  assert.match(name, /^[a-z][a-zA-Z0-9]*$/);
+  const key = JSON.stringify(name);
   assert.match(part.file, /^[a-zA-Z0-9_-]+\.png$/);
   assert.ok([part.width, part.height].every((v) => Number.isFinite(v) && v > 0));
   assert.ok(part.anchor.length === 2 && part.anchor.every((v) => Number.isFinite(v) && v >= 0 && v <= 1));
   const crop = part.frame ? ', frame: ' + JSON.stringify(part.frame) : '';
-  rows.push(`  ${name}: { file: '${part.file}', width: ${part.width}, height: ${part.height}, anchor: /** @type {[number, number]} */ ([${part.anchor.join(', ')}])${crop} },`);
-  urls.push(`    ${name}: new URL('./${part.file}', import.meta.url).href,`);
+  rows.push(`  ${key}: { file: '${part.file}', width: ${part.width}, height: ${part.height}, anchor: /** @type {[number, number]} */ ([${part.anchor.join(', ')}])${crop} },`);
+  urls.push(`    ${key}: new URL('./${part.file}', import.meta.url).href,`);
 }
 assert.ok(Number.isFinite(art.scale) && art.scale > 0);
 assert.ok(['width', 'height', 'x', 'y'].every((key) => Number.isFinite(art.stage[key])));

@@ -12,6 +12,8 @@ Set `swipeThreshold` in design units. A reused pointer ID cancels its old press.
 
 Without a fallback, `getJSON<T>(key)` returns `T | null`. Set `maxPoints` and `bubbleCount` at construction. You can change `lineCount` later.
 
+To upgrade v0.8 saves, list only keys owned by this game in `legacyKeys`. With no `namespace`, `createStorage(host, { legacyKeys: ['score'] })` moves the bare key into `fizzjs:`. Existing destination values win. Specify the original namespace to index existing keys for `clear()` on hosts without enumeration.
+
 ## 1. Host Abstraction (`HostAdapter`)
 
 Core types rely strictly on minimal structural interfaces (`CanvasLike`, `Context2DLike`, `ImageLike`, `HostAudioAdapter`) with zero browser DOM type dependencies.
@@ -96,7 +98,7 @@ Key members:
 - Subsystems: `app.layout` (`SafeLayout`, with `dp(pt)` & `sizeClass`), `app.metrics` (`ResponsiveMetrics`), `app.dp(pt)`, `app.assets` (`AssetLoader`), `app.tweens` (`TweenManager`), `app.timers` (`TimerManager`), `app.rng` (`Rng`), `app.timeScale`.
 
 ### `TimerManager`, `TweenManager`, `createRng`, `EventBus`
-- **`TimerManager`**: `after(delayMs, fn)` and `every(intervalMs, fn, maxCount?)` returning `TimerHandle` (`.cancel()`, `.active`). Auto-cleared on scene unmount.
+- **`TimerManager`**: `after(delayMs, fn)` and `every(intervalMs, fn, maxCount?)` returning `TimerHandle` (`.cancel()`, `.active`). Auto-cleared on scene unmount. Non-finite delays and intervals return inactive handles.
 - **`TweenManager`**: `to(target, props, durationMs, ease)`, `fromTo(...)`, `delay(ms)`, `killOf(target)`, `clear()`.
 - **`createRng(seed)`**: Deterministic SplitMix32 generator (`next`, `range`, `int`, `chance`, `pick`, `reseed`).
 - **`EventBus`**: Lightweight `on` / `once` / `off` / `emit` / `clear`.
@@ -177,7 +179,7 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 
 `@tinyfizz/fizzjs-rig` · [2D character animation](./character-animation.md)
 
-`createRigFromManifest(manifest, resolvePart?, options?)` returns `rig` (`Rig2D`) and `poses` (`PosePlayer`). Bind a node to a `Bone2D` with `rig.attach(name, node)`. Use `poses.transitionTo(name, { durationMs })` for poses and `poses.play(name, { blendMs })` for clips.
+`createRigFromManifest(manifest, resolvePart?, options?)` returns `rig` (`Rig2D`) and `poses` (`PosePlayer`). Bind a node to a `Bone2D` with `rig.attach(name, node)`. Use `poses.transitionTo(name, { durationMs })` for poses and `poses.play(name, { blendMs })` for clips. Non-finite `durationMs` or `blendMs` values cause the request to return `false` without interrupting playback.
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`

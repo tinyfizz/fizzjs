@@ -12,6 +12,8 @@
 
 未提供默认值时，`getJSON<T>(key)` 返回 `T | null`。请在构造时设置 `maxPoints` 和 `bubbleCount`。`lineCount` 可在运行时修改。
 
+迁移 v0.8 存档时，只在 `legacyKeys` 中列出本游戏拥有的键。省略 `namespace` 时，`createStorage(host, { legacyKeys: ['score'] })` 将无前缀旧键迁入 `fizzjs:`，保留目标位置已有的值。指定原命名空间可在无法枚举键的宿主上为旧存档补建索引，供 `clear()` 使用。
+
 ## 1. 宿主抽象接口（`HostAdapter`）
 
 核心类型仅依赖最小结构接口（`CanvasLike`、`Context2DLike`、`ImageLike`、`HostAudioAdapter`），零浏览器 DOM 类型依赖。
@@ -96,7 +98,7 @@ export interface AppOptions {
 - 子系统：`app.layout`（`SafeLayout`，含 `dp(pt)` 与 `sizeClass`）、`app.metrics`（`ResponsiveMetrics`）、`app.dp(pt)`、`app.assets`（`AssetLoader`）、`app.tweens`（`TweenManager`）、`app.timers`（`TimerManager`）、`app.rng`（`Rng`）、`app.timeScale`。
 
 ### `TimerManager`、`TweenManager`、`createRng`、`EventBus`
-- **`TimerManager`**：`after(delayMs, fn)` 与 `every(intervalMs, fn, maxCount?)`，返回 `TimerHandle`（`.cancel()`、`.active`），场景卸载自动清理（取代原生 `setTimeout`）。
+- **`TimerManager`**：`after(delayMs, fn)` 与 `every(intervalMs, fn, maxCount?)`，返回 `TimerHandle`（`.cancel()`、`.active`），场景卸载自动清理（取代原生 `setTimeout`）。 延迟或间隔为非有限数时，返回未激活的句柄。
 - **`TweenManager`**：`to(target, props, durationMs, ease)`、`fromTo(...)`、`delay(ms)`、`killOf(target)`、`clear()`。
 - **`createRng(seed)`**：确定性 SplitMix32 随机数生成器（`next`、`range`、`int`、`chance`、`pick`、`reseed`）。
 - **`EventBus`**：极简 `on` / `once` / `off` / `emit` / `clear`。
@@ -177,7 +179,7 @@ juice.combo(count, { x, y });
 
 `@tinyfizz/fizzjs-rig` · [2D 角色动画](./character-animation.md)
 
-`createRigFromManifest(manifest, resolvePart?, options?)` 返回的 `rig` 和 `poses` 分别是 `Rig2D` 和 `PosePlayer`。用 `rig.attach(name, node)` 将显示节点绑定到 `Bone2D`。用 `poses.transitionTo(name, { durationMs })` 切换姿势，用 `poses.play(name, { blendMs })` 混合播放动作片段。
+`createRigFromManifest(manifest, resolvePart?, options?)` 返回的 `rig` 和 `poses` 分别是 `Rig2D` 和 `PosePlayer`。用 `rig.attach(name, node)` 将显示节点绑定到 `Bone2D`。用 `poses.transitionTo(name, { durationMs })` 切换姿势，用 `poses.play(name, { blendMs })` 混合播放动作片段。 若 `durationMs` 或 `blendMs` 为非有限数，调用会返回 `false`，且不会中断当前播放。
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`

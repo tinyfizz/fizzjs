@@ -239,3 +239,73 @@ test('SpriteAnimator hits exact boundaries at fractional frame durations', () =>
   anim.update(1000 / 60);
   assert.equal(anim.isPlaying, false);
 });
+
+test('detached visuals cannot be destroyed through a stale slot after reassignment', () => {
+  const doll = new Paperdoll2D();
+  const node = new Rect2D();
+  doll.setSlot('hat', node);
+  node.remove();
+  doll.setSlot('hand', node);
+  doll.clearSlot('hat', { destroyPrevious: true });
+  assert.equal(node.destroyed, false);
+  assert.equal(doll.getSlot('hand'), node);
+});
+
+test('fractional frame periods remain accurate over long exact loops', () => {
+  const anim = new SpriteAnimator({ run: { frames: [0, 1, 2, 3, 4], fps: 60 } });
+  anim.play('run');
+  assert.equal(anim.update(158000), 0);
+  assert.equal(anim.update(1000 / 60), 1);
+  assert.equal(anim.update(158000 - 0.01), 0);
+  assert.equal(anim.update(0.01), 1);
+});
+
+test('a finite delta that overflows frame multiplication cannot poison subsequent frames', () => {
+  const anim = new SpriteAnimator({ run: { frames: [0, 1, 2], fps: 60 } });
+  anim.play('run');
+  const frame = anim.update(Number.MAX_VALUE);
+  assert.ok([0, 1, 2].includes(frame));
+  assert.equal(anim.update(1000 / 60), (frame + 1) % 3);
+});
+
+test('micro motion tolerates a missing target and blink resets only vertical scale', () => {
+  const missing = createMicroMotion(null);
+  missing.update(16);
+  missing.dispose();
+  const target = { scaleX: 1, scaleY: 2 };
+  const blink = createMicroMotion(target, { mode: 'blink' });
+  for (const action of ['reset', 'dispose']) {
+    target.scaleX = 3;
+    blink.update(1900);
+    assert.ok(target.scaleY < 2);
+    blink[action]();
+    assert.deepEqual(target, { scaleX: 3, scaleY: 2 });
+  }
+});
+
+test('slot replacement respects reassignment during cancellation of the incoming pointer', () => {
+  for (const destroyPrevious of [false, true]) {
+    const scene = new Scene2D();
+    const source = new Paperdoll2D();
+    const target = new Paperdoll2D();
+    const other = new Paperdoll2D();
+    const incoming = new Rect2D({ width: 30, height: 30 });
+    const previous = new Rect2D();
+    scene.add(source, target, other);
+    source.setSlot('hat', incoming);
+    target.setSlot('hat', previous);
+    incoming.onPointerUp(({ cancelled }) => { if (cancelled) other.setSlot('hat', previous); });
+    assert.ok(scene.handlePointer('down', 2, 2, 1));
+    target.setSlot('hat', incoming, { destroyPrevious });
+    assert.equal(other.getSlot('hat'), previous);
+    assert.equal(target.getSlot('hat'), incoming);
+    scene.dispose();
+  }
+});
+
+test('sprite frames are readable for an explicitly registered empty clip name', () => {
+  const animator = new SpriteAnimator({ '': { frames: [0, 1], fps: 10 } });
+  assert.ok(animator.play(''));
+  assert.equal(animator.currentFrame, 0);
+  assert.equal(animator.update(100), 1);
+});

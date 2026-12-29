@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
-import { validPackageName } from './package-spec.mjs';
+import { boundedRange, compareVersions, sdkPeerRange, stableVersion, validPackageName } from './package-spec.mjs';
 
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const { packages, sdkVersion } = read(new URL('../assets/extensions.json', import.meta.url));
@@ -53,10 +53,15 @@ function flag(severity, capability, message) {
   reasons.push({ severity, capability, message });
 }
 
-function compare(a, b) {
-  const left = a.split('.').map(Number);
-  const right = b.split('.').map(Number);
-  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+// Resolve from the physical entry file, including directories inside a linked package.
+function shadowsProject(importer, name, dir) {
+  for (let at = path.dirname(fs.realpathSync(importer)); ; at = path.dirname(at)) {
+    if (path.basename(at) !== 'node_modules') {
+      const local = path.join(at, 'node_modules', name);
+      if (fs.existsSync(local)) return fs.realpathSync(local) !== fs.realpathSync(dir);
+    }
+    if (at === path.dirname(at)) return false;
+  }
 }
 
 // Only the exact bounded ranges allowed by the official extension contract.
@@ -64,15 +69,15 @@ function checkPeer(name, range, capability, owner) {
   if (!validPackageName(name)) return flag('blocked', capability, 'Invalid peer name');
   const file = path.resolve('node_modules', name, 'package.json');
   if (!fs.existsSync(file)) return flag('review', capability, 'Missing peer ' + name);
-  const nested = path.join(owner, 'node_modules', name, 'package.json');
-  if (fs.existsSync(nested) && fs.realpathSync(nested) !== fs.realpathSync(file)) {
+  if (shadowsProject(owner, name, path.dirname(file))) {
     return flag('blocked', capability, 'Nested peer shadows the project implementation of ' + name);
   }
   const peer = read(file);
   dependencies.set(name, peer.version);
-  const bounds = /^>=(\d+\.\d+\.\d+) <(\d+\.\d+\.\d+)$/.exec(range);
-  if (!bounds || !/^\d+\.\d+\.\d+$/.test(peer.version)) return flag('review', capability, 'Check peer range ' + name + ' ' + range);
-  if (peer.name !== name || compare(peer.version, bounds[1]) < 0 || compare(peer.version, bounds[2]) >= 0) {
+  if (name === 'fizzjs' && peer.name === name && peer.version === sdkVersion && range === sdkPeerRange(sdkVersion)) return;
+  const bounds = boundedRange(range);
+  if (!bounds || !stableVersion(peer.version)) return flag('review', capability, 'Check peer range ' + name + ' ' + range);
+  if (peer.name !== name || compareVersions(peer.version, bounds.min) < 0 || compareVersions(peer.version, bounds.max) >= 0) {
     flag('blocked', capability, 'Incompatible peer ' + name + '@' + peer.version + ' requires ' + range);
   }
 }
@@ -88,7 +93,7 @@ function checkLocal({ capability, entry }) {
   }
   for (const [file, hash] of graph.files) sources.set(file, hash);
   for (const [severity, message] of graph.issues) flag(severity, capability, message);
-  for (const specifier of graph.packages) {
+  for (const { specifier, importer } of graph.packages) {
     const route = routes.find((item) => item.entry === specifier);
     if ((route && !supports(route)) || ['web-host', 'headless-host'].some((id) =>
       specifier === builtins[id] && targets[host] !== id)) {
@@ -97,39 +102,48 @@ function checkLocal({ capability, entry }) {
     }
     if (specifier.startsWith('node:') && host === 'headless') continue;
     const version = specifier.startsWith('fizzjs/') || specifier === 'fizzjs' ? sdkVersion : route?.version;
-    checkPackage({ capability, entry: specifier, version, peers: route?.peers }, true);
+    checkPackage({ capability, entry: specifier, version, peers: route?.peers }, importer);
   }
 }
 
-function checkPackage({ capability, entry, version, peers }, transitive = false) {
+function checkPackage({ capability, entry, version, peers }, importer) {
   const match = /^((?:@[^/]+\/)?[^/]+)((?:\/[a-z0-9_-][a-z0-9_.-]*)*)$/i.exec(entry);
   if (!match || !validPackageName(match[1])) {
-    return flag(transitive ? 'review' : 'blocked', capability, 'Cannot resolve package entry ' + entry);
+    return flag(importer ? 'review' : 'blocked', capability, 'Cannot resolve package entry ' + entry);
   }
   const [, name, suffix] = match;
   const dir = path.resolve('node_modules', name);
   const file = path.join(dir, 'package.json');
   if (!fs.existsSync(file)) return flag('review', capability, 'Missing project dependency ' + name);
+  if (importer && shadowsProject(importer, name, dir)) {
+    return flag('blocked', capability, importer + ' resolves a different installation of ' + name);
+  }
   const pkg = read(file);
   dependencies.set(name, pkg.version);
-  if (pkg.name !== name || !pkg.version || ((!transitive || version) && pkg.version !== version)) {
+  if (pkg.name !== name || !pkg.version || ((!importer || version) && pkg.version !== version)) {
     flag('blocked', capability, 'Expected ' + name + '@' + (version || 'a pinned version') + ', found ' + pkg.name + '@' + pkg.version);
   }
   const key = '.' + suffix;
   const map = pkg.exports;
   const rootExport = !suffix && map && !Object.keys(map).some((k) => k.startsWith('.'));
   const target = map && Object.hasOwn(map, key) ? map[key] : rootExport ? map : null;
-  const source = typeof target === 'string' ? target : target?.import || target?.default;
+  // Conditional exports are evaluated in declaration order. A null match blocks later fallbacks.
+  const condition = Object.keys(target ?? {}).find((key) => key === 'import' || key === 'default');
+  const source = condition ? target[condition] : target;
+  let owner = file;
   if (typeof source !== 'string' || !source.startsWith('./')) {
-    flag(map && !target ? 'blocked' : 'review', capability, 'Cannot verify ESM export ' + entry);
+    flag(map && source === null ? 'blocked' : 'review', capability, 'Cannot verify ESM export ' + entry);
   } else if (!path.resolve(dir, source).startsWith(dir + path.sep) || !fs.statSync(path.join(dir, source), { throwIfNoEntry: false })?.isFile()) {
     flag('blocked', capability, 'Missing ESM target ' + entry);
+  } else {
+    owner = fs.realpathSync(path.join(dir, source));
+    sources.set('package:' + entry, [path.relative(process.cwd(), owner), digest(fs.readFileSync(owner))]);
   }
   const installed = pkg.peerDependencies || {};
   if (peers && Object.keys(peers).some((key) => installed[key] !== peers[key])) {
     flag('blocked', capability, 'Installed peer declarations differ from the catalog');
   }
-  for (const [peer, range] of Object.entries(installed)) checkPeer(peer, range, capability, dir);
+  for (const [peer, range] of Object.entries(installed)) checkPeer(peer, range, capability, owner);
 }
 
 function selectEntry(capability, provided) {

@@ -142,7 +142,7 @@ export function createApp(options = {}) {
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return;
     const { x, y } = layout.screenToDesign(clientX, clientY);
     const down = type === 'down';
-    if (down && !layout.isPointInteractive(x, y)) return;
+    if (down && !layout.isPointInteractive(x, y)) return scene?.handlePointer?.('cancel', x, y, id, layout);
     if (!scene?.handlePointer?.(type, x, y, id, layout) && down && !destroyed && !paused && !pending) {
       events.emit('unhandledPointerDown', x, y, id);
     }
@@ -177,14 +177,15 @@ export function createApp(options = {}) {
       elapsed += scaled;
       // Snap only numerical residue near an exact tick, including at the catch-up limit.
       const tolerance = fixed * 1e-12;
-      for (let i = 0; i < MAX_STEPS && elapsed + tolerance >= fixed && !destroyed && !paused; i++) {
+      for (let i = 0; elapsed + tolerance >= fixed && !destroyed && !paused && app.timeScale; i++) {
+        if (i === MAX_STEPS) {
+          const rest = (elapsed + tolerance) % fixed;
+          droppedMs += elapsed + tolerance - rest;
+          elapsed = Math.max(0, rest - tolerance);
+          break;
+        }
         elapsed = Math.max(0, elapsed - fixed);
         simulate(fixed);
-      }
-      if (!paused && !destroyed && elapsed + tolerance >= fixed) {
-        const rest = (elapsed + tolerance) % fixed;
-        droppedMs += elapsed + tolerance - rest;
-        elapsed = Math.max(0, rest - tolerance);
       }
     } else simulate(scaled);
     if (!destroyed) events.emit('afterUpdate', scaled);

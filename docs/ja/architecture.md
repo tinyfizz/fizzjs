@@ -76,10 +76,10 @@ Web では CSS で表示サイズを指定します。画面入力は Canvas の
 
 | FizzJS | 上限 gzip (KiB) | ソース (KiB) | gzip (KiB) |
 | --- | --- | --- | --- |
-| `fizzjs/core` | 9 | 33.32 | 8.95 |
-| `fizzjs/core` + `fizzjs/2d` | 26 | 114.63 | 25.91 |
-| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 140.43 | 32.30 |
-| `fizzjs/input` | 2 | 5.34 | 1.69 |
+| `fizzjs/core` | 9 | 33.37 | 8.96 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 113.81 | 25.93 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 139.74 | 32.45 |
+| `fizzjs/input` | 2 | 5.37 | 1.70 |
 
 <!-- /fizzjs:budgets -->
 

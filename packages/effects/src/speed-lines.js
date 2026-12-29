@@ -42,9 +42,9 @@ export class SpeedLines2D extends Node2D {
   }
 
   trigger(durationMs = 260, strength = 0.85, color = null) {
-    this._duration = Math.max(16, Number(durationMs) || 260);
+    this._duration = Math.max(16, Number.isFinite(durationMs) ? durationMs : 260);
     this._life = this._duration;
-    this._strength = Math.max(0, Math.min(1, Number(strength) || 0.85));
+    this._strength = Math.max(0, Math.min(1, Number.isFinite(strength) ? strength : 0.85));
     if (color) this.color = color;
   }
 
@@ -61,7 +61,7 @@ export class SpeedLines2D extends Node2D {
   }
 
   _update(dtMs) {
-    if (this._life > 0 && dtMs > 0) {
+    if (this._life > 0 && Number.isFinite(dtMs) && dtMs > 0) {
       this._life = Math.max(0, this._life - dtMs);
       this._phase += dtMs * 0.04;
     }

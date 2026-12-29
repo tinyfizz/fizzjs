@@ -4,7 +4,7 @@ All notable changes to `@tinyfizz/fizzjs-rig` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-29
 
 ### Added
 - Allow custom controllers to select the pose or constraint phase. The default custom phase is constraint.
@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The returned `springs` dictionary has a null prototype. Use `Object.keys(springs)` to enumerate targets.
 
 ### Fixed
+- Preserve offsets on invalid ticks and handle fractional and zero-duration clip boundaries consistently.
+- Protect reassigned visuals and roll back attachments when rig creation fails.
+- Exclude constraint offsets from blends, honor run head tilt and reject non-finite playback timing without interrupting a clip.
 - Stabilize heavily damped springs and handle replacement bones and explicit blink targets.
 - Stabilize registration during updates, isolate controller disposal failures and use public node order for outlines. Support FizzJS 0.9.x.
 - Enforce single controller ownership and reapply only active offsets on mid-pose removal.

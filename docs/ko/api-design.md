@@ -10,6 +10,8 @@
 
 기본값이 없으면 `getJSON<T>(key)`는 `T | null`을 반환합니다. `maxPoints`와 `bubbleCount`는 생성 시 지정하고 `lineCount`는 나중에도 변경할 수 있습니다.
 
+v0.8 저장 데이터를 이전하려면 이 게임이 소유한 키만 `legacyKeys`에 지정하세요. `namespace`를 생략하면 `createStorage(host, { legacyKeys: ['score'] })`가 접두사 없는 키를 `fizzjs:`로 옮기며 대상에 이미 있는 값은 유지합니다. 키를 열거할 수 없는 호스트에서는 원래 네임스페이스를 지정해 `clear()`용 인덱스에 기존 키를 추가하세요.
+
 ## 1. HostAdapter
 
 입력, 오디오, 프레임 예약을 게임 로직과 분리하세요.
@@ -89,7 +91,7 @@ export interface AppOptions {
 `app.mount(scene)`으로 장면을 설정하고 `start()`로 시작하세요. `pause()`는 누름 상태를 취소하고 `resume()`은 실행을 재개합니다. `app.on`으로 화면과 안전 영역 변화를 감지하세요.
 
 - `EventBus` → `on` / `once` / `off` / `emit` / `clear`
-- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)`
+- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)` 지연 시간이나 간격이 유한한 수가 아니면 비활성 핸들을 반환합니다.
 - `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
 - `createRng(seed)` → `next` / `range` / `int`
 
@@ -158,7 +160,7 @@ juice.combo(count, { x, y });
 
 `@tinyfizz/fizzjs-rig` · [2D 캐릭터 애니메이션](./character-animation.md)
 
-`createRigFromManifest(manifest, resolvePart?, options?)`는 `rig`에 `Rig2D`를, `poses`에 `PosePlayer`를 반환합니다. `rig.attach(name, node)`로 `Bone2D`에 연결합니다. 자세는 `poses.transitionTo(name, { durationMs })`로 전환하고 클립은 `poses.play(name, { blendMs })`로 재생합니다.
+`createRigFromManifest(manifest, resolvePart?, options?)`는 `rig`에 `Rig2D`를, `poses`에 `PosePlayer`를 반환합니다. `rig.attach(name, node)`로 `Bone2D`에 연결합니다. 자세는 `poses.transitionTo(name, { durationMs })`로 전환하고 클립은 `poses.play(name, { blendMs })`로 재생합니다. `durationMs` 또는 `blendMs`가 유한한 수가 아니면 재생을 중단하지 않고 `false`를 반환합니다.
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`

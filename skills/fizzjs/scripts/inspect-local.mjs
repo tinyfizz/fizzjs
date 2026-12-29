@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fs.realpathSync(process.cwd());
 const files = new Map();
-const packages = new Set();
+const packages = [];
 const issues = [];
 const queue = [path.resolve(process.argv[2])];
 while (queue.length) {
@@ -33,7 +33,9 @@ while (queue.length) {
   files.set(relative, createHash('sha256').update(source).digest('hex'));
   try {
     const module = new vm.SourceTextModule(source);
-    if (/\b(?:import|require)\s*(?:\/\*[\s\S]*?\*\/\s*)?\(/.test(source)) {
+    // Ignore the type-only import annotations used by the game templates.
+    const runtime = source.replace(/^([ \t]*(?:\/\*\*|\*)\s*@\w+\s+\{)import\(/gm, '$1(');
+    if (/\b(?:import|require)\s*(?:\/\*[\s\S]*?\*\/\s*)?\(/.test(runtime)) {
       issues.push(['review', 'Verify dynamic or CommonJS imports in ' + relative]);
     }
     const specs = module.moduleRequests?.map(({ specifier }) => specifier) ?? module.dependencySpecifiers;
@@ -41,11 +43,11 @@ while (queue.length) {
       if (/^\.{1,2}\//.test(specifier)) {
         queue.push(fileURLToPath(new URL(specifier, pathToFileURL(canonical))));
       } else {
-        packages.add(specifier);
+        packages.push({ specifier, importer: relative });
       }
     }
   } catch (error) {
     issues.push(['blocked', 'Invalid ESM in ' + relative + ': ' + error.message]);
   }
 }
-console.log(JSON.stringify({ files: [...files], packages: [...packages], issues }));
+console.log(JSON.stringify({ files: [...files], packages, issues }));

@@ -4,7 +4,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkImports } from './extension-contracts.mjs';
+import { checkImports, packageAnalysis, stripComments } from './extension-contracts.mjs';
 import { extensionCatalog, workspaceDirs } from './workspaces.mjs';
 import { checkValues, declaredValues } from './public-api.mjs';
 
@@ -246,4 +246,32 @@ test('third-party package names allow dots and scopes and reject invalid paths',
   const { validPackageName } = await import('../skills/fizzjs/scripts/package-spec.mjs');
   for (const name of ['pixi.js', '@org.io/engine.v2', 'three', 'math_kernel']) assert.equal(validPackageName(name), true);
   for (const name of ['../peer', 'Peer', '.hidden', '@org/', 'a/b', 'x//y', null]) assert.equal(validPackageName(name), false);
+});
+
+test('comment markers in literals cannot hide contract violations or shift line numbers', () => {
+  const code = [
+    "const a = '//'; ctx.clip(); // ignored",
+    "const b = '/*'; setTimeout(fn); /* ignored",
+    "ignored */ const c = '*/';",
+    'const d = `// ${/* ignored */ ctx.roundRect()}`;',
+    'const r = /[/*]/; /* ignored */ ctx.lineDashOffset = 1;',
+  ].join('\n');
+  const file = 'test.js';
+  const clean = stripComments(packageAnalysis([file], code).tree(file));
+  assert.doesNotMatch(clean, /ignored/);
+  const lines = clean.split('\n');
+  assert.equal(lines.length, 5);
+  assert.match(lines[0], /ctx\.clip/);
+  assert.match(lines[1], /setTimeout/);
+  assert.match(lines[3], /ctx\.roundRect/);
+  assert.match(lines[4], /lineDashOffset/);
+});
+
+test('blend checks inspect the assigned value across lines and comments', () => {
+  for (const code of [
+    "ctx.globalCompositeOperation = /* a\nb */ 'multiply';",
+    "const p = {blendMode: flag ? 'lighter' : 'screen'};",
+    "ctx['globalCompositeOperation'] = (value ?? `overlay`);",
+  ]) assert.match(check(code).join('\n'), /unsupported advanced blend mode/);
+  assert.deepEqual(check("const p = {blendMode: 'lighter', direction: 'overlay'};"), []);
 });

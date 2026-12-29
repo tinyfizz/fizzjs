@@ -274,3 +274,20 @@ test('M1A: createAudioSynth disconnects nodes onended and does not close borrowe
   synth.dispose();
   assert.equal(closed, false, 'borrowed AudioContext must not be closed by synth.dispose()');
 });
+
+test('pop and shake finish independently and preserve unrelated movement', () => {
+  for (const shakeFirst of [true, false]) {
+    const scene = new Scene2D();
+    const juice = createJuice(scene);
+    const node = new Node2D({ x: 100 });
+    scene.add(node);
+    scene.tweens.to(node, { y: 50 }, 500);
+    const pop = () => juice.pop(node);
+    const shake = () => juice.shake(node, 10, 100);
+    (shakeFirst ? shake : pop)();
+    scene.tweens.update(shakeFirst ? 25 : 65);
+    (shakeFirst ? pop : shake)();
+    for (let i = 0; i < 10; i++) scene.tweens.update(100);
+    assert.deepEqual([node.x, node.y, node.scaleX, node.scaleY], [100, 50, 1, 1]);
+  }
+});

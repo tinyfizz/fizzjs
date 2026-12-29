@@ -107,11 +107,11 @@ function labelMetrics(cache, ctx, text, size, family, weight, limit = 0) {
 export class IconButton2D extends Node2D {
   constructor(props = {}) {
     super({ anchor: 'center', interactive: true, hitPadding: 8, ...props });
-    this.title = props.title !== undefined ? String(props.title) : (props.text !== undefined ? String(props.text) : '');
-    this.subtitle = props.subtitle !== undefined ? String(props.subtitle) : '';
+    this._title = props.title !== undefined ? String(props.title) : (props.text !== undefined ? String(props.text) : '');
+    this._subtitle = props.subtitle !== undefined ? String(props.subtitle) : '';
     this.badge = props.badge !== undefined ? props.badge : null;
-    this.icon = props.icon || null; // ImageLike | texture key | (ctx, cx, cy, r) => void
-    this.iconSize = props.iconSize || 34;
+    this._icon = props.icon || null; // ImageLike | texture key | (ctx, cx, cy, r) => void
+    this._iconSize = props.iconSize || 34;
     this.fill = props.fill !== undefined ? props.fill : 'rgba(30, 41, 82, 0.88)';
     this.pressedFill = props.pressedFill !== undefined ? props.pressedFill : 'rgba(51, 65, 115, 0.95)';
     this.disabledFill = props.disabledFill !== undefined ? props.disabledFill : '#475569';
@@ -123,9 +123,9 @@ export class IconButton2D extends Node2D {
     this.subtitleColor = props.subtitleColor || '#cbd5e1';
     this.badgeFill = props.badgeFill || '#3b82f6';
     this.badgeColor = props.badgeColor || '#ffffff';
-    this.fontSize = props.fontSize || 20;
-    this.subtitleFontSize = props.subtitleFontSize || 14;
-    this.fontFamily = props.fontFamily || '';
+    this._fontSize = props.fontSize || 20;
+    this._subtitleFontSize = props.subtitleFontSize || 14;
+    this._fontFamily = props.fontFamily || '';
     this.pressedScale = props.pressedScale !== undefined ? props.pressedScale : 0.95;
     this._titleMetrics = {};
     this._subtitleMetrics = {};
@@ -148,6 +148,55 @@ export class IconButton2D extends Node2D {
     if (typeof props.onTap === 'function') this.onTap(props.onTap);
   }
 
+  get title() { return this._title; }
+  set title(value) {
+    if (this._title === value) return;
+    this._title = value;
+    this.markLayoutDirty();
+  }
+
+  get subtitle() { return this._subtitle; }
+  set subtitle(value) {
+    if (this._subtitle === value) return;
+    this._subtitle = value;
+    this.markLayoutDirty();
+  }
+
+  get icon() { return this._icon; }
+  set icon(value) {
+    if (this._icon === value) return;
+    this._icon = value;
+    this.markLayoutDirty();
+  }
+
+  get iconSize() { return this._iconSize; }
+  set iconSize(value) {
+    if (this._iconSize === value) return;
+    this._iconSize = value;
+    this.markLayoutDirty();
+  }
+
+  get fontSize() { return this._fontSize; }
+  set fontSize(value) {
+    if (this._fontSize === value) return;
+    this._fontSize = value;
+    this.markLayoutDirty();
+  }
+
+  get subtitleFontSize() { return this._subtitleFontSize; }
+  set subtitleFontSize(value) {
+    if (this._subtitleFontSize === value) return;
+    this._subtitleFontSize = value;
+    this.markLayoutDirty();
+  }
+
+  get fontFamily() { return this._fontFamily; }
+  set fontFamily(value) {
+    if (this._fontFamily === value) return;
+    this._fontFamily = value;
+    this.markLayoutDirty();
+  }
+
   get disabled() { return this._disabled; }
   set disabled(v) {
     this._disabled = Boolean(v);
@@ -162,13 +211,17 @@ export class IconButton2D extends Node2D {
   _measure(ctx, maxWidth = 0) {
     const scene = this._getScene();
     const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
+    if (this._layoutDirty) {
+      this._titleMetrics.ctx = this._subtitleMetrics.ctx = this._badgeMetrics.ctx = undefined;
+    }
     const textW = Math.max(
       this.title ? labelMetrics(this._titleMetrics, ctx, this.title, this.fontSize, fam, 'bold').width : 0,
       this.subtitle ? labelMetrics(this._subtitleMetrics, ctx, this.subtitle, this.subtitleFontSize, fam, 'normal').width : 0,
     );
     const iconPad = this.icon ? this.iconSize + 14 : 0;
     const naturalW = textW + iconPad + 32;
-    const naturalH = this.subtitle ? this.fontSize + this.subtitleFontSize + 28 : Math.max(this.icon ? this.iconSize + 20 : 0, this.fontSize + 28);
+    const textHeight = this.fontSize + (this.subtitle ? this.subtitleFontSize : 0);
+    const naturalH = Math.max(this.icon ? this.iconSize + 20 : 0, textHeight + 28);
     if (!this._explicitWidth) {
       const clamped = maxWidth > 0 ? Math.min(maxWidth, naturalW) : naturalW;
       this._width = Math.max(this.minWidth || 0, clamped);

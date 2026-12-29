@@ -10,7 +10,7 @@ import { Node2D } from './node.js';
 const TAP_MAX_MOVE = 24;
 
 function isVisible(node) {
-  return node._visible && !node._destroyed;
+  return node._visible && !node._destroyed && node.alpha > 0 && node.scaleX && node.scaleY;
 }
 
 export class Scene2D extends Node2D {
@@ -161,7 +161,7 @@ export class Scene2D extends Node2D {
     const activeLayout = layout || this.app?.layout || null;
     if (type === 'down') {
       if (this._activePointers.has(pointerId)) this._cancelPointersForNode(null, true, pointerId);
-      if (this.destroyed || this._activePointers.has(pointerId)) return true;
+      if (this.destroyed || this.app?.isPaused || this._activePointers.has(pointerId)) return true;
       const ctx = this.app?.ctx ?? null;
       if (ctx || activeLayout) {
         this.hud._syncLayout(ctx, activeLayout);
@@ -228,13 +228,17 @@ export class Scene2D extends Node2D {
     // Some hosts coalesce the last move into pointer up. Consume its delta once.
     const finalMove = type === 'up' && (designX !== active.lastDesignX || designY !== active.lastDesignY ||
       pt.x !== active.lastX || pt.y !== active.lastY);
-    if (type === 'move' || finalMove) {
+    if (type === 'move' || finalMove || type === 'cancel') {
       const dx = pt.x - active.lastX;
       const dy = pt.y - active.lastY;
       active.lastX = pt.x;
       active.lastY = pt.y;
       active.lastDesignX = designX;
       active.lastDesignY = designY;
+      if (type === 'cancel') {
+        this._cancelPointersForNode(null, true, pointerId);
+        return true;
+      }
       const totalDx = designX - active.startX;
       const totalDy = designY - active.startY;
       const distance = Math.max(Math.abs(totalDx), Math.abs(totalDy));
@@ -309,7 +313,7 @@ export class Scene2D extends Node2D {
           ...(live ? null : { cancelled: true }),
         };
         for (const fn of target._upHandlers) fn(evt);
-        if (live && wasTap && !evt._tapConsumed) {
+        if (live && wasTap && !target.disabled && !evt._tapConsumed) {
           let node = target;
           while (node && node !== root && isVisible(node)) node = node.parent;
           if (node !== root || !isVisible(root)) return true;
@@ -319,15 +323,6 @@ export class Scene2D extends Node2D {
       return true;
     }
 
-    if (type === 'cancel') {
-      const target = active.target;
-      this._activePointers.delete(pointerId);
-      if (!target._destroyed && target._upHandlers.length > 0) {
-        const evt = { x: pt.x, y: pt.y, designX, designY, pointerId, target, cancelled: true };
-        for (const fn of target._upHandlers) fn(evt);
-      }
-      return true;
-    }
     return false;
   }
 

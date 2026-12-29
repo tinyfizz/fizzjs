@@ -237,10 +237,10 @@ export function createMicroMotion(target, options = {}) {
   const mode = options.mode || 'breathe'; // 'breathe' | 'bob' | 'wobble' | 'tailWag' | 'blink'
   const speed = finite(options.speed, mode === 'blink' ? 0.0005 : 0.004);
   const amplitude = finite(options.amplitude, mode === 'bob' ? 6 : mode === 'wobble' || mode === 'tailWag' ? 0.12 : 0.04);
-  const baseScaleX = finite(options.baseScaleX, finite(target.scaleX, 1));
-  const baseScaleY = finite(options.baseScaleY, finite(target.scaleY, 1));
-  const baseY = finite(options.baseY, finite(target.y, 0));
-  const baseRotation = finite(options.baseRotation, finite(target.rotation, 0));
+  const baseScaleX = finite(options.baseScaleX, finite(target?.scaleX, 1));
+  const baseScaleY = finite(options.baseScaleY, finite(target?.scaleY, 1));
+  const baseY = finite(options.baseY, finite(target?.y, 0));
+  const baseRotation = finite(options.baseRotation, finite(target?.rotation, 0));
   const initialPhase = finite(options.phase, 0);
   let phase = initialPhase;
   let active = true;
@@ -268,7 +268,7 @@ export function createMicroMotion(target, options = {}) {
       if (!target) return;
       phase = initialPhase;
       if (mode === 'breathe' || mode === 'blink') {
-        target.scaleX = baseScaleX;
+        if (mode === 'breathe') target.scaleX = baseScaleX;
         target.scaleY = baseScaleY;
       } else if (mode === 'bob') {
         target.y = baseY;
@@ -312,7 +312,7 @@ export class SpriteAnimator {
   }
 
   get currentFrame() {
-    const clip = this.currentClip ? this.clips[this.currentClip] : null;
+    const clip = this.currentClip !== null ? this.clips[this.currentClip] : null;
     return clip && clip.frames ? clip.frames[this.frameIndex] : null;
   }
 
@@ -324,12 +324,17 @@ export class SpriteAnimator {
     if (!this._playing || !Number.isFinite(dtMs) || dtMs <= 0) return this.currentFrame;
     const clip = this.clips[this.currentClip];
     if (!clip || clip.frames.length === 0) return null;
-    const frameMs = 1000 / Math.max(1, finite(clip.fps, 12) || 12);
+    const fps = Math.max(1, finite(clip.fps, 12) || 12);
     const count = clip.frames.length;
     // Skip whole cycles in constant time, retaining the partial frame.
     const elapsed = this._elapsedMs + dtMs;
-    const time = this._loop ? elapsed % (frameMs * count) : elapsed;
-    const frames = Math.floor(time / frameMs + 1e-12);
+    // Work in thousandths of a frame to keep exact loops at fractional frame durations.
+    const cycle = 1000 * count;
+    let time = elapsed * fps;
+    if (this._loop) {
+      time = Number.isFinite(time) ? time % cycle : (elapsed % (cycle / fps)) * fps;
+    }
+    const frames = Math.floor((time + 1e-8) / 1000);
     const next = this.frameIndex + frames;
     if (!this._loop && next >= count) {
       this.frameIndex = count - 1;
@@ -337,7 +342,7 @@ export class SpriteAnimator {
       this.stop();
       if (callback) callback(this.currentClip);
     } else {
-      this._elapsedMs = Math.max(0, time - frames * frameMs);
+      this._elapsedMs = Math.max(0, (time - frames * 1000) / fps);
       this.frameIndex = next % count;
     }
     return this.currentFrame;
@@ -363,18 +368,22 @@ export class Paperdoll2D extends Node2D {
   /** @param {Node2D | null} node */
   setSlot(name, node, { destroyPrevious = false } = {}) {
     if (this.destroyed || node?.destroyed) throw new Error('Cannot assign a destroyed slot or node');
-    const prev = this.getSlot(name);
-    if (prev === node) return this;
     if (node) {
+      if (this.getSlot(name) === node) return this;
       const source = node.parent;
       // A rejected transfer must preserve both slots, including the old visual.
       if (source !== this) this.add(node);
       if (node.parent !== this) return this;
-      if (source instanceof Paperdoll2D) source._forget(node);
+      if (source !== this && source instanceof Paperdoll2D) source._forget(node);
+      this._forget(node, name);
       if (!this._slotOrder.includes(name)) this._slotOrder.push(name);
       node.zIndex = this._slotOrder.indexOf(name);
     }
-    this._slotNodes.set(name, node || null);
+    // Transferring the incoming visual can run pointer cancellation callbacks.
+    const prev = this.getSlot(name);
+    if (prev === node) return this;
+    if (node) this._slotNodes.set(name, node);
+    else this._slotNodes.delete(name);
     if (destroyPrevious) prev?.destroy();
     else prev?.remove();
     return this;

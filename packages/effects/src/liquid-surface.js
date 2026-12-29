@@ -50,7 +50,7 @@ export class LiquidSurface2D extends Node2D {
     this.layers = Array.isArray(props.layers) && props.layers.length > 0 ? props.layers.slice() : DEFAULT_LAYERS.slice();
     this.waveAmplitude = props.waveAmplitude !== undefined ? props.waveAmplitude : 4.5;
     this.waveSpeed = props.waveSpeed !== undefined ? props.waveSpeed : 0.0032;
-    this.segments = Math.max(8, Math.floor(props.segments || 24));
+    this.segments = props.segments;
     this.maxTilt = props.maxTilt !== undefined ? props.maxTilt : 0.42;
     this.volumeShade = props.volumeShade !== undefined ? Boolean(props.volumeShade) : true;
     this.meniscusDepth = props.meniscusDepth !== undefined ? Math.max(0, props.meniscusDepth) : 14;
@@ -84,6 +84,12 @@ export class LiquidSurface2D extends Node2D {
     // Bound callbacks reused each frame to avoid closure allocation
     this._boundDrawContent = (ctx, w, h) => this._drawLiquidLayers(ctx, w, h);
     this._boundDrawMask = (ctx, w, h) => this.drawCupMask(ctx, w, h);
+  }
+
+  get segments() { return this._segments; }
+
+  set segments(value) {
+    this._segments = Number.isFinite(value) ? Math.max(8, Math.floor(value)) : 24;
   }
 
   get bubbleCount() {

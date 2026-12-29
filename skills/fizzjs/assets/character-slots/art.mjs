@@ -49,27 +49,27 @@ export const profile = {
   }
 };
 export const parts = {
-  body: { file: 'body.png', width: 156, height: 152, anchor: /** @type {[number, number]} */ ([0.5, 0.25]) },
-  tail: { file: 'tail.png', width: 134, height: 154, anchor: /** @type {[number, number]} */ ([0.14, 0.83]) },
-  head: { file: 'head.png', width: 220, height: 182, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
-  eyes: { file: 'eyes.png', width: 120, height: 40, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
-  smile: { file: 'smile.png', width: 52, height: 34, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
-  laugh: { file: 'laugh.png', width: 52, height: 34, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
-  surprise: { file: 'surprise.png', width: 52, height: 34, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
-  cap: { file: 'cap.png', width: 124, height: 80, anchor: /** @type {[number, number]} */ ([0.5, 0.85]) },
-  crown: { file: 'crown.png', width: 96, height: 76, anchor: /** @type {[number, number]} */ ([0.5, 0.86]) },
+  "body": { file: 'body.png', width: 156, height: 152, anchor: /** @type {[number, number]} */ ([0.5, 0.25]) },
+  "tail": { file: 'tail.png', width: 134, height: 154, anchor: /** @type {[number, number]} */ ([0.14, 0.83]) },
+  "head": { file: 'head.png', width: 220, height: 182, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
+  "eyes": { file: 'eyes.png', width: 120, height: 40, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
+  "smile": { file: 'smile.png', width: 52, height: 34, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
+  "laugh": { file: 'laugh.png', width: 52, height: 34, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
+  "surprise": { file: 'surprise.png', width: 52, height: 34, anchor: /** @type {[number, number]} */ ([0.5, 0.5]) },
+  "cap": { file: 'cap.png', width: 124, height: 80, anchor: /** @type {[number, number]} */ ([0.5, 0.85]) },
+  "crown": { file: 'crown.png', width: 96, height: 76, anchor: /** @type {[number, number]} */ ([0.5, 0.86]) },
 };
 
 export function assetUrls() {
   return {
-    body: new URL('./body.png', import.meta.url).href,
-    tail: new URL('./tail.png', import.meta.url).href,
-    head: new URL('./head.png', import.meta.url).href,
-    eyes: new URL('./eyes.png', import.meta.url).href,
-    smile: new URL('./smile.png', import.meta.url).href,
-    laugh: new URL('./laugh.png', import.meta.url).href,
-    surprise: new URL('./surprise.png', import.meta.url).href,
-    cap: new URL('./cap.png', import.meta.url).href,
-    crown: new URL('./crown.png', import.meta.url).href,
+    "body": new URL('./body.png', import.meta.url).href,
+    "tail": new URL('./tail.png', import.meta.url).href,
+    "head": new URL('./head.png', import.meta.url).href,
+    "eyes": new URL('./eyes.png', import.meta.url).href,
+    "smile": new URL('./smile.png', import.meta.url).href,
+    "laugh": new URL('./laugh.png', import.meta.url).href,
+    "surprise": new URL('./surprise.png', import.meta.url).href,
+    "cap": new URL('./cap.png', import.meta.url).href,
+    "crown": new URL('./crown.png', import.meta.url).href,
   };
 }

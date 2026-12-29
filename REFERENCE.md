@@ -61,7 +61,7 @@ import {
 - Give each app a distinct host and scene. Destruction disposes the host. A plain `SceneLike` uses public `update(dtMs)`, `render(ctx, layout)` and `handlePointer(type, x, y, id, layout)` as needed. Observe typed `AppEvents`. Use one writer per input channel and Rig controller.
 - For a manual simulation, `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` needs no display or scheduling. Automatic mode needs a clock and frame callbacks. Never mix manual and automatic drivers.
 - `app.advanceTicks(count)` requires a positive fixed step and a nonnegative integer count. It runs simulation and `afterFixedUpdate`, independent of real-time scaling, frame events and drawing. Live frames accept 100 ms and at most five fixed steps. Track simulated steps via `app.tickCount` and discarded scaled time via `app.droppedMs`.
-- Setting `app.timeScale` changes `app.baseTimeScale`. The getter returns the effective rate capped by `app.setTimeScaleLimit(limit)`. Assign one owner to the cap and clear it with `null`.
+- Setting `app.timeScale` changes `app.baseTimeScale`. The getter returns the effective rate capped by `app.setTimeScaleLimit(limit)`. Assign one owner to the cap and clear it with `null`. A zero effective scale defers pending live fixed steps until the scale is positive again.
 - Keep `app.rng` for rules. Create each visual stream once via `app.rng.fork('visual')`. The same seed and name reproduce the sequence without consuming the parent stream.
 - Choose modules per target with the [planner](./skills/fizzjs/scripts/select-modules.mjs). Provide observed features via `--evidence=probe.json`. Only `verified` returns imports. Resolve `review` or `blocked` first. Accept `keep-engine` for existing engines without a reuse case.
 
@@ -74,6 +74,7 @@ import {
 ### `TimerManager` (Scoped — prefer over `setTimeout`)
 - `scene.after(delayMs, fn)` → `TimerHandle` (`.cancel()`, `.active`)
 - `scene.every(intervalMs, fn, maxCount?)` → `TimerHandle`
+- Non-finite delays and intervals return inactive handles.
 
 ### `createRng(seed)` (Deterministic SplitMix32)
 - `rng.next()` (`[0, 1)`), `rng.range(min, max)`, `rng.int(min, max)`, `rng.chance(p)`, `rng.pick(arr)`, `rng.reseed(seed)`
@@ -187,6 +188,8 @@ const { x, y, direction, confirm, cancel, confirmJustPressed, cancelJustPressed,
 ### `fizzjs/storage` (Cross-Host Persistence)
 
 Choose a unique nonempty namespace without colons (default `fizzjs`). `storage.clear()` removes only this namespace. Hosts without key enumeration reserve its empty key for an index. Check `storage.temporary` for memory fallback. Catch quota and serialization errors.
+
+To upgrade v0.8 saves, list only keys owned by this game in `legacyKeys`. With no `namespace`, `createStorage(host, { legacyKeys: ['score'] })` moves the bare key into `fizzjs:`. Existing destination values win. Specify the original namespace to index existing keys for `clear()` on hosts without enumeration. Passing `undefined` as the JSON fallback has the same effect as omitting it. Use nonempty keys without colons. A successful import retires the original bare key, including when the destination already exists. If a write fails, retry the migration.
 
 ```js
 import { createStorage } from 'fizzjs/storage';
@@ -338,7 +341,7 @@ Use the [authoring guide](./skills/fizzjs/references/character-animation.md), [m
 - Build a `new Rig2D({ bones })` from nested bone definitions. Use `rig.getBone(name)` and `rig.attach(name, node)` for visuals. Position and rotation deltas add to the rest pose, while scale factors multiply it.
 - `createRigFromManifest(manifest, resolvePart?, options?)` returns `{ rig, poses, gaze, blink, springs, features, manifest }`. Supply a resolver that returns a visual node for each part or image. Add the rig to a scene for automatic updates.
 - `PosePlayer.clipTimeMs` reports signed playback time without wrapping at loop boundaries. It returns `null` outside a clip. A reverse one-shot starts at the duration. See [character artwork](./schemas/character-art.schema.json) and [acceptance settings](./schemas/character-check.schema.json).
-- Register a `PosePlayer` with `rig.use()` when constructing manually. Call `transitionTo(name, { durationMs })` for static poses or `play(name, { blendMs, loop, speed })` for clips. The built-in presets are `createWalkClip`, `createRunClip`, `createJumpClip`, and `createStrikeClip`. A one-shot reaches its playback endpoint before `onComplete`. Use `speed: -1` to play a one-shot backward from the end. Zero and non-finite speeds return `false` without interrupting playback. The validator preserves spaces and escapes `/` and `~` in JSON Pointer paths.
+- Register a `PosePlayer` with `rig.use()` when constructing manually. Call `transitionTo(name, { durationMs })` for static poses or `play(name, { blendMs, loop, speed })` for clips. The built-in presets are `createWalkClip`, `createRunClip`, `createJumpClip`, and `createStrikeClip`. A one-shot reaches its playback endpoint before `onComplete`. Use `speed: -1` to play a one-shot backward from the end. Zero speed and non-finite values for `speed`, `blendMs` or `durationMs` return `false` without interrupting playback. The validator preserves spaces and escapes `/` and `~` in JSON Pointer paths.
 - Use one spring per bone. A non-looping clip holds its nearest endpoint outside the keyed interval. JSON authoring requires `durationMs >= 16`.
 - `SpringFollow` and `LookAt2D` add offsets after playback. `BlinkController` multiplies the animated eye scale or toggles open and closed nodes. Scene updates already call `rig.tick(dtMs)`.
 

@@ -22,11 +22,11 @@ export class TimerManager {
   }
 
   after(delayMs, fn) {
-    return this._add(Math.max(0, delayMs || 0), fn, 1);
+    return this._add(delayMs, fn, 1, 0);
   }
 
   every(intervalMs, fn, maxCount = Infinity) {
-    return this._add(Math.max(1, intervalMs || 1), fn, maxCount);
+    return this._add(intervalMs, fn, maxCount, 1);
   }
 
   clear() {
@@ -94,10 +94,10 @@ export class TimerManager {
     this._items.length = writeIdx;
   }
 
-  _add(interval, fn, maxCount) {
+  _add(interval, fn, maxCount, minimum) {
     if (typeof fn !== 'function' || !(maxCount > 0) || !Number.isFinite(interval)) return new TimerHandle({ cancelled: true });
     const item = {
-      interval,
+      interval: Math.max(minimum, interval),
       elapsed: 0,
       fn,
       maxCount,

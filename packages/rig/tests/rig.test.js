@@ -581,3 +581,114 @@ test('manifest blink accepts explicit nodes without an eyes bone', () => {
     rig.destroy();
   }
 });
+
+test('failed part resolution releases attached visuals and preserves the original error', () => {
+  const body = new Node2D();
+  let released = 0;
+  body.onDestroy(() => released++);
+  const failure = Error('missing head');
+  const skeleton = [{ name: 'body', part: 'body', children: [{ name: 'head', part: 'head' }] }];
+  assert.throws(() => createRigFromManifest({ skeleton }, (def) => {
+    if (def.name === 'head') throw failure;
+    return body;
+  }), (error) => error === failure);
+  assert.equal(body.parent, null);
+  assert.equal(body.destroyed, true);
+  assert.equal(released, 1);
+});
+
+test('a blend started after gaze during a constraint pass captures only the base pose', () => {
+  const { rig, gaze, poses } = createRigFromManifest({
+    skeleton: [{ name: 'head' }], controllers: { lookAt: { smoothSpeed: 100, originY: 0 } },
+  });
+  gaze.setTarget(260, 0);
+  const controller = rig.use({ update() {
+    poses.transitionTo('idle', { durationMs: 100 });
+    rig.unuse(controller);
+  } });
+  for (const dtMs of [20, 50, 50]) {
+    rig.tick(dtMs);
+    assert.equal(rig.getBone('head').x, 8);
+  }
+});
+
+test('run head tilt accepts zero and scales the signed swing independently of lean', () => {
+  const rotations = (headTilt) => createRunClip({ headTilt, lean: 0, exaggeration: 2 })
+    .keyframes.map((frame) => frame.bones.head.rotation + 0);
+  assert.deepEqual(rotations(0), [0, 0, 0, 0]);
+  assert.deepEqual(rotations(0.25), [-0.5, 0, 0.5, 0]);
+});
+
+test('PosePlayer rejects non-finite timing without interrupting the current clip', () => {
+  const rig = new Rig2D({ bones: [{ name: 'head' }] });
+  const player = new PosePlayer(rig);
+  const keyframes = [{ t: 0, bones: {} }, { t: 1, bones: { head: { x: 10 } } }];
+  player.definePose('rest', {});
+  player.defineClip('cycle', { durationMs: 100, keyframes });
+  assert.ok(player.play('cycle', { blendMs: 0, speed: 2 }));
+  player.update(10);
+  for (const value of [NaN, Infinity, -Infinity]) {
+    player.defineClip('invalid', { durationMs: value, keyframes });
+    assert.equal(player.play('invalid'), false);
+    assert.equal(player.play('cycle', { blendMs: value }), false);
+    assert.equal(player.transitionTo('rest', { durationMs: value }), false);
+    player.update(value);
+  }
+  player.update(Number.MAX_VALUE);
+  assert.equal(player.clipTimeMs, 20);
+  player.update(15);
+  assert.equal(player.clipTimeMs, 50);
+  assert.equal(rig.getBone('head').x, 5);
+});
+
+test('zero-duration clips use the 16 ms minimum in either direction', () => {
+  const rig = new Rig2D({ bones: [{ name: 'head' }] });
+  const player = rig.use(new PosePlayer(rig));
+  player.defineClip('short', { durationMs: 0, loop: false, keyframes: [
+    { t: 0, bones: {} }, { t: 1, bones: { head: { x: 10 } } },
+  ] });
+  for (const speed of [1, -1]) {
+    assert.ok(player.play('short', { speed }));
+    rig.tick(16);
+    assert.equal(player.isPlaying, false);
+    assert.equal(rig.getBone('head').x, speed > 0 ? 10 : 0);
+  }
+});
+
+test('invalid rig and standalone controller steps preserve applied offsets and blink state', () => {
+  const rig = new Rig2D({ bones: [{ name: 'head' }] });
+  const head = rig.getBone('head');
+  const spring = rig.use(new SpringFollow(head));
+  spring.impulse({ y: 200 });
+  rig.tick(16);
+  const y = head.y;
+  assert.ok(y > 0);
+  rig.tick(Infinity);
+  assert.equal(head.y, y);
+  new LookAt2D(head).setTarget(100, 0).update(Infinity);
+  assert.equal(head.x, 0);
+  const blink = new BlinkController({ eyeNode: head }).triggerBlink();
+  blink.update(Infinity);
+  assert.equal(blink.isBlinking, true);
+});
+
+test('failed skeleton construction releases earlier attachments and leaves the rejected node alone', () => {
+  const visual = new Node2D();
+  const scene = new Scene2D();
+  assert.throws(() => createRigFromManifest({ skeleton: [
+    { name: 'first', attachment: visual },
+    { name: 'second', attachment: scene.hud },
+  ] }), /Detach/);
+  assert.equal(visual.parent, null);
+  assert.equal(visual.destroyed, true);
+  assert.equal(scene.hud.destroyed, false);
+});
+
+test('a fractional final step completes a pose transition on schedule', () => {
+  const rig = new Rig2D();
+  const player = rig.use(new PosePlayer(rig, { poses: { rest: {} } }));
+  let completed = 0;
+  player.transitionTo('rest', { durationMs: 1000, onComplete: () => completed++ });
+  for (let i = 0; i < 60; i++) rig.tick(1000 / 60);
+  assert.equal(completed, 1);
+});

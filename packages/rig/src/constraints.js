@@ -180,8 +180,8 @@ export class LookAt2D {
 
   update(dtMs) {
     if (!this.active || !this.target || this.target.destroyed) return;
-    const dt = Math.min(0.05, Math.max(0, (Number(dtMs) || 0) / 1000));
-    if (dt === 0) return;
+    if (!Number.isFinite(dtMs) || dtMs <= 0) return;
+    const dt = Math.min(0.05, dtMs / 1000);
 
     const goalX = this._hasTarget ? clamp((this._tx - this.originX) / this.range, -1, 1) : 0;
     const goalY = this._hasTarget ? clamp((this._ty - this.originY) / this.range, -1, 1) : 0;
@@ -276,12 +276,10 @@ export class BlinkController {
   }
 
   update(dtMs) {
-    if (!this.active) return;
-    const dt = Math.max(0, Number(dtMs) || 0);
-    if (dt === 0) return;
+    if (!this.active || !Number.isFinite(dtMs) || dtMs <= 0) return;
 
     if (this._blinking) {
-      this._blinkElapsed += dt;
+      this._blinkElapsed += dtMs;
       if (this._blinkElapsed >= this.blinkDurationMs) {
         this._blinking = false;
         this._blinkElapsed = 0;
@@ -298,7 +296,7 @@ export class BlinkController {
       return;
     }
 
-    this._timerMs -= dt;
+    this._timerMs -= dtMs;
     if (this._timerMs <= 0) {
       const r = typeof this._rng.next === 'function' ? this._rng.next() : Math.random();
       this._queuedDouble = r < this.doubleBlinkChance;

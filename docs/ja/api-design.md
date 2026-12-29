@@ -10,6 +10,8 @@
 
 既定値を省くと `getJSON<T>(key)` の戻り値は `T | null` です。`maxPoints` と `bubbleCount` は生成時に指定し、`lineCount` は後からも変更できます。
 
+v0.8 のセーブデータを移行する場合は、このゲームが所有するキーだけを `legacyKeys` に指定します。`namespace` を省略すると、`createStorage(host, { legacyKeys: ['score'] })` は接頭辞のないキーを `fizzjs:` に移し、移行先に値があればその値を保持します。キーを列挙できないホストでは、元の名前空間を指定して `clear()` 用の索引に登録できます。
+
 ## 1. HostAdapter
 
 入力、音声、フレーム制御をゲームロジックから分離します。
@@ -89,7 +91,7 @@ export interface AppOptions {
 `app.mount(scene)` でシーンを設定し `start()` で開始します。`pause()` で押下状態を解除し、`resume()` で再開します。`app.on` で画面と安全領域の変化を監視します。
 
 - `EventBus` → `on` / `once` / `off` / `emit` / `clear`
-- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)`
+- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)` 遅延や間隔が有限値でない場合は無効なハンドルを返します。
 - `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
 - `createRng(seed)` → `next` / `range` / `int`
 
@@ -158,7 +160,7 @@ juice.combo(count, { x, y });
 
 `@tinyfizz/fizzjs-rig` · [2D キャラクターアニメーション](./character-animation.md)
 
-`createRigFromManifest(manifest, resolvePart?, options?)` は `rig` に `Rig2D`、`poses` に `PosePlayer` を返します。`rig.attach(name, node)` で `Bone2D` に取り付けます。ポーズには `poses.transitionTo(name, { durationMs })`、クリップには `poses.play(name, { blendMs })` を使います。
+`createRigFromManifest(manifest, resolvePart?, options?)` は `rig` に `Rig2D`、`poses` に `PosePlayer` を返します。`rig.attach(name, node)` で `Bone2D` に取り付けます。ポーズには `poses.transitionTo(name, { durationMs })`、クリップには `poses.play(name, { blendMs })` を使います。 `durationMs` または `blendMs` が有限値でない場合は、再生を中断せずに `false` を返します。
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`

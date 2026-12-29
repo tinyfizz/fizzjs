@@ -36,6 +36,15 @@ export function createRigFromManifest(manifest, resolvePart = null, options = {}
     bones: Array.isArray(manifest.skeleton) ? manifest.skeleton : [],
   });
 
+  try {
+    return configureRig(rig, manifest, resolvePart, options, ctrlCfg, springDefs);
+  } catch (error) {
+    try { rig.destroy(); } catch (cleanup) { console.error('Rig rollback failed', cleanup); }
+    throw error;
+  }
+}
+
+function configureRig(rig, manifest, resolvePart, options, ctrlCfg, springDefs) {
   // Walk skeleton defs to attach visual nodes via resolvePart
   if (typeof resolvePart === 'function' && Array.isArray(manifest.skeleton)) {
     const attachRecursive = (defs) => {

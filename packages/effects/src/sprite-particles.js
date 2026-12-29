@@ -94,9 +94,9 @@ export class SpriteParticlePool extends Node2D {
     const speed = options.speed !== undefined ? options.speed : 220;
     const speedSpread = options.speedSpread !== undefined ? options.speedSpread : 0.45;
     const gravity = options.gravity !== undefined ? options.gravity : 0;
-    const drag = options.drag !== undefined ? options.drag : 1;
-    const lifeMs = Math.max(16, options.lifeMs !== undefined ? options.lifeMs : 520);
-    const lifeSpread = options.lifeSpread !== undefined ? options.lifeSpread : 0.3;
+    const drag = Number.isFinite(options.drag) ? Math.max(0, options.drag) : 1;
+    const lifeMs = Math.max(16, Number.isFinite(options.lifeMs) ? options.lifeMs : 520);
+    const lifeSpread = Number.isFinite(options.lifeSpread) ? options.lifeSpread : 0.3;
     const size = options.size !== undefined ? options.size : 18;
     const startScale = options.startScale !== undefined ? options.startScale : 1;
     const endScale = options.endScale !== undefined ? options.endScale : 0.1;
@@ -149,7 +149,8 @@ export class SpriteParticlePool extends Node2D {
       p.flipPhase = flip3d ? this._rand() * TWO_PI : 0;
       p.flipSpeed = flip3d ? flipSpeedBase * (0.7 + this._rand() * 0.6) : 0;
       p.life = 0;
-      p.maxLife = Math.max(16, lifeMs * (1 + (this._rand() - 0.5) * 2 * lifeSpread));
+      const lifetime = lifeMs * (1 + (this._rand() - 0.5) * 2 * lifeSpread);
+      p.maxLife = Number.isFinite(lifetime) ? Math.max(16, lifetime) : lifeMs;
       p.color = colors ? colors[spawned % colors.length] : (singleColor || DEFAULT_COLORS[spawned % DEFAULT_COLORS.length]);
       p.sprite = sprite || null;
       p.blendMode = blendMode;
@@ -179,7 +180,7 @@ export class SpriteParticlePool extends Node2D {
       startAlpha: options.startAlpha ?? 0.95,
       endAlpha: options.endAlpha ?? 0,
       vrotSpread: options.vrotSpread ?? 6,
-      colors: options.colors ?? ['#bae6fd', '#e0f2fe', '#7dd3fc', '#ffffff'],
+      colors: options.colors ?? (options.color ? null : ['#bae6fd', '#e0f2fe', '#7dd3fc', '#ffffff']),
     });
   }
 
@@ -203,7 +204,7 @@ export class SpriteParticlePool extends Node2D {
       fadeIn: options.fadeIn ?? 0.22,
       vrotSpread: options.vrotSpread ?? 0.8,
       jitter: options.jitter ?? 26,
-      colors: options.colors ?? ['#ffffff', '#fff7ed', '#f1f5f9'],
+      colors: options.colors ?? (options.color ? null : ['#ffffff', '#fff7ed', '#f1f5f9']),
     });
   }
 
@@ -225,7 +226,7 @@ export class SpriteParticlePool extends Node2D {
       fadeIn: options.fadeIn ?? 0.08,
       vrotSpread: options.vrotSpread ?? 4,
       blendMode: options.blendMode ?? 'lighter',
-      colors: options.colors ?? ['#fef08a', '#fde047', '#ffffff', '#fed7aa'],
+      colors: options.colors ?? (options.color ? null : ['#fef08a', '#fde047', '#ffffff', '#fed7aa']),
     });
   }
 

@@ -10,6 +10,8 @@ Usa dimensiones de diseño positivas y finitas. Incluso `advanceTicks(0)` requie
 
 Sin valor predeterminado, `getJSON<T>(key)` devuelve `T | null`. Define `maxPoints` y `bubbleCount` al crear el objeto. Puedes cambiar `lineCount` después.
 
+Para migrar partidas de v0.8, incluye en `legacyKeys` solo las claves del juego. Si omites `namespace`, `createStorage(host, { legacyKeys: ['score'] })` mueve la clave sin prefijo a `fizzjs:` y conserva el valor de destino si existe. Indica el espacio de nombres original para indexar las claves que usará `clear()` en entornos sin enumeración.
+
 ## 1. HostAdapter
 
 Separa la entrada, el audio y la programación de fotogramas de la lógica del juego.
@@ -89,7 +91,7 @@ export interface AppOptions {
 Monta la escena con `app.mount(scene)` e inicia con `start()`. `pause()` cancela las pulsaciones activas y `resume()` reanuda la ejecución. Usa `app.on` para observar cambios de tamaño y área segura.
 
 - `EventBus` → `on` / `once` / `off` / `emit` / `clear`
-- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)`
+- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)` Si el retraso o el intervalo no es finito, se devuelve un identificador inactivo.
 - `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
 - `createRng(seed)` → `next` / `range` / `int`
 
@@ -158,7 +160,7 @@ Al reiniciar, usa `juice.particles.clearEffects()` para borrar partículas y tex
 
 `@tinyfizz/fizzjs-rig` · [Animación de personajes 2D](./character-animation.md)
 
-`createRigFromManifest(manifest, resolvePart?, options?)` devuelve `rig` (`Rig2D`) y `poses` (`PosePlayer`). Vincula un nodo a un `Bone2D` con `rig.attach(name, node)`. Usa `poses.transitionTo(name, { durationMs })` para poses y `poses.play(name, { blendMs })` para clips.
+`createRigFromManifest(manifest, resolvePart?, options?)` devuelve `rig` (`Rig2D`) y `poses` (`PosePlayer`). Vincula un nodo a un `Bone2D` con `rig.attach(name, node)`. Usa `poses.transitionTo(name, { durationMs })` para poses y `poses.play(name, { blendMs })` para clips. Si `durationMs` o `blendMs` no es finito, la llamada devuelve `false` sin interrumpir la reproducción.
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`

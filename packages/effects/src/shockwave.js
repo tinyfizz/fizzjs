@@ -73,7 +73,7 @@ export class Shockwave2D extends Node2D {
     slot.lineWidth = Math.max(0.5, options.lineWidth !== undefined ? options.lineWidth : 8);
     slot.startAlpha = Math.max(0, Math.min(1, options.startAlpha !== undefined ? options.startAlpha : 0.9));
     slot.life = 0;
-    slot.durationMs = Math.max(16, options.durationMs !== undefined ? options.durationMs : 380);
+    slot.durationMs = Math.max(16, Number.isFinite(options.durationMs) ? options.durationMs : 380);
     slot.blendMode = options.blendMode === 'lighter' ? 'lighter' : 'source-over';
     slot.easing = options.easing || 'cubicOut';
     slot.glow = options.glow !== undefined ? Boolean(options.glow) : true;

@@ -283,3 +283,31 @@ test('Station prioritizes native input when a container presents a canvas constr
   host.dispose();
   assert.equal(touch, null);
 });
+
+for (const [name, make] of [...nativeHosts, ['bridge', (dy) => createStationBridgeHost({ canvas: {} }, { dy, window: null })]]) {
+  test(name + ' adopts known 0.8 saves and preserves literal tildes and unrelated keys', (t) => {
+    const map = new Map([
+      ['level', '17'], ['foreign', '22'], ['demo:name', '~hero'], ['demo:literal', '~~'],
+      ['demo:level', '5'], ['demo:new', '1'], ['demo:', '["demo:new"]'], ['other:level', '2'],
+    ]);
+    const api = {
+      createCanvas: () => ({}),
+      getStorageSync: (key) => map.get(key) ?? '',
+      setStorageSync: (key, value) => map.set(key, value),
+      removeStorageSync: (key) => map.delete(key),
+    };
+    const host = make(api);
+    t.after(() => host.dispose());
+    assert.equal(createStorage(host).get('level'), null);
+    const legacyKeys = ['level', 'level'];
+    assert.equal(createStorage(host, { legacyKeys }).getJSON('level'), 17);
+    assert.equal(createStorage(host).get('level'), '17');
+    createStorage(host).clear();
+    assert.equal(createStorage(host, { legacyKeys }).get('level'), null);
+    const demo = createStorage(host, { namespace: 'demo', legacyKeys: ['name', 'literal', 'level'] });
+    assert.equal(demo.get('name'), '~hero');
+    assert.equal(demo.get('literal'), '~~');
+    createStorage(host, { namespace: 'demo' }).clear();
+    assert.deepEqual([...map], [['foreign', '22'], ['other:level', '2']]);
+  });
+}

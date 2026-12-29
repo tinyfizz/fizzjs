@@ -14,6 +14,7 @@ export function createJuice(scene, options = {}) {
   const targetLayer = options.layer === 'hud' && scene.hud ? scene.hud : scene;
   targetLayer.add(particles);
   const shakes = new WeakMap();
+  const pops = new WeakMap();
 
   return {
     particles,
@@ -25,13 +26,15 @@ export function createJuice(scene, options = {}) {
       const pressMs = options.pressMs || 65;
       const recoverMs = options.durationMs || 240;
 
-      scene.tweens.killOf(node);
-      scene.tweens
-        .to(node, { scaleX: peakX, scaleY: peakY }, pressMs, Ease.quadOut)
-        .onComplete(() => {
-          if (node._destroyed) return;
-          scene.tweens.to(node, { scaleX: 1, scaleY: 1 }, recoverMs, Ease.elasticOut);
-        });
+      pops.get(node)?.cancel();
+      const press = scene.tweens.to(node, { scaleX: peakX, scaleY: peakY }, pressMs, Ease.quadOut);
+      pops.set(node, press);
+      press.onComplete(() => {
+        if (node.destroyed) return;
+        const recover = scene.tweens.to(node, { scaleX: 1, scaleY: 1 }, recoverMs, Ease.elasticOut);
+        pops.set(node, recover);
+        recover.onComplete(() => pops.delete(node));
+      });
     },
 
     shake(target, intensity = 6, durationMs = 140) {
@@ -43,7 +46,7 @@ export function createJuice(scene, options = {}) {
       if (!scene.tweens || target.destroyed) return;
       const previous = shakes.get(target);
       const origin = previous?.handle?.active ? previous.origin : (target.x || 0);
-      scene.tweens.killOf(target);
+      previous?.handle.cancel();
       const state = { origin, handle: null };
       shakes.set(target, state);
       const move = (x, fraction, ease, next) => {

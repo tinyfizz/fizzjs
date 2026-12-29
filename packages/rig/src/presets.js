@@ -105,6 +105,7 @@ export function createRunClip(options = {}) {
   const bounce = num(options.bounce, 14) * ex;
   const lean = num(options.lean, 0.16) * ex;
   const headCounter = -lean * 0.45;
+  const headTilt = num(options.headTilt, 0.04) * ex;
   const tailSwing = num(options.tailSwing, 0.28) * ex;
   const armSign = options.sameSideArms ? 1 : -1;
 
@@ -116,7 +117,7 @@ export function createRunClip(options = {}) {
         t: 0,
         bones: {
           [b.body]: { y: 2, rotation: lean, scaleX: 1.04, scaleY: 0.96 },
-          [b.head]: { rotation: headCounter - 0.04 * ex },
+          [b.head]: { rotation: headCounter - headTilt },
           [b.leftLeg]: { rotation: stride },
           [b.rightLeg]: { rotation: -stride },
           [b.leftArm]: { rotation: armSwing * armSign },
@@ -140,7 +141,7 @@ export function createRunClip(options = {}) {
         t: 0.5,
         bones: {
           [b.body]: { y: 2, rotation: lean, scaleX: 1.04, scaleY: 0.96 },
-          [b.head]: { rotation: headCounter + 0.04 * ex },
+          [b.head]: { rotation: headCounter + headTilt },
           [b.leftLeg]: { rotation: -stride },
           [b.rightLeg]: { rotation: stride },
           [b.leftArm]: { rotation: -armSwing * armSign },

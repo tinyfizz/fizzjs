@@ -200,3 +200,10 @@ test('rich text font changes invalidate segment widths and parent layout', () =>
   rich._drawSelf(ctx);
   assert.equal(rich.width, 56);
 });
+
+test('negative dead zones cannot move a neutral gamepad', () => {
+  const input = createInput({ getGamepad: () => ({ connected: true, axes: [0, 0] }) }, { deadZone: -1 });
+  const { direction, x, y } = input.read();
+  assert.deepEqual([direction, x, y], [null, 0, 0]);
+  input.dispose();
+});

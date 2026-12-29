@@ -10,6 +10,8 @@ Use dimensões de projeto positivas e finitas. Até `advanceTicks(0)` exige um r
 
 Sem valor padrão, `getJSON<T>(key)` retorna `T | null`. Defina `maxPoints` e `bubbleCount` na criação. É possível alterar `lineCount` depois.
 
+Para migrar dados da v0.8, inclua em `legacyKeys` apenas as chaves do jogo. Sem `namespace`, `createStorage(host, { legacyKeys: ['score'] })` move a chave sem prefixo para `fizzjs:` e preserva o valor de destino se já existir. Informe o espaço de nomes original para indexar as chaves usadas por `clear()` em ambientes sem enumeração.
+
 ## 1. HostAdapter
 
 Separe a entrada, o áudio e o agendamento de quadros da lógica do jogo.
@@ -89,7 +91,7 @@ export interface AppOptions {
 Monte a cena com `app.mount(scene)` e inicie com `start()`. `pause()` cancela os toques ativos e `resume()` retoma a execução. Use `app.on` para observar mudanças de tamanho e área segura.
 
 - `EventBus` → `on` / `once` / `off` / `emit` / `clear`
-- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)`
+- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)` Se o atraso ou o intervalo não for finito, o método retorna um identificador inativo.
 - `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
 - `createRng(seed)` → `next` / `range` / `int`
 
@@ -158,7 +160,7 @@ Use `juice.particles.clearEffects()` ao reiniciar para limpar partículas e text
 
 `@tinyfizz/fizzjs-rig` · [Animação de personagens 2D](./character-animation.md)
 
-`createRigFromManifest(manifest, resolvePart?, options?)` retorna `rig` (`Rig2D`) e `poses` (`PosePlayer`). Vincule um nó a um `Bone2D` com `rig.attach(name, node)`. Use `poses.transitionTo(name, { durationMs })` para poses e `poses.play(name, { blendMs })` para clipes.
+`createRigFromManifest(manifest, resolvePart?, options?)` retorna `rig` (`Rig2D`) e `poses` (`PosePlayer`). Vincule um nó a um `Bone2D` com `rig.attach(name, node)`. Use `poses.transitionTo(name, { durationMs })` para poses e `poses.play(name, { blendMs })` para clipes. Se `durationMs` ou `blendMs` não for finito, a chamada retorna `false` sem interromper a reprodução.
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`

@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listFilesRecursive, measureBundles } from './footprint.mjs';
 import { extensionCatalog } from './workspaces.mjs';
-import { checkImports, packageAnalysis } from './extension-contracts.mjs';
-import { validPackageName } from '../skills/fizzjs/scripts/package-spec.mjs';
+import { checkImports, packageAnalysis, stripComments } from './extension-contracts.mjs';
+import { boundedRange, sdkPeerRange, validPackageName } from '../skills/fizzjs/scripts/package-spec.mjs';
 import { bridgeMatrix } from './bridge-consumers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,7 +15,8 @@ const ROOT = path.resolve(__dirname, '..');
 const catalog = extensionCatalog(ROOT);
 const extensions = catalog.map((entry) => entry.dir);
 const sources = ['src', ...extensions.map((dir) => dir + '/src')];
-const publicPaths = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).exports)
+const sdk = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const publicPaths = new Set(Object.keys(sdk.exports)
   .filter((key) => key.startsWith('./')).map((key) => 'fizzjs' + key.slice(1)));
 
 const FORBIDDEN_PATTERNS = [
@@ -36,18 +37,7 @@ const FORBIDDEN_PATTERNS = [
   { name: 'parentNode', regex: /\bparentNode\b/g },
   { name: 'non-contract canvasX/Y', regex: /\bcanvas[XY]\b/g },
   { name: 'localStorage', regex: /\blocalStorage\b/g },
-  {
-    name: 'unsupported advanced blend mode',
-    regex: /['"](?:screen|multiply|overlay|darken|lighten|color-dodge|color-burn|hard-light|soft-light|difference|exclusion|hue|saturation|color|luminosity)['"]/g,
-    matchLine: /globalCompositeOperation|blendMode/,
-  },
 ];
-
-function stripComments(source) {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:\\])\/\/.*$/gm, '$1');
-}
 
 function listJsFiles(relDir) {
   return listFilesRecursive(ROOT, relDir, '.js');
@@ -65,17 +55,6 @@ const hostExceptions = new Map([
 function checkForbidden(fileLabel, code, skipRules = null) {
   for (const rule of FORBIDDEN_PATTERNS) {
     if (skipRules && skipRules.has(rule.name)) continue;
-    if (rule.matchLine) {
-      const lines = code.split('\n');
-      for (let i = 0; i < lines.length; i++) {
-        rule.regex.lastIndex = 0;
-        if (rule.matchLine.test(lines[i]) && rule.regex.test(lines[i])) {
-          console.error(`  [FAIL] ${fileLabel}:${i + 1} violates "${rule.name}"`);
-          errors += 1;
-        }
-      }
-      continue;
-    }
     rule.regex.lastIndex = 0;
     if (rule.regex.test(code)) {
       console.error(`  [FAIL] ${fileLabel} violates "${rule.name}"`);
@@ -96,7 +75,7 @@ for (const dir of sources) {
     const rel = path.relative(ROOT, file).split(path.sep).join('/');
     const code = fs.readFileSync(file, 'utf8');
     if (rel.endsWith('.js') && !rel.startsWith('src/host/')) {
-      checkForbidden(rel, stripComments(code), hostExceptions.get(rel));
+      checkForbidden(rel, stripComments(policy.analysis.tree(file)), hostExceptions.get(rel));
     }
     for (const issue of checkImports(rel, code, dir, publicPaths, policy)) {
       console.error('  [FAIL] ' + issue);
@@ -139,10 +118,10 @@ for (const relPkg of pkgJsonPaths) {
   }
   const bridge = pkg.fizzjsExtension?.kind === 'bridge';
   const thirdParty = peers.filter((name) => name !== 'fizzjs');
-  const invalid = !/^>=\d+\.\d+\.\d+ <\d+\.\d+\.\d+$/.test(pkg.peerDependencies?.fizzjs) ||
+  const invalid = pkg.peerDependencies?.fizzjs !== sdkPeerRange(sdk.version) ||
     (bridge ? thirdParty.length === 0 : thirdParty.length > 0) ||
     thirdParty.some((name) => name.startsWith('@tinyfizz/fizzjs-') ||
-      !validPackageName(name) || !/^>=\d+\.\d+\.\d+ <\d+\.\d+\.\d+$/.test(pkg.peerDependencies[name]));
+      !validPackageName(name) || !boundedRange(pkg.peerDependencies[name]));
   if (relPkg === 'package.json' ? peers.length > 0 : invalid) {
     console.error(`  [FAIL] ${relPkg} invalid peers. Only bridges can declare bounded third-party peers`);
     errors += 1;

@@ -35,6 +35,7 @@ const rows = {
 
   'idle.title': ['Sun Orchard', '阳光果园', '太陽の果樹園', '햇살 과수원', 'Huerto solar', 'Pomar solar'],
   'idle.hint': ['Collect suns. Trees earn more each second.', '点击收集阳光，种树后每秒都有收获。', '太陽を集めて木を植えると毎秒収穫。', '햇살을 모아 나무를 심으면 매초 수확해요.', 'Recoge soles. Los árboles generan más.', 'Colete sóis. Árvores geram mais.'],
+  unsaved: ['Unsaved', '未保存', '未保存', '저장 안 됨', 'Sin guardar', 'Não salvo'],
   income: ['Suns {suns} · +{trees}/s', '阳光 {suns} · 每秒 +{trees}', '太陽 {suns} · 毎秒 +{trees}', '햇살 {suns} · 초당 +{trees}', 'Soles {suns} · +{trees}/s', 'Sóis {suns} · +{trees}/s'],
   tree: ['Plant tree · {cost} suns', '种树 · {cost} 阳光', '木を植える · 太陽 {cost}', '나무 심기 · 햇살 {cost}', 'Plantar · {cost} soles', 'Plantar · {cost} sóis'],
 

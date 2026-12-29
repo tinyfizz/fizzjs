@@ -24,7 +24,7 @@ function pickDirection(x, y) {
 }
 
 export function createInput(host, options = {}) {
-  const deadZone = Number.isFinite(options.deadZone) ? options.deadZone : 0.15;
+  const deadZone = Number.isFinite(options.deadZone) && options.deadZone >= 0 ? options.deadZone : 0.15;
   const gamepadIndex = options.gamepadIndex !== undefined ? options.gamepadIndex : 0;
   const keyMap = {
     up: (options.keyMap && options.keyMap.up) || DEFAULT_KEY_MAP.up,
