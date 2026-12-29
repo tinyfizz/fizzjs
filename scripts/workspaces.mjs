@@ -60,3 +60,7 @@ export function extensionCatalog(root) {
     return { dir, name: pkg.name, version: pkg.version, kind, demo, peers: pkg.peerDependencies, entries: catalog };
   });
 }
+
+export function catalogJson(sdkVersion, packages) {
+  return JSON.stringify({ schemaVersion: 2, sdkVersion, packages }, null, 2) + '\n';
+}

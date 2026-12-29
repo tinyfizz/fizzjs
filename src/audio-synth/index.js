@@ -36,7 +36,7 @@ export function createMetronome(bpm = 120, onBeat) {
       return (elapsedMs % beatMs) / beatMs;
     },
     update(dtMs) {
-      if (dtMs <= 0) return false;
+      if (!Number.isFinite(dtMs) || dtMs <= 0) return false;
       elapsedMs += dtMs;
       const nextBeat = Math.floor(elapsedMs / beatMs);
       if (nextBeat > beat) {
@@ -59,8 +59,10 @@ export function createAudioSynth(options = {}) {
   const ownsContext = !options.audioContext;
   let ctx = options.audioContext || null;
   let muted = Boolean(options.muted);
+  let disposed = false;
 
   const ensureContext = () => {
+    if (disposed) return null;
     if (ctx) return ctx;
     if (typeof AudioCtx === 'function') {
       try {
@@ -73,25 +75,28 @@ export function createAudioSynth(options = {}) {
   };
 
   const playTone = (freqOrNote, options = {}) => {
-    if (muted) return false;
+    if (muted || disposed) return false;
+    const { volume = 0.25, durationMs = 140, attackMs = 8, endFreq } = options;
+    const freq = noteToFreq(freqOrNote);
+    if (!Number.isFinite(freq) || freq <= 0 || !Number.isFinite(volume) || volume <= 0 ||
+        !Number.isFinite(durationMs) || !Number.isFinite(attackMs) ||
+        (endFreq !== undefined && !Number.isFinite(endFreq))) return false;
     const ac = ensureContext();
     if (!ac || typeof ac.createOscillator !== 'function' || typeof ac.createGain !== 'function') {
       return false;
     }
-    const freq = noteToFreq(freqOrNote);
     const now = typeof ac.currentTime === 'number' ? ac.currentTime : 0;
-    const dur = Math.max(0.02, (options.durationMs !== undefined ? options.durationMs : 140) * 0.001);
-    const attack = Math.max(0.002, (options.attackMs !== undefined ? options.attackMs : 8) * 0.001);
-    const vol = options.volume !== undefined ? options.volume : 0.25;
+    const dur = Math.max(0.02, durationMs * 0.001);
+    const attack = Math.min(dur - 0.002, Math.max(0.002, attackMs * 0.001));
     const osc = ac.createOscillator();
     const gain = ac.createGain();
     osc.type = options.type || 'sine';
     osc.frequency.setValueAtTime(freq, now);
-    if (options.endFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, options.endFreq), now + dur);
+    if (endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
     }
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + attack);
+    gain.gain.linearRampToValueAtTime(volume, now + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(gain);
     gain.connect(ac.destination);
@@ -107,7 +112,7 @@ export function createAudioSynth(options = {}) {
 
   return {
     get isSupported() {
-      return Boolean(ctx || typeof AudioCtx === 'function');
+      return !disposed && Boolean(ctx || typeof AudioCtx === 'function');
     },
     setMuted(v) {
       muted = Boolean(v);
@@ -145,8 +150,10 @@ export function createAudioSynth(options = {}) {
       return false;
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       if (ownsContext && ctx && typeof ctx.close === 'function') {
-        try { ctx.close(); } catch (_err) {}
+        try { ctx.close()?.catch?.(() => {}); } catch (_err) {}
       }
       ctx = null;
     },

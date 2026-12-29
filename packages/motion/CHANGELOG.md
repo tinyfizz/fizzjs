@@ -4,7 +4,10 @@ All notable changes to `@tinyfizz/fizzjs-motion` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - Unreleased
+
+### Fixed
+- Ignore invalid time deltas and guard spring and sprite updates against non-finite values.
 
 ### Changed
 - Preserve both paperdoll slots when an attempted cross-app transfer fails.

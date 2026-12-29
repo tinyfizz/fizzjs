@@ -2,6 +2,10 @@
 
 import { Node2D } from 'fizzjs/2d';
 
+function finite(value, fallback) {
+  return Number.isFinite(value) ? value : fallback;
+}
+
 export class SpringHandle {
   constructor(item) {
     this._item = item;
@@ -33,14 +37,14 @@ export class SpringManager {
 
   to(target, props, options = {}) {
     if (!target || !props) return new SpringHandle({ cancelled: true, done: true, callbacks: [] });
-    const stiffness = options.stiffness !== undefined ? Math.max(1, options.stiffness) : 240;
-    const damping = options.damping !== undefined ? Math.max(0.1, options.damping) : 18;
-    const mass = options.mass !== undefined ? Math.max(0.1, options.mass) : 1;
-    const epsilon = options.epsilon !== undefined ? Math.max(1e-4, options.epsilon) : 0.05;
+    const stiffness = Math.max(1, finite(options.stiffness, 240));
+    const damping = Math.max(0.1, finite(options.damping, 18));
+    const mass = Math.max(0.1, finite(options.mass, 1));
+    const epsilon = Math.max(1e-4, finite(options.epsilon, 0.05));
 
     const rawKeys = Object.keys(props);
     const keys = [];
-    const channels = {};
+    const channels = Object.create(null);
     for (let i = 0; i < rawKeys.length; i++) {
       const k = rawKeys[i];
       const goal = Number(props[k]);
@@ -104,7 +108,7 @@ export class SpringManager {
   }
 
   update(dtMs) {
-    if (this._items.length === 0 || dtMs <= 0) return;
+    if (this._items.length === 0 || !Number.isFinite(dtMs) || dtMs <= 0) return;
     const gen = this._generation;
     const dt = Math.min(dtMs, 100) * 0.001;
 
@@ -231,20 +235,21 @@ export function squashStretch(node, springs, options = {}) {
 
 export function createMicroMotion(target, options = {}) {
   const mode = options.mode || 'breathe'; // 'breathe' | 'bob' | 'wobble' | 'tailWag' | 'blink'
-  const speed = options.speed !== undefined ? options.speed : (mode === 'blink' ? 0.0005 : 0.004);
-  const amplitude = options.amplitude !== undefined ? options.amplitude : (mode === 'bob' ? 6 : mode === 'wobble' || mode === 'tailWag' ? 0.12 : 0.04);
-  const baseScaleX = options.baseScaleX !== undefined ? options.baseScaleX : (target.scaleX !== undefined ? target.scaleX : 1);
-  const baseScaleY = options.baseScaleY !== undefined ? options.baseScaleY : (target.scaleY !== undefined ? target.scaleY : 1);
-  const baseY = options.baseY !== undefined ? options.baseY : (target.y || 0);
-  const baseRotation = options.baseRotation !== undefined ? options.baseRotation : (target.rotation || 0);
-  let phase = options.phase || 0;
+  const speed = finite(options.speed, mode === 'blink' ? 0.0005 : 0.004);
+  const amplitude = finite(options.amplitude, mode === 'bob' ? 6 : mode === 'wobble' || mode === 'tailWag' ? 0.12 : 0.04);
+  const baseScaleX = finite(options.baseScaleX, finite(target.scaleX, 1));
+  const baseScaleY = finite(options.baseScaleY, finite(target.scaleY, 1));
+  const baseY = finite(options.baseY, finite(target.y, 0));
+  const baseRotation = finite(options.baseRotation, finite(target.rotation, 0));
+  const initialPhase = finite(options.phase, 0);
+  let phase = initialPhase;
   let active = true;
 
   return {
     get phase() { return phase; },
     get active() { return active; },
     update(dtMs) {
-      if (!active || !target || target.destroyed || dtMs <= 0) return;
+      if (!active || !target || target.destroyed || !Number.isFinite(dtMs) || dtMs <= 0) return;
       phase += dtMs * speed;
       const wave = Math.sin(phase);
       if (mode === 'breathe') {
@@ -261,7 +266,7 @@ export function createMicroMotion(target, options = {}) {
     },
     reset() {
       if (!target) return;
-      phase = options.phase || 0;
+      phase = initialPhase;
       if (mode === 'breathe' || mode === 'blink') {
         target.scaleX = baseScaleX;
         target.scaleY = baseScaleY;
@@ -316,24 +321,24 @@ export class SpriteAnimator {
   }
 
   update(dtMs) {
-    if (!this._playing || dtMs <= 0) return this.currentFrame;
+    if (!this._playing || !Number.isFinite(dtMs) || dtMs <= 0) return this.currentFrame;
     const clip = this.clips[this.currentClip];
     if (!clip || clip.frames.length === 0) return null;
-    const frameMs = 1000 / Math.max(1, clip.fps || 12);
-    this._elapsedMs += dtMs;
-    while (this._elapsedMs >= frameMs) {
-      this._elapsedMs -= frameMs;
-      if (this.frameIndex + 1 < clip.frames.length) {
-        this.frameIndex += 1;
-      } else if (this._loop) {
-        this.frameIndex = 0;
-      } else {
-        this._playing = false;
-        const callback = this._onComplete;
-        this._onComplete = null;
-        if (callback) callback(this.currentClip);
-        break;
-      }
+    const frameMs = 1000 / Math.max(1, finite(clip.fps, 12) || 12);
+    const count = clip.frames.length;
+    // Skip whole cycles in constant time, retaining the partial frame.
+    const elapsed = this._elapsedMs + dtMs;
+    const time = this._loop ? elapsed % (frameMs * count) : elapsed;
+    const frames = Math.floor(time / frameMs + 1e-12);
+    const next = this.frameIndex + frames;
+    if (!this._loop && next >= count) {
+      this.frameIndex = count - 1;
+      const callback = this._onComplete;
+      this.stop();
+      if (callback) callback(this.currentClip);
+    } else {
+      this._elapsedMs = Math.max(0, time - frames * frameMs);
+      this.frameIndex = next % count;
     }
     return this.currentFrame;
   }

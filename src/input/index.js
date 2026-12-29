@@ -10,6 +10,7 @@ const DEFAULT_KEY_MAP = {
 };
 
 function applyDeadZone(v, dz) {
+  if (!Number.isFinite(v)) return 0;
   const av = Math.abs(v);
   if (av < dz) return 0;
   const scaled = (av - dz) / Math.max(0.001, 1 - dz);
@@ -23,7 +24,7 @@ function pickDirection(x, y) {
 }
 
 export function createInput(host, options = {}) {
-  const deadZone = options.deadZone !== undefined ? options.deadZone : 0.15;
+  const deadZone = Number.isFinite(options.deadZone) ? options.deadZone : 0.15;
   const gamepadIndex = options.gamepadIndex !== undefined ? options.gamepadIndex : 0;
   const keyMap = {
     up: (options.keyMap && options.keyMap.up) || DEFAULT_KEY_MAP.up,

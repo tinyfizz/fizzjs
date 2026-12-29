@@ -1,6 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import { drawBoxSurface, drawRoundedRectPath, normalizeInsets, resolveTexture } from '../2d/draw-utils.js';
+import { drawBoxSurface, drawControlSurface, drawRoundedRectPath, normalizeInsets, resolveTexture } from '../2d/draw-utils.js';
 import { Node2D } from '../2d/node.js';
 import { Stack2D } from '../2d/layout.js';
 import { Text2D } from '../2d/text.js';
@@ -30,6 +30,7 @@ export class Badge2D extends Node2D {
     this.add(this.label);
   }
 
+  get radius() { return this._height * 0.5; }
   get text() { return this.label.text; }
   set text(v) { this.label.text = v; this.markLayoutDirty(); }
 
@@ -78,14 +79,29 @@ export class Badge2D extends Node2D {
     const w = this._width;
     const h = this._height;
     if (w <= 0 || h <= 0) return;
-    drawBoxSurface(ctx, -w * this._anchor[0], -h * this._anchor[1], w, h, {
-      fill: this.fill,
-      stroke: this.stroke,
-      strokeWidth: this.strokeWidth,
-      radius: h * 0.5,
-      gloss: this.gloss,
-    });
+    drawBoxSurface(ctx, -w * this._anchor[0], -h * this._anchor[1], w, h, this);
   }
+}
+
+// Each label has one cache entry. Changing the available width only refits the font.
+function labelMetrics(cache, ctx, text, size, family, weight, limit = 0) {
+  if (cache.ctx !== ctx || cache.text !== text || cache.size !== size || cache.family !== family) {
+    cache.ctx = ctx;
+    cache.text = text;
+    cache.size = size;
+    cache.family = family;
+    cache.font = `${weight} ${size}px ${family}`;
+    if (ctx) ctx.font = cache.font;
+    cache.width = typeof ctx?.measureText === 'function' ? ctx.measureText(text).width : text.length * size * 0.65;
+    cache.limit = -1;
+  }
+  if (cache.limit !== limit) {
+    cache.limit = limit;
+    cache.fitted = limit > 0 && cache.width > limit
+      ? `${weight} ${Math.max(10, Math.floor(size * limit / cache.width))}px ${family}`
+      : cache.font;
+  }
+  return cache;
 }
 
 export class IconButton2D extends Node2D {
@@ -97,8 +113,8 @@ export class IconButton2D extends Node2D {
     this.icon = props.icon || null; // ImageLike | texture key | (ctx, cx, cy, r) => void
     this.iconSize = props.iconSize || 34;
     this.fill = props.fill !== undefined ? props.fill : 'rgba(30, 41, 82, 0.88)';
-    this.pressedFill = props.pressedFill || 'rgba(51, 65, 115, 0.95)';
-    this.disabledFill = props.disabledFill || '#475569';
+    this.pressedFill = props.pressedFill !== undefined ? props.pressedFill : 'rgba(51, 65, 115, 0.95)';
+    this.disabledFill = props.disabledFill !== undefined ? props.disabledFill : '#475569';
     this.stroke = props.stroke !== undefined ? props.stroke : 'rgba(148, 163, 184, 0.35)';
     this.strokeWidth = props.strokeWidth !== undefined ? props.strokeWidth : 1.5;
     this.radius = props.radius !== undefined ? props.radius : 18;
@@ -111,6 +127,9 @@ export class IconButton2D extends Node2D {
     this.subtitleFontSize = props.subtitleFontSize || 14;
     this.fontFamily = props.fontFamily || '';
     this.pressedScale = props.pressedScale !== undefined ? props.pressedScale : 0.95;
+    this._titleMetrics = {};
+    this._subtitleMetrics = {};
+    this._badgeMetrics = {};
     this._disabled = Boolean(props.disabled);
     this._pressed = false;
     this._activePointerId = null;
@@ -143,15 +162,10 @@ export class IconButton2D extends Node2D {
   _measure(ctx, maxWidth = 0) {
     const scene = this._getScene();
     const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
-    let textW = 0;
-    if (this.title) {
-      if (ctx) ctx.font = `bold ${this.fontSize}px ${fam}`;
-      textW = Math.max(textW, ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this.title).width : this.title.length * this.fontSize * 0.65);
-    }
-    if (this.subtitle) {
-      if (ctx) ctx.font = `${this.subtitleFontSize}px ${fam}`;
-      textW = Math.max(textW, ctx && typeof ctx.measureText === 'function' ? ctx.measureText(this.subtitle).width : this.subtitle.length * this.subtitleFontSize * 0.65);
-    }
+    const textW = Math.max(
+      this.title ? labelMetrics(this._titleMetrics, ctx, this.title, this.fontSize, fam, 'bold').width : 0,
+      this.subtitle ? labelMetrics(this._subtitleMetrics, ctx, this.subtitle, this.subtitleFontSize, fam, 'normal').width : 0,
+    );
     const iconPad = this.icon ? this.iconSize + 14 : 0;
     const naturalW = textW + iconPad + 32;
     const naturalH = this.subtitle ? this.fontSize + this.subtitleFontSize + 28 : Math.max(this.icon ? this.iconSize + 20 : 0, this.fontSize + 28);
@@ -190,13 +204,8 @@ export class IconButton2D extends Node2D {
     const scene = this._getScene();
     const fam = this.fontFamily || (scene && scene.app && scene.app.fontFamily) || 'sans-serif';
 
-    drawBoxSurface(ctx, dx, dy, w, h, {
-      fill: this._disabled ? this.disabledFill : (this._pressed && this.pressedFill ? this.pressedFill : this.fill),
-      stroke: this.stroke,
-      strokeWidth: this.strokeWidth,
-      radius: this.radius,
-      gloss: this._disabled ? false : this.gloss,
-    });
+    const fill = this._disabled ? this.disabledFill : this._pressed ? this.pressedFill : this.fill;
+    drawControlSurface(ctx, dx, dy, w, h, this, fill, this._disabled);
 
     const hasIcon = Boolean(this.icon);
     const padX = 14;
@@ -208,7 +217,8 @@ export class IconButton2D extends Node2D {
       const icx = dx + padX + ir;
       const icy = dy + h * 0.5;
       if (typeof this.icon === 'function') {
-        this.icon(ctx, icx, icy, ir);
+        ctx.save();
+        try { this.icon(ctx, icx, icy, ir); } finally { ctx.restore(); }
       } else {
         const img = resolveTexture(this.icon, this);
         if (img && (img.width || img.naturalWidth)) {
@@ -222,26 +232,22 @@ export class IconButton2D extends Node2D {
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     const availW = Math.max(20, hasIcon ? w - padX * 2 - this.iconSize - 10 : w - padX * 2);
-    const drawFit = (str, fs, weight, color, yPos) => {
-      let size = fs;
-      ctx.font = `${weight} ${size}px ${fam}`;
-      if (typeof ctx.measureText === 'function') {
-        const tw = ctx.measureText(str).width;
-        if (tw > availW && tw > 0) {
-          size = Math.max(10, Math.floor(size * (availW / tw)));
-          ctx.font = `${weight} ${size}px ${fam}`;
-        }
-      }
-      ctx.fillStyle = color;
-      ctx.fillText(str, textX, yPos);
-    };
-    if (this.title) drawFit(this.title, this.fontSize, 'bold', this.titleColor, dy + (this.subtitle ? h * 0.37 : h * 0.5));
-    if (this.subtitle) drawFit(this.subtitle, this.subtitleFontSize, 'normal', this.subtitleColor, dy + h * 0.68);
+    if (this.title) {
+      ctx.font = labelMetrics(this._titleMetrics, ctx, this.title, this.fontSize, fam, 'bold', availW).fitted;
+      ctx.fillStyle = this.titleColor;
+      ctx.fillText(this.title, textX, dy + (this.subtitle ? h * 0.37 : h * 0.5));
+    }
+    if (this.subtitle) {
+      ctx.font = labelMetrics(this._subtitleMetrics, ctx, this.subtitle, this.subtitleFontSize, fam, 'normal', availW).fitted;
+      ctx.fillStyle = this.subtitleColor;
+      ctx.fillText(this.subtitle, textX, dy + h * 0.68);
+    }
 
     if (this.badge !== null && this.badge !== undefined && this.badge !== '') {
       const bText = String(this.badge);
-      ctx.font = `bold 14px ${fam}`;
-      const btw = typeof ctx.measureText === 'function' ? ctx.measureText(bText).width : bText.length * 8;
+      const metrics = labelMetrics(this._badgeMetrics, ctx, bText, 14, fam, 'bold');
+      ctx.font = metrics.font;
+      const btw = metrics.width;
       const bh = 26;
       const bw = Math.max(bh, btw + 14);
       const bx = dx + w - 4;
@@ -334,13 +340,29 @@ export class RichText2D extends Node2D {
   constructor(props = {}) {
     super(props);
     this._segments = Array.isArray(props.segments) ? props.segments : [];
-    this.fontSize = props.fontSize || 24;
-    this.fontFamily = props.fontFamily || '';
+    this._fontSize = props.fontSize || 24;
+    this._fontFamily = props.fontFamily || '';
     this.defaultColor = props.fill || '#ffffff';
     this.align = props.align || 'center';
     this._segWidths = [];
     this._totalW = 0;
     this._textDirty = true;
+  }
+
+  get fontSize() { return this._fontSize; }
+  set fontSize(value) {
+    if (this._fontSize === value) return;
+    this._fontSize = value;
+    this._textDirty = true;
+    this.markLayoutDirty();
+  }
+
+  get fontFamily() { return this._fontFamily; }
+  set fontFamily(value) {
+    if (this._fontFamily === value) return;
+    this._fontFamily = value;
+    this._textDirty = true;
+    this.markLayoutDirty();
   }
 
   get segments() { return this._segments; }

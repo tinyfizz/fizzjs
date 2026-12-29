@@ -5,11 +5,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sdkBounds } from '../skills/fizzjs/scripts/package-spec.mjs';
 import { extensionCatalog } from './workspaces.mjs';
 import { verifyBridge } from './bridge-consumers.mjs';
 import { buildBridge } from './bridge-build.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const { min, max, previous } = sdkBounds(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fizz-matrix-'));
 const node = process.execPath;
 const tools = path.join(root, 'node_modules');
@@ -20,10 +22,6 @@ const mkdir = (dir) => { fs.mkdirSync(dir, { recursive: true }); return dir; };
 
 function compatibility() {
   const sdk = pack(root);
-  const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json')));
-  const [major, minor] = version.split('.').map(Number);
-  const min = major + '.' + minor + '.0';
-  const max = major + '.' + (minor + 1) + '.0';
   const archives = process.argv.slice(2).filter((arg) => arg.endsWith('.tgz')).map((arg) => path.resolve(arg));
   for (const entry of extensionCatalog(root)) {
     const dir = path.join(root, entry.dir);
@@ -37,7 +35,7 @@ function compatibility() {
     const cwd = install(label + '-current', [sdk, extension]);
     run(node, ['--input-type=module', '-e',
       'for (const name of ' + JSON.stringify(entry.entries.map((route) => route.entry)) + ') await import(name);'], cwd);
-    for (const bad of [major + '.' + (minor - 1) + '.0', max]) {
+    for (const bad of [previous, max].filter(Boolean)) {
       const source = mkdir(path.join(tmp, 'unsupported-' + bad));
       write(path.join(source, 'package.json'), { name: 'fizzjs', version: bad });
       install(label + '-reject-' + bad, [pack(source), extension], true);
@@ -213,7 +211,7 @@ async function scaffolds() {
   `);
   verifyBridge({ ...bridge, dir: real, bridge: pack(real) });
   const bad = mkdir(path.join(tmp, 'unsupported'));
-  write(path.join(bad, 'package.json'), { name: 'fizzjs', version: '0.10.0' });
+  write(path.join(bad, 'package.json'), { name: 'fizzjs', version: max });
   install('reject-sdk', [pack(bad), ...entries, minimum], true);
 }
 

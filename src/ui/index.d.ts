@@ -19,6 +19,8 @@ export declare class Badge2D extends Node2D {
   });
   text: string;
   label: Text2D;
+  padding: [number, number, number, number];
+  readonly radius: number;
   fill: BoxFill;
   stroke: string | null;
   strokeWidth: number;
@@ -54,6 +56,16 @@ export declare class IconButton2D extends Node2D {
   title: string;
   subtitle: string;
   badge: string | number | null;
+  icon: string | ImageLike | ((ctx: Context2DLike, cx: number, cy: number, r: number) => void) | null;
+  iconSize: number;
+  titleColor: string;
+  subtitleColor: string;
+  badgeFill: string;
+  badgeColor: string;
+  fontSize: number;
+  subtitleFontSize: number;
+  fontFamily: string;
+  pressedScale: number;
   disabled: boolean;
   fill: BoxFill;
   pressedFill: BoxFill;
@@ -107,7 +119,7 @@ export declare class RichText2D extends Node2D {
 
 export declare class Toast2D extends Node2D {
   constructor(props?: Node2DProps & {
-    fill?: string;
+    fill?: string | null;
     stroke?: string | null;
     textColor?: string;
     fontSize?: number;

@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The returned `springs` dictionary has a null prototype. Use `Object.keys(springs)` to enumerate targets.
 
 ### Fixed
+- Stabilize heavily damped springs and handle replacement bones and explicit blink targets.
 - Stabilize registration during updates, isolate controller disposal failures and use public node order for outlines. Support FizzJS 0.9.x.
 - Enforce single controller ownership and reapply only active offsets on mid-pose removal.
 - Reject zero and non-finite clip speeds. Start reverse one-shots at the final frame, clamp playback at the endpoint and limit the blend duration to the available playback time.

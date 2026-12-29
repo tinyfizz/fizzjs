@@ -168,12 +168,12 @@ async function ensureScene(nextName) {
     }
 
     currentSceneName = nextName;
-    app.mount(nextScene);
+    app.replaceScene(nextScene);
     signalReadyOnce();
   } catch {
     if (token === switchToken && nextName === 'detail') {
       currentSceneName = 'feed';
-      app.mount(createFeedScene(app));
+      app.replaceScene(createFeedScene(app));
       signalReadyOnce();
     }
   }

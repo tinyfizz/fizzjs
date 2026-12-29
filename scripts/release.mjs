@@ -5,10 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { catalogJson, extensionCatalog } from './workspaces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG_PATH = path.join(ROOT, 'package.json');
-const LOCK_PATH = path.join(ROOT, 'package-lock.json');
+const candidateFiles = ['package.json', 'package-lock.json', 'skills/fizzjs/assets/extensions.json'];
 
 function printUsage() {
   console.log(`Usage: npm run release -- <version|patch|minor|major|current> [options]
@@ -86,6 +87,20 @@ function run(cmd, args, { capture = false, dryRun = false } = {}) {
   }
 }
 
+export function prepareCandidate(root, version, execute) {
+  const files = candidateFiles.map((file) => path.join(root, file));
+  const originals = files.map((file) => readFileSync(file));
+  try {
+    execute('npm', ['version', version, '--no-git-tag-version', '--ignore-scripts']);
+    writeFileSync(files[2], catalogJson(version, extensionCatalog(root)));
+    execute('npm', ['run', 'verify']);
+    return candidateFiles;
+  } catch (error) {
+    files.forEach((file, i) => writeFileSync(file, originals[i]));
+    throw error;
+  }
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help || !opts.target) {
@@ -122,30 +137,18 @@ function main() {
   }
 
   // Verify the actual candidate before committing or pushing anything.
-  const original = readFileSync(PKG_PATH, 'utf8');
-  const originalLock = readFileSync(LOCK_PATH, 'utf8');
   const changed = nextVersion !== currentVersion;
-  try {
-    if (changed && !opts.dryRun) {
-      run('npm', ['version', nextVersion, '--no-git-tag-version', '--ignore-scripts']);
-    }
-    run('npm', ['run', 'verify']);
-  } catch (err) {
-    if (changed && !opts.dryRun) {
-      writeFileSync(PKG_PATH, original);
-      writeFileSync(LOCK_PATH, originalLock);
-    }
-    throw err;
-  }
+  if (changed && !opts.dryRun) prepareCandidate(ROOT, nextVersion, run);
+  else run('npm', ['run', 'verify']);
   if (changed) {
-    if (opts.dryRun) console.log(`[dry-run] update package.json version: ${currentVersion} -> ${nextVersion}`);
-    run('git', ['add', 'package.json', 'package-lock.json'], { dryRun: opts.dryRun });
+    if (opts.dryRun) console.log(`[dry-run] update version and extension catalog: ${currentVersion} -> ${nextVersion}`);
+    run('git', ['add', ...candidateFiles], { dryRun: opts.dryRun });
     run('git', ['commit', '-m', `chore: release ${tag}`], { dryRun: opts.dryRun });
   }
 
   // Local publishing must never push a tag triggering the OIDC publisher.
   if (opts.localPublish) {
-    const publishArgs = ['publish', '--access', 'public', '--tag', nextVersion.includes('-') ? 'beta' : 'latest'];
+    const publishArgs = ['publish', '--ignore-scripts', '--access', 'public', '--tag', nextVersion.includes('-') ? 'beta' : 'latest'];
     if (opts.otp) publishArgs.push('--otp', opts.otp);
     run('npm', publishArgs, { dryRun: opts.dryRun });
   } else {
@@ -158,9 +161,11 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (err) {
-  console.error(`\nRelease aborted: ${err.message}`);
-  process.exit(1);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (err) {
+    console.error(`\nRelease aborted: ${err.message}`);
+    process.exit(1);
+  }
 }

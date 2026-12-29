@@ -142,7 +142,7 @@ export function resolveCircleCollision(a, b, restitution = 0.4) {
   const invA = a.static ? 0 : 1 / Math.max(0.0001, ma);
   const invB = b.static ? 0 : 1 / Math.max(0.0001, mb);
   const invSum = invA + invB;
-  if (invSum <= 0) return false;
+  if (!(invSum > 0)) return false;
 
   a.x -= nx * overlap * (invA / invSum);
   a.y -= ny * overlap * (invA / invSum);

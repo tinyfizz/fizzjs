@@ -7,17 +7,17 @@ import 'fizzjs/fsm';
 import 'fizzjs/grid';
 import 'fizzjs/i18n';
 import 'fizzjs/physics';
-import 'fizzjs/storage';
+import { createStorage } from 'fizzjs/storage';
 import { createApp, type Context2DLike, type SafeLayout, type SceneLike } from 'fizzjs/core';
-import { Node2D, Scene2D, Button2D, ProgressBar2D } from 'fizzjs/2d';
-import { createJuice } from 'fizzjs/juice';
+import { Node2D, Scene2D, Button2D, ProgressBar2D, Stack2D, NineSlice } from 'fizzjs/2d';
+import { createJuice, ParticlePool } from 'fizzjs/juice';
 import { createInput } from 'fizzjs/input';
 import { VirtualJoystick2D, DPad2D } from 'fizzjs/input/2d';
 import { createHeadlessHost } from 'fizzjs/host/headless';
 import { createWebHost } from 'fizzjs/host/web';
-import { Badge2D } from 'fizzjs/ui';
+import { Badge2D, IconButton2D } from 'fizzjs/ui';
 import { createSpringManager, Paperdoll2D } from '@tinyfizz/fizzjs-motion';
-import { createHitStop, Trail2D, ScreenFX2D } from '@tinyfizz/fizzjs-effects';
+import { createHitStop, Trail2D, ScreenFX2D, LiquidSurface2D, SpeedLines2D } from '@tinyfizz/fizzjs-effects';
 import {
   Bone2D,
   Rig2D,
@@ -128,3 +128,22 @@ appNone.mount(new Scene2D());
 appNone.mount({ update: createSimulationStep({ physics(dtMs) { dtMs.toFixed(); } }) });
 // @ts-expect-error Unknown phases must be rejected.
 createSimulationStep({ collision() {} });
+
+// Compile nullable reads, public styles and capacity contracts through package exports.
+const saves = createStorage(host);
+const score: number = saves.getJSON('score', 0);
+const maybeScore: number | null = saves.getJSON<number>('score');
+// @ts-expect-error Missing or malformed JSON has no numeric default.
+const missing: number = saves.getJSON<number>('missing');
+new Stack2D({ direction: 'overlay', justify: 'stretch', swipeThreshold: 12 }).shadowOffsetY = 2;
+new Button2D().shadowColor = null;
+new NineSlice().fallbackRadius = 4;
+new DPad2D().stroke = null;
+new VirtualJoystick2D().baseStroke = null;
+new IconButton2D().icon = null;
+new ParticlePool({ alpha: 0.7 }).burst({ x: 1, y: 2, colors: ['red'] as const });
+new SpeedLines2D().lineCount = 32;
+// @ts-expect-error Capacity is set when the trail is constructed.
+new Trail2D().maxPoints = 32;
+// @ts-expect-error Capacity is set when the liquid surface is constructed.
+new LiquidSurface2D().bubbleCount = 10;

@@ -210,9 +210,14 @@ export class Node2D {
     return this;
   }
 
-  _removeHandler(list, fn) {
+  // Replace handler lists on subscription changes so dispatch can iterate a stable snapshot.
+  _removeHandler(key, fn) {
+    const list = this[key];
     const idx = list.indexOf(fn);
-    if (idx !== -1) list.splice(idx, 1);
+    if (idx !== -1) {
+      this[key] = list.slice();
+      this[key].splice(idx, 1);
+    }
     if (
       !this._explicitInteractive &&
       this._tapHandlers.length === 0 &&
@@ -226,28 +231,28 @@ export class Node2D {
     return this;
   }
 
-  _addHandler(list, fn) {
+  _addHandler(key, fn) {
     if (typeof fn === 'function') {
       this.interactive = true;
-      list.push(fn);
+      this[key] = this[key].concat(fn);
     }
     return this;
   }
 
-  onTap(fn) { return this._addHandler(this._tapHandlers, fn); }
-  offTap(fn) { return this._removeHandler(this._tapHandlers, fn); }
-  onPointerDown(fn) { return this._addHandler(this._downHandlers, fn); }
-  offPointerDown(fn) { return this._removeHandler(this._downHandlers, fn); }
-  onPointerUp(fn) { return this._addHandler(this._upHandlers, fn); }
-  offPointerUp(fn) { return this._removeHandler(this._upHandlers, fn); }
-  onDrag(fn) { return this._addHandler(this._dragHandlers, fn); }
-  offDrag(fn) { return this._removeHandler(this._dragHandlers, fn); }
+  onTap(fn) { return this._addHandler('_tapHandlers', fn); }
+  offTap(fn) { return this._removeHandler('_tapHandlers', fn); }
+  onPointerDown(fn) { return this._addHandler('_downHandlers', fn); }
+  offPointerDown(fn) { return this._removeHandler('_downHandlers', fn); }
+  onPointerUp(fn) { return this._addHandler('_upHandlers', fn); }
+  offPointerUp(fn) { return this._removeHandler('_upHandlers', fn); }
+  onDrag(fn) { return this._addHandler('_dragHandlers', fn); }
+  offDrag(fn) { return this._removeHandler('_dragHandlers', fn); }
 
   onSwipe(fn, threshold) {
     if (typeof fn === 'function' && threshold !== undefined) this._swipeThreshold = threshold;
-    return this._addHandler(this._swipeHandlers, fn);
+    return this._addHandler('_swipeHandlers', fn);
   }
-  offSwipe(fn) { return this._removeHandler(this._swipeHandlers, fn); }
+  offSwipe(fn) { return this._removeHandler('_swipeHandlers', fn); }
 
   parentToLocal(px, py) {
     let dx = px - this.x;
@@ -353,7 +358,7 @@ export class Node2D {
 
   _syncLayout(ctx, safeLayout) {
     if (this._layoutDirty) {
-      this._measure(ctx);
+      this._measure(ctx, 0);
       this._layout(ctx, safeLayout);
       this._layoutDirty = false;
     }
@@ -366,10 +371,8 @@ export class Node2D {
   }
 
   updateLayout(ctx = null, safeLayout = null) {
-    const scene = this._getScene();
-    const resolvedCtx = ctx || (scene && scene.app && scene.app.ctx) || null;
-    const resolvedLayout = safeLayout || (scene && scene.app && scene.app.layout) || null;
-    this._syncLayout(resolvedCtx, resolvedLayout);
+    const app = this._getScene()?.app;
+    this._syncLayout(ctx || app?.ctx || null, safeLayout || app?.layout || null);
     return this;
   }
 

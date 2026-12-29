@@ -55,6 +55,7 @@ fizzjs/
 │   ├── core/                   # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader, Scope
 │   ├── 2d/                     # Scene2D (world+hud), Node2D, Layout (SafeBox2D/Stack2D/Grid2D), Rect2D, Circle2D, Button2D, ProgressBar2D, Text2D, Sprite, NineSlice, CustomNode2D, Camera2D
 │   ├── juice/                  # ParticlePool (deterministic, dt-independent) & createJuice feedback presets
+│   ├── extensions/             # createMountScope and createSimulationStep (fizzjs/extensions)
 │   ├── input/                  # Pure keyboard/gamepad (index.js) + 2D touch controls (controls.js -> fizzjs/input/2d)
 │   ├── ui/ dnd/ grid/ fsm/ physics/ storage/ i18n/ audio-synth/  # On-demand zero-DOM toolkits
 │   └── host/                   # Standard platform adapters: web, headless

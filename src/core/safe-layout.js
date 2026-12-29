@@ -15,6 +15,8 @@ function copyRect(r) {
 
 export class SafeLayout {
   constructor(designWidth, designHeight) {
+    if (![designWidth, designHeight].every((n) => Number.isFinite(n) && n > 0)) throw new RangeError('Invalid design size');
+    this._revision = 0;
     this.designWidth = designWidth;
     this.designHeight = designHeight;
     this.logicalWidth = designWidth;
@@ -51,6 +53,7 @@ export class SafeLayout {
   }
 
   updateViewport(logicalWidth, logicalHeight, dpr) {
+    this._revision++;
     const rawDpr = Number(dpr);
     const safeDpr = Number.isFinite(rawDpr) && rawDpr >= 1 ? rawDpr : 1;
     const rawW = Number(logicalWidth);
@@ -70,6 +73,7 @@ export class SafeLayout {
   }
 
   updateSafeArea(snapshot) {
+    this._revision++;
     this._snapshot = snapshot?.safeArea ? {
       safeArea: copyRect(snapshot.safeArea),
       avoidAreas: Array.isArray(snapshot.avoidAreas) ? snapshot.avoidAreas.map(copyRect) : [],
@@ -134,7 +138,6 @@ export class SafeLayout {
     const safe = this.getSafeRect();
     const avoids = this.getAvoidRects();
     const cx = this.designWidth * 0.5;
-    const bandTop = y;
     const bandBottom = y + height;
 
     let leftLimit = safe.left + padding;
@@ -142,13 +145,12 @@ export class SafeLayout {
 
     for (let i = 0; i < avoids.length; i++) {
       const a = avoids[i];
-      if (a.bottom <= bandTop || a.top >= bandBottom) continue;
+      if (a.bottom <= y || a.top >= bandBottom) continue;
       if (a.right <= cx) {
         leftLimit = Math.max(leftLimit, a.right + padding);
       } else if (a.left >= cx) {
         rightLimit = Math.min(rightLimit, a.left - padding);
       } else {
-        // Avoid area overlaps center axis; clamp whichever side gives more room
         const spaceLeft = a.left - leftLimit;
         const spaceRight = rightLimit - a.right;
         if (spaceLeft >= spaceRight) {
@@ -163,7 +165,7 @@ export class SafeLayout {
     return {
       left: cx - halfWidth,
       right: cx + halfWidth,
-      top: bandTop,
+      top: y,
       bottom: bandBottom,
       width: halfWidth * 2,
       height,

@@ -1,6 +1,16 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
+import { createHostAudio } from './host-audio.js';
 import { createHostResources, createNativeStorage } from './host-resources.js';
+
+function finite(value, fallback) {
+  return value != null && Number.isFinite(Number(value)) ? Number(value) : fallback;
+}
+
+function dimension(value, fallback) {
+  const size = finite(value, 0);
+  return size > 0 ? size : fallback;
+}
 
 function resolveMinigameApi(explicitApi) {
   if (explicitApi) return explicitApi;
@@ -33,183 +43,6 @@ function getTouchPoints(e, allowTouchesFallback = false) {
   }];
 }
 
-function createMinigameAudio(api, audioMap, options = {}) {
-  const sfxCache = new Map();
-  const maxSfxCache = options.maxSfxCache !== undefined ? Math.max(1, options.maxSfxCache) : 8;
-  const maxConcurrent = options.maxConcurrentAudio !== undefined ? Math.max(1, options.maxConcurrentAudio) : 9;
-  let bgmCtx = null;
-  let bgmSrc = '';
-  let bgmPlaying = false;
-  let muted = false;
-  let seq = 0;
-
-  let playback = 0;
-  const startBgm = () => {
-    const token = ++playback;
-    const fail = () => { if (token === playback) bgmPlaying = false; };
-    try {
-      const result = bgmCtx.play();
-      if (result && typeof result.catch === 'function') result.catch(fail);
-    } catch (_err) { fail(); }
-  };
-  const watchBgm = (track) => {
-    const end = () => { if (bgmCtx === track) bgmPlaying = false; };
-    track.onEnded?.(end);
-    track.onError?.(end);
-  };
-
-  const resolveSrc = (keyOrUrl) => {
-    if (audioMap && audioMap[keyOrUrl]) return audioMap[keyOrUrl];
-    return keyOrUrl;
-  };
-
-  const countActiveSfx = () => {
-    let n = 0;
-    sfxCache.forEach((e) => { if (e.playing) n += 1; });
-    return n;
-  };
-
-  const destroyEntry = (entry) => {
-    entry.playing = false;
-    try {
-      if (typeof entry.ctx.stop === 'function') entry.ctx.stop();
-      if (typeof entry.ctx.destroy === 'function') entry.ctx.destroy();
-    } catch (_err) {}
-  };
-
-  const evict = (removeFromCache, allowActive) => {
-    let victimKey = null;
-    let victimSeq = Infinity;
-    sfxCache.forEach((e, k) => {
-      if (!removeFromCache && !e.playing) return;
-      if (removeFromCache && !allowActive && e.playing) return;
-      if (e.lastUsed < victimSeq) {
-        victimSeq = e.lastUsed;
-        victimKey = k;
-      }
-    });
-    if (victimKey === null) return false;
-    const victim = sfxCache.get(victimKey);
-    if (removeFromCache) {
-      sfxCache.delete(victimKey);
-      destroyEntry(victim);
-    } else {
-      victim.playing = false;
-      try { if (typeof victim.ctx.stop === 'function') victim.ctx.stop(); } catch (_err) {}
-    }
-    return true;
-  };
-
-  return {
-    playSfx(keyOrUrl, playOpts = {}) {
-      if (muted || !keyOrUrl || typeof api.createInnerAudioContext !== 'function') return;
-      const src = resolveSrc(keyOrUrl);
-      try {
-        let entry = sfxCache.get(src);
-        if (!entry) {
-          if (sfxCache.size >= maxSfxCache) {
-            if (!evict(true, false)) evict(true, true);
-          }
-          const ctx = api.createInnerAudioContext();
-          ctx.src = src;
-          entry = { ctx, playing: false, lastUsed: 0 };
-          if (typeof ctx.onEnded === 'function') ctx.onEnded(() => { entry.playing = false; });
-          if (typeof ctx.onStop === 'function') ctx.onStop(() => { entry.playing = false; });
-          if (typeof ctx.onError === 'function') ctx.onError(() => { entry.playing = false; });
-          sfxCache.set(src, entry);
-        } else {
-          if (typeof entry.ctx.stop === 'function') entry.ctx.stop();
-          if (typeof entry.ctx.seek === 'function') entry.ctx.seek(0);
-          entry.playing = false;
-        }
-        const reservedBgm = bgmCtx && bgmPlaying ? 1 : 0;
-        if (countActiveSfx() + reservedBgm >= maxConcurrent) {
-          evict(false, true);
-          if (countActiveSfx() + reservedBgm >= maxConcurrent) return;
-        }
-        entry.ctx.volume = playOpts.volume !== undefined ? playOpts.volume : 0.7;
-        entry.playing = true;
-        entry.lastUsed = ++seq;
-        entry.ctx.play();
-      } catch (_err) {
-        // Ignore transient native audio errors
-      }
-    },
-
-    playBgm(keyOrUrl, playOpts = {}) {
-      if (!keyOrUrl || typeof api.createInnerAudioContext !== 'function') return;
-      const src = resolveSrc(keyOrUrl);
-      try {
-        if (!bgmCtx || bgmSrc !== src) {
-          this.stopBgm();
-          bgmCtx?.destroy?.();
-          bgmCtx = api.createInnerAudioContext();
-          bgmSrc = src;
-          watchBgm(bgmCtx);
-          bgmCtx.src = src;
-        }
-        bgmPlaying = true;
-        bgmCtx.loop = playOpts.loop !== undefined ? Boolean(playOpts.loop) : true;
-        bgmCtx.volume = playOpts.volume !== undefined ? playOpts.volume : 0.4;
-        if (!muted) {
-          if (countActiveSfx() >= maxConcurrent) evict(false, true);
-          startBgm();
-        }
-      } catch (_err) {
-        // Ignore native BGM errors
-      }
-    },
-
-    stopBgm() {
-      playback += 1;
-      bgmPlaying = false;
-      if (bgmCtx && typeof bgmCtx.stop === 'function') {
-        try {
-          bgmCtx.stop();
-        } catch (_err) {}
-      }
-    },
-
-    setMuted(nextMuted) {
-      muted = Boolean(nextMuted);
-      if (muted) {
-        playback += 1;
-        sfxCache.forEach((e) => {
-          e.playing = false;
-          try {
-            if (typeof e.ctx.stop === 'function') e.ctx.stop();
-          } catch (_err) {}
-        });
-        if (bgmCtx && typeof bgmCtx.pause === 'function') {
-          try {
-            bgmCtx.pause();
-          } catch (_err) {}
-        }
-      } else if (bgmCtx && bgmPlaying && typeof bgmCtx.play === 'function') {
-        try {
-          startBgm();
-        } catch (_err) {}
-      }
-    },
-
-    isMuted() {
-      return muted;
-    },
-
-    dispose() {
-      sfxCache.forEach((e) => destroyEntry(e));
-      sfxCache.clear();
-      if (bgmCtx) {
-        try {
-          if (typeof bgmCtx.stop === 'function') bgmCtx.stop();
-          if (typeof bgmCtx.destroy === 'function') bgmCtx.destroy();
-        } catch (_err) {}
-        bgmCtx = null;
-      }
-    },
-  };
-}
-
 export function createMinigameHost(options = {}) {
   const api = resolveMinigameApi(options.api);
   if (!api) {
@@ -222,7 +55,7 @@ export function createMinigameHost(options = {}) {
   }
 
   const capsuleInsetTop = options.capsuleInsetTop !== undefined ? Boolean(options.capsuleInsetTop) : true;
-  const audio = createMinigameAudio(api, options.audioMap || null, options);
+  const audio = createHostAudio(api, options);
 
   const resizeListeners = new Set();
   const visibilityListeners = new Set();
@@ -230,8 +63,8 @@ export function createMinigameHost(options = {}) {
   const muteListeners = new Set();
   const storage = createNativeStorage(api);
   const resources = createHostResources(audio, resizeListeners, visibilityListeners, pointerListeners, muteListeners);
-  const initialWidth = Number(canvas.width) || 390;
-  const initialHeight = Number(canvas.height) || 844;
+  const initialWidth = dimension(canvas.width, 390);
+  const initialHeight = dimension(canvas.height, 844);
 
   const readSysInfo = () => {
     try {
@@ -249,28 +82,28 @@ export function createMinigameHost(options = {}) {
   let sys = readSysInfo();
 
   const getViewport = () => ({
-    width: Math.max(1, Number(sys.windowWidth) || initialWidth),
-    height: Math.max(1, Number(sys.windowHeight) || initialHeight),
-    dpr: Number(sys.pixelRatio) || 1,
+    width: dimension(sys.windowWidth, initialWidth),
+    height: dimension(sys.windowHeight, initialHeight),
+    dpr: dimension(sys.pixelRatio, 1),
   });
 
   const getSafeArea = () => {
     const vp = getViewport();
     const raw = sys.safeArea || {};
-    const left = Math.max(0, Number(raw.left) || 0);
-    const right = Math.min(vp.width, raw.right !== undefined ? Number(raw.right) : vp.width);
-    let top = Math.max(0, Number(raw.top) || 0);
-    const bottom = Math.min(vp.height, raw.bottom !== undefined ? Number(raw.bottom) : vp.height);
+    const left = Math.min(vp.width, Math.max(0, finite(raw.left, 0)));
+    const right = Math.min(vp.width, finite(raw.right, vp.width));
+    let top = Math.max(0, finite(raw.top, 0));
+    const bottom = Math.max(0, Math.min(vp.height, finite(raw.bottom, vp.height)));
     const avoidAreas = [];
 
     if (typeof api.getMenuButtonBoundingClientRect === 'function') {
       try {
         const menu = api.getMenuButtonBoundingClientRect();
-        if (menu && menu.width > 0 && menu.height > 0) {
-          const mLeft = Number(menu.left) || 0;
-          const mTop = Number(menu.top) || 0;
-          const mRight = menu.right !== undefined ? Number(menu.right) : mLeft + Number(menu.width);
-          const mBottom = menu.bottom !== undefined ? Number(menu.bottom) : mTop + Number(menu.height);
+        if (menu && finite(menu.width, 0) > 0 && finite(menu.height, 0) > 0) {
+          const mLeft = finite(menu.left, 0);
+          const mTop = finite(menu.top, 0);
+          const mRight = finite(menu.right, mLeft + Number(menu.width));
+          const mBottom = finite(menu.bottom, mTop + Number(menu.height));
           avoidAreas.push({ left: mLeft, top: mTop, right: mRight, bottom: mBottom });
           if (capsuleInsetTop && mBottom > 0 && mBottom < vp.height / 3) {
             top = Math.max(top, mBottom + 4);
@@ -306,10 +139,15 @@ export function createMinigameHost(options = {}) {
     resources.bind(api, 'TouchCancel', (e) => emitPointer('cancel', e));
 
     resources.bind(api, 'WindowResize', (res) => {
-      sys = readSysInfo();
-      if (res && res.windowWidth) {
-        sys = { ...sys, windowWidth: res.windowWidth, windowHeight: res.windowHeight };
-      }
+      const latest = readSysInfo();
+      const width = dimension(res?.windowWidth, 0);
+      const height = dimension(res?.windowHeight, 0);
+      // Some platforms report only the changed axis before system info is updated.
+      sys = {
+        ...latest,
+        windowWidth: width || (height && sys.windowWidth) || latest.windowWidth,
+        windowHeight: height || (width && sys.windowHeight) || latest.windowHeight,
+      };
       const vp = getViewport();
       resizeListeners.forEach((fn) => fn(vp));
     });

@@ -7,25 +7,34 @@ const TWO_PI = Math.PI * 2;
 export class SpeedLines2D extends Node2D {
   constructor(props = {}) {
     super({
-      zIndex: props.zIndex !== undefined ? props.zIndex : 960,
-      blendMode: props.blendMode === 'source-over' ? null : 'lighter',
       ...props,
+      zIndex: props.zIndex ?? 960,
+      blendMode: props.blendMode === undefined ? 'lighter' : props.blendMode,
     });
-    this.lineCount = Math.max(8, Math.floor(props.lineCount || 28));
+    this.lineCount = props.lineCount || 28;
     this.color = props.color || '#ffffff';
     this.innerRatio = Math.max(0.18, Math.min(0.85, props.innerRatio !== undefined ? props.innerRatio : 0.42));
     this._life = 0;
     this._duration = 0;
     this._strength = 0;
     this._phase = 0;
+  }
 
-    // Pre-computed deterministic line angles & weights (zero per-frame allocation)
-    this._angles = new Float64Array(this.lineCount);
-    this._weights = new Float64Array(this.lineCount);
-    for (let i = 0; i < this.lineCount; i++) {
-      this._angles[i] = (TWO_PI * i) / this.lineCount + ((i * 37) % 11) * 0.008;
-      this._weights[i] = 0.55 + ((i * 19) % 7) * 0.14;
+  get lineCount() {
+    return this._angles.length;
+  }
+
+  set lineCount(value) {
+    const count = Number.isFinite(value) ? Math.max(8, Math.floor(value)) : 28;
+    if (this._angles?.length === count) return;
+    const angles = new Float64Array(count);
+    const weights = new Float64Array(count);
+    for (let i = 0; i < count; i++) {
+      angles[i] = (TWO_PI * i) / count + ((i * 37) % 11) * 0.008;
+      weights[i] = 0.55 + ((i * 19) % 7) * 0.14;
     }
+    this._angles = angles;
+    this._weights = weights;
   }
 
   get active() {

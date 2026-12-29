@@ -207,7 +207,7 @@ test('Biomechanical presets support natural coordination and goofy comedy overri
   // Natural walk: leftLeg forward (+), leftArm backward (-)
   assert.ok(naturalWalk.keyframes[0].bones.leftLeg.rotation > 0);
   assert.ok(naturalWalk.keyframes[0].bones.leftArm.rotation < 0);
-  // Goofy 同手同脚 walk: leftLeg forward (+), leftArm ALSO forward (+) with exaggeration
+  // Same-side walk moves the left leg and left arm forward together.
   assert.ok(goofyWalk.keyframes[0].bones.leftLeg.rotation > naturalWalk.keyframes[0].bones.leftLeg.rotation);
   assert.ok(goofyWalk.keyframes[0].bones.leftArm.rotation > 0);
 
@@ -529,4 +529,55 @@ test('controllers detach without disposal and teardown survives a throwing contr
   rig.destroy();
   assert.ok(rig.destroyed);
   assert.deepEqual(log, ['broken', 'released']);
+});
+
+test('SpringFollow remains damped through repeated 50ms frames on all channels', () => {
+  const bone = new Bone2D();
+  const spring = new SpringFollow(bone, { damping: 100, stiffness: 200, gravity: 100 });
+  spring.impulse({ x: 200, y: -200, rotation: 4 });
+  spring.update(50);
+  assert.ok(bone.x > 0 && bone.y < 0 && bone.rotation > 0);
+  for (let i = 0; i < 600; i++) spring.update(50);
+  assert.ok(Math.abs(bone.x) < 1e-6);
+  assert.ok(Math.abs(bone.y - 0.5) < 1e-6);
+  assert.ok(Math.abs(bone.rotation) < 1e-6);
+});
+
+test('re-registering a bone replaces the old pose target without detaching it', () => {
+  const rig = new Rig2D({ bones: [{ name: 'tail' }] });
+  const old = rig.getBone('tail');
+  old.x = 10;
+  const next = new Bone2D({ name: 'tail' });
+  rig.registerBone(next).registerBone(next).resetPose().setPose({ tail: { x: 7 } });
+  assert.equal(rig.getBone('tail'), next);
+  assert.equal(next.x, 7);
+  assert.equal(old.parent, rig);
+  assert.equal(old.x, 10);
+});
+
+test('PosePlayer uses only registered names and supports prototype-like names', () => {
+  const rig = new Rig2D({ bones: [{ name: 'body' }] });
+  const player = new PosePlayer(rig);
+  for (const name of ['constructor', '__proto__', 'toString']) {
+    assert.equal(player.transitionTo(name), false);
+    assert.equal(player.play(name), false);
+    player.definePose(name, { body: { x: 3 } });
+    assert.equal(player.transitionTo(name, { durationMs: 0 }), true);
+    assert.equal(rig.getBone('body').x, 3);
+  }
+  assert.equal(player.transitionTo('body'), false);
+});
+
+test('manifest blink accepts explicit nodes without an eyes bone', () => {
+  const openNode = new Node2D();
+  const closedNode = new Node2D();
+  const eyeNode = new Node2D();
+  for (const options of [{ openNode, closedNode }, { eyeNode }]) {
+    const { rig, blink } = createRigFromManifest({ skeleton: [], controllers: { blink: options } });
+    assert.ok(blink);
+    blink.triggerBlink();
+    if (options.eyeNode) assert.equal(eyeNode.scaleY, 0.08);
+    else assert.ok(!openNode.visible && closedNode.visible);
+    rig.destroy();
+  }
 });

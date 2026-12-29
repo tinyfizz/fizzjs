@@ -121,12 +121,8 @@ export function createHitStop(app) {
 // Zero-GC fixed-capacity ring-buffer trail node (extends Node2D)
 export class Trail2D extends Node2D {
   constructor(props = {}) {
-    super({
-      blendMode: props.blendMode === 'source-over' ? null : 'lighter',
-      ...props,
-    });
+    super({ ...props, blendMode: props.blendMode === undefined ? 'lighter' : props.blendMode });
     const cap = Math.max(2, Math.floor(props.maxPoints || 16));
-    this.maxPoints = cap;
     this.lifeMs = Math.max(16, props.lifeMs || 260);
     this.lineWidth = props.lineWidth !== undefined ? props.lineWidth : (props.width !== undefined ? props.width : 12);
     this.color = props.color || '#fde047';
@@ -137,6 +133,10 @@ export class Trail2D extends Node2D {
     this._lifes = new Float64Array(cap);
     this._head = 0;
     this._count = 0;
+  }
+
+  get maxPoints() {
+    return this._xs.length;
   }
 
   push(x, y) {
@@ -221,7 +221,7 @@ export class Trail2D extends Node2D {
 // Full-viewport overlay node (add to scene.hud for flash / vignette / tint)
 export class ScreenFX2D extends Node2D {
   constructor(props = {}) {
-    super({ zIndex: props.zIndex !== undefined ? props.zIndex : 980, ...props });
+    super({ ...props, zIndex: props.zIndex ?? 980 });
     this._flashColor = '#ffffff';
     this._flashAlpha = 0;
     this._flashLife = 0;

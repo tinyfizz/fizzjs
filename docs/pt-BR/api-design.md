@@ -2,6 +2,14 @@
 
 [TypeScript](https://github.com/tinyfizz/fizzjs/blob/main/src) · [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)
 
+## Comportamento e tipos
+
+Use dimensões de projeto positivas e finitas. Até `advanceTicks(0)` exige um relógio manual ocioso. Uma pausa durante um passo fixo preserva o tempo pendente.
+
+`swipeThreshold` usa unidades de projeto. Reutilizar um identificador cancela o pressionamento anterior. Apenas alvos visíveis que continuam na cena após a liberação recebem o toque. A sobreposição aceita `justify: 'stretch'`. O texto flexível se ajusta à largura atribuída e grades sem restrições preservam a largura natural de cada coluna.
+
+Sem valor padrão, `getJSON<T>(key)` retorna `T | null`. Defina `maxPoints` e `bubbleCount` na criação. É possível alterar `lineCount` depois.
+
 ## 1. HostAdapter
 
 Separe a entrada, o áudio e o agendamento de quadros da lógica do jogo.

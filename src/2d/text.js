@@ -29,13 +29,7 @@ function tokenizeLine(str) {
   for (let i = 0; i < str.length; i++) {
     const ch = str[i];
     const code = str.charCodeAt(i);
-    if (ch === ' ' || ch === '\t') {
-      if (buf) {
-        tokens.push(buf);
-        buf = '';
-      }
-      tokens.push(ch);
-    } else if (isCjkCode(code)) {
+    if (ch === ' ' || ch === '\t' || isCjkCode(code)) {
       if (buf) {
         tokens.push(buf);
         buf = '';
@@ -262,13 +256,11 @@ export class Text2D extends Node2D {
   }
 
   _computeMetrics(ctx, constraintW = 0) {
-    const effW = constraintW > 0 ? constraintW : this._lastConstraintW;
     const limitW = this.maxWidth > 0
-      ? (effW > 0 ? Math.min(this.maxWidth, effW) : this.maxWidth)
-      : (this._explicitWidth ? this._width : effW);
+      ? (constraintW > 0 ? Math.min(this.maxWidth, constraintW) : this.maxWidth)
+      : (this._explicitWidth ? this._width : constraintW);
 
-    const s = this._getScene();
-    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
+    const metrics = this._getScene()?.app?.metrics;
     let size = this._explicitFontSize ? this._fontSize : (metrics ? metrics.bodySize : this._fontSize);
     const baseSize = size;
     const minFloor = Math.min(
@@ -283,7 +275,7 @@ export class Text2D extends Node2D {
       this._lines = [];
       this._computedFontSize = size;
       this._lastBaseSize = baseSize;
-      this._lastConstraintW = constraintW > 0 ? constraintW : 0;
+      this._lastConstraintW = constraintW;
       this._textDirty = false;
       if (!this._explicitWidth) this._width = 0;
       if (!this._explicitHeight) this._height = 0;
@@ -338,7 +330,7 @@ export class Text2D extends Node2D {
     this._lines = lines;
     this._computedFontSize = size;
     this._lastBaseSize = baseSize;
-    this._lastConstraintW = constraintW > 0 ? constraintW : 0;
+    this._lastConstraintW = constraintW;
     this._textDirty = false;
 
     if (!this._explicitWidth) {
@@ -349,7 +341,7 @@ export class Text2D extends Node2D {
     }
   }
 
-  _measure(ctx, maxWidth = 0) {
+  _measure(ctx, maxWidth = this._lastConstraintW) {
     const curBase = this.fontSize;
     if (this._textDirty || this._layoutDirty || maxWidth !== this._lastConstraintW || curBase !== this._lastBaseSize) {
       this._computeMetrics(ctx, maxWidth);

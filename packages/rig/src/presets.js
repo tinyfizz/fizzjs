@@ -21,7 +21,7 @@ function num(value, fallback) {
 /**
  * Biomechanically coordinated walk cycle with cartoon comedy controls.
  * - Default (`sameSideArms: false`): natural opposite arm-to-leg phase & double-frequency torso bounce.
- * - Comedy (`sameSideArms: true`): hilarious "同手同脚" synchronized arm-and-leg march!
+ * - Comedy (`sameSideArms: true`): synchronized same-side arm-and-leg march.
  * - `exaggeration`: scales stride, bounce, arm swing, and head/tail swagger cleanly.
  */
 export function createWalkClip(options = {}) {

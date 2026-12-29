@@ -9,6 +9,10 @@ import { Node2D } from './node.js';
 
 const TAP_MAX_MOVE = 24;
 
+function isVisible(node) {
+  return node._visible && !node._destroyed;
+}
+
 export class Scene2D extends Node2D {
   constructor(props = {}) {
     super(props);
@@ -77,10 +81,11 @@ export class Scene2D extends Node2D {
     return false;
   }
 
-  _cancelPointersForNode(node, immediate = false) {
+  _cancelPointersForNode(node, immediate = false, pointerId) {
     if (!this._activePointers.size) return;
     const cancelled = [];
     for (const [id, point] of this._activePointers) {
+      if (pointerId !== undefined && id !== pointerId) continue;
       let cur = point.target;
       while (cur && cur !== node) cur = cur.parent;
       if (node && !cur) continue;
@@ -155,6 +160,8 @@ export class Scene2D extends Node2D {
     const pointerId = id ?? 0;
     const activeLayout = layout || this.app?.layout || null;
     if (type === 'down') {
+      if (this._activePointers.has(pointerId)) this._cancelPointersForNode(null, true, pointerId);
+      if (this.destroyed || this._activePointers.has(pointerId)) return true;
       const ctx = this.app?.ctx ?? null;
       if (ctx || activeLayout) {
         this.hud._syncLayout(ctx, activeLayout);
@@ -175,7 +182,7 @@ export class Scene2D extends Node2D {
       if (!hit) return false;
       if (this._hasActivePointerForTarget(hit.node)) return true;
 
-      this._activePointers.set(pointerId, {
+      const point = {
         id: pointerId,
         inHud,
         startX: designX,
@@ -189,7 +196,8 @@ export class Scene2D extends Node2D {
         target: hit.node,
         moved: false,
         swiped: false,
-      });
+      };
+      this._activePointers.set(pointerId, point);
 
       if (hit.node._downHandlers.length) {
         const evt = {
@@ -202,8 +210,9 @@ export class Scene2D extends Node2D {
           pointerId,
           target: hit.node,
         };
-        for (let i = 0; i < hit.node._downHandlers.length; i++) {
-          hit.node._downHandlers[i](evt);
+        for (const fn of hit.node._downHandlers) {
+          fn(evt);
+          if (this._activePointers.get(pointerId) !== point) break;
         }
       }
       return true;
@@ -251,16 +260,16 @@ export class Scene2D extends Node2D {
               pointerId,
               target: active.target,
             };
-            for (let i = 0; i < active.target._swipeHandlers.length; i++) {
-              active.target._swipeHandlers[i](sEvt);
+            for (const fn of active.target._swipeHandlers) {
+              fn(sEvt);
               if (this._activePointers.get(pointerId) !== active) return true;
             }
           }
         }
         if (active.target._dragHandlers.length > 0) {
           const evt = { x: pt.x, y: pt.y, designX, designY, dx, dy, pointerId, target: active.target };
-          for (let i = 0; i < active.target._dragHandlers.length; i++) {
-            active.target._dragHandlers[i](evt);
+          for (const fn of active.target._dragHandlers) {
+            fn(evt);
             if (this._activePointers.get(pointerId) !== active) return true;
           }
         }
@@ -275,25 +284,19 @@ export class Scene2D extends Node2D {
       if (!target._destroyed) {
         const root = active.inHud ? this.hud : this;
         const chain = [];
-        let cur = target;
-        let visibleChain = true;
-        while (cur && cur !== root) {
-          if (!cur._visible || cur._destroyed) visibleChain = false;
-          chain.push(cur);
-          cur = cur.parent;
+        for (let node = target; node; node = node.parent) {
+          chain.push(node);
+          if (node === root) break;
         }
-        const attached = cur === root && root._visible && !root._destroyed;
+        const live = chain[chain.length - 1] === root && chain.every(isVisible);
         let localX = active.startLocalX;
         let localY = active.startLocalY;
-        if (attached) {
-          let p = root.parentToLocal(pt.x, pt.y);
-          for (let i = chain.length - 1; i >= 0; i--) {
-            p = chain[i].parentToLocal(p.x, p.y);
-          }
-          localX = p.x;
-          localY = p.y;
+        if (live) {
+          let local = pt;
+          for (let i = chain.length - 1; i >= 0; i--) local = chain[i].parentToLocal(local.x, local.y);
+          localX = local.x;
+          localY = local.y;
         }
-        const live = attached && visibleChain;
         const evt = {
           x: pt.x,
           y: pt.y,
@@ -307,6 +310,9 @@ export class Scene2D extends Node2D {
         };
         for (const fn of target._upHandlers) fn(evt);
         if (live && wasTap && !evt._tapConsumed) {
+          let node = target;
+          while (node && node !== root && isVisible(node)) node = node.parent;
+          if (node !== root || !isVisible(root)) return true;
           for (const fn of target._tapHandlers) fn(evt);
         }
       }

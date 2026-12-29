@@ -4,6 +4,14 @@ See `src/**/*.d.ts` and `packages/*/src/*.d.ts` for complete signatures, includi
 
 ---
 
+## Runtime and type guarantees
+
+Use positive finite design dimensions. Even `advanceTicks(0)` requires an idle manual clock. Pausing during a fixed update preserves pending time.
+
+Set `swipeThreshold` in design units. A reused pointer ID cancels its old press. A tap requires a visible, attached target after release. Overlay stacks support `justify: 'stretch'`. Flex text wraps at its assigned width and unconstrained grids keep natural column widths.
+
+Without a fallback, `getJSON<T>(key)` returns `T | null`. Set `maxPoints` and `bubbleCount` at construction. You can change `lineCount` later.
+
 ## 1. Host Abstraction (`HostAdapter`)
 
 Core types rely strictly on minimal structural interfaces (`CanvasLike`, `Context2DLike`, `ImageLike`, `HostAudioAdapter`) with zero browser DOM type dependencies.

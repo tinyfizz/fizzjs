@@ -1,6 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import { drawBoxSurface, drawNineSlice, drawRoundedRectPath, normalizeInsets, resolveTexture } from './draw-utils.js';
+import { drawControlSurface, drawNineSlice, drawRoundedRectPath, normalizeInsets, resolveTexture } from './draw-utils.js';
 import { Node2D } from './node.js';
 import { Text2D } from './text.js';
 
@@ -46,8 +46,6 @@ export class Button2D extends Node2D {
     this._pressed = false;
     this._activePointerId = null;
 
-    const textAlign = this._align === 'left' ? 'left' : 'center';
-    const textAnchor = this._align === 'left' ? 'left' : 'center';
     const initSub = props.subtitle !== undefined && props.subtitle !== null ? String(props.subtitle) : '';
 
     this.label = new Text2D({
@@ -58,8 +56,8 @@ export class Button2D extends Node2D {
       fill: props.textColor || '#ffffff',
       stroke: props.textStroke || null,
       strokeWidth: props.textStrokeWidth || 0,
-      align: textAlign,
-      anchor: textAnchor,
+      align: this._align,
+      anchor: this._align,
       autoFit: true,
     });
     this._labelFontVer = this.label._fontSizeVersion;
@@ -71,8 +69,8 @@ export class Button2D extends Node2D {
       fontFamily: props.fontFamily || '',
       fontWeight: props.subtitleFontWeight || 'normal',
       fill: props.subtitleColor || 'rgba(255,255,255,0.85)',
-      align: textAlign,
-      anchor: textAnchor,
+      align: this._align,
+      anchor: this._align,
       autoFit: true,
       visible: Boolean(initSub),
     });
@@ -200,8 +198,7 @@ export class Button2D extends Node2D {
   }
 
   _syncFontSize() {
-    const s = this._getScene();
-    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
+    const metrics = this._getScene()?.app?.metrics;
     if (!this._explicitFontSize) {
       if (this.label._fontSizeVersion !== this._labelFontVer) {
         this._explicitFontSize = true;
@@ -233,25 +230,19 @@ export class Button2D extends Node2D {
     const fs = Number.isFinite(rawFs) && rawFs > 0
       ? rawFs
       : Math.max(14, Math.round(this.label.fontSize * 0.72));
+    const cache = this._badge;
+    if (cache && cache.ctx === ctx && cache.text === text && cache.fam === fam && cache.fontSize === fs) return cache;
     if (ctx) ctx.font = `bold ${fs}px ${fam}`;
     const tw = ctx && typeof ctx.measureText === 'function' ? ctx.measureText(text).width : text.length * fs * 0.85;
     const h = Math.round(fs * 1.85);
     const w = Math.max(h, Math.round(tw + fs * 1.3));
-    return {
-      text,
-      fontSize: fs,
-      fill: (isObj && this._trailingBadge.fill) || '#fef3c7',
-      textColor: (isObj && this._trailingBadge.textColor) || '#b45309',
-      w,
-      h,
-      fam,
-    };
+    this._badge = { ctx, text, fontSize: fs, w, h, fam };
+    return this._badge;
   }
 
   _measure(ctx, maxWidth = 0) {
     this._syncFontSize();
-    const s = this._getScene();
-    const metrics = s && s.app && s.app.metrics ? s.app.metrics : null;
+    const metrics = this._getScene()?.app?.metrics;
     const [pt, pr, pb, pl] = this.padding;
     const iconPad = this.icon ? this.iconSize + 16 : 0;
     const bm = this._badgeMetrics(ctx);
@@ -358,21 +349,7 @@ export class Button2D extends Node2D {
         ? this.disabledFill
         : (pressed && this.pressedFill ? this.pressedFill : this.fill);
 
-      const safeDepth = Number.isFinite(Number(this.depth)) && Number(this.depth) > 0 ? Number(this.depth) : 0;
-      drawBoxSurface(ctx, dx, dy, w, h, {
-        fill: activeFill,
-        stroke: this.stroke,
-        strokeWidth: this.strokeWidth,
-        dash: this.dash,
-        depth: this._disabled ? 0 : (pressed ? Math.max(0, safeDepth * 0.4) : safeDepth),
-        depthColor: this.depthColor,
-        radius: this.radius,
-        shadowColor: this._disabled ? null : this.shadowColor,
-        shadowBlur: this.shadowBlur,
-        shadowOffsetX: this.shadowOffsetX,
-        shadowOffsetY: this.shadowOffsetY,
-        gloss: this._disabled ? false : this.gloss,
-      });
+      drawControlSurface(ctx, dx, dy, w, h, this, activeFill, this._disabled, pressed);
     }
 
     const [, pr, , pl] = this.padding;
@@ -401,10 +378,10 @@ export class Button2D extends Node2D {
       const bx = dx + w - pr - bm.w;
       const by = cy - bm.h * 0.5;
       drawRoundedRectPath(ctx, bx, by, bm.w, bm.h, bm.h * 0.5);
-      ctx.fillStyle = bm.fill;
+      ctx.fillStyle = this._trailingBadge.fill || '#fef3c7';
       ctx.fill();
       ctx.font = `bold ${bm.fontSize}px ${bm.fam}`;
-      ctx.fillStyle = bm.textColor;
+      ctx.fillStyle = this._trailingBadge.textColor || '#b45309';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(bm.text, bx + bm.w * 0.5, cy + 1);

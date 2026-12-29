@@ -5,7 +5,7 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-12-29
 
 ### Changed
 - Add ordered simulation phases in `fizzjs/extensions`, unconsumed pointer events, live tick cleanup and capability-aware manual app types.
@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added performance benchmarks, fault injection with passing controls, browser tests for packed consumers and visual regression checks across animation frames.
 
 ### Fixed
+- Preserve flex text constraints, auto grid columns and pending fixed steps during pause. Cancel stale pointer ownership and handle listener changes during dispatch.
+- Correct transformed controls, audio scheduling and host playback rollback. Keep UI text metrics and storage types consistent with runtime behavior.
+- Verify extension peers and the generated catalog against the candidate SDK before publishing.
 - Consume interrupted fixed steps once and unwind Canvas state when a draw hook fails.
 - Share concurrent asset loads and allow retries after failure without stale cleanup removing a newer request.
 - Preserve short confirm and cancel presses between input reads. Process the final pointer displacement on release and stop dispatch after a gesture handler cancels the pointer.

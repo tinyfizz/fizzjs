@@ -7,6 +7,12 @@ function centerOf(n) {
   return [-n._width * n._anchor[0] + n._width * 0.5, -n._height * n._anchor[1] + n._height * 0.5];
 }
 
+// Drag points are already in the target's world or HUD layer.
+function localPoint(node, point) {
+  const p = node.parent ? localPoint(node.parent, point) : point;
+  return node.parentToLocal(p.x, p.y);
+}
+
 export class VirtualJoystick2D extends Node2D {
   constructor(p = {}) {
     const r = p.radius || 72;
@@ -15,9 +21,9 @@ export class VirtualJoystick2D extends Node2D {
     this.knobRadius = p.knobRadius || Math.round(r * 0.42);
     this.deadZone = p.deadZone ?? 0.12;
     this.baseFill = p.baseFill || 'rgba(15, 23, 42, 0.48)';
-    this.baseStroke = p.baseStroke || 'rgba(255, 255, 255, 0.28)';
+    this.baseStroke = p.baseStroke !== undefined ? p.baseStroke : 'rgba(255, 255, 255, 0.28)';
     this.knobFill = p.knobFill || 'rgba(255, 255, 255, 0.85)';
-    this.knobX = this.knobY = this.vectorX = this.vectorY = this._dx = this._dy = 0;
+    this.knobX = this.knobY = this.vectorX = this.vectorY = 0;
     this.active = false;
     this._activePointerId = null;
     this._onChange = typeof p.onChange === 'function' ? p.onChange : null;
@@ -26,17 +32,14 @@ export class VirtualJoystick2D extends Node2D {
       if (this.active && this._activePointerId !== null) return;
       this.active = true;
       this._activePointerId = e.pointerId !== undefined ? e.pointerId : 0;
-      this._dx = e.localX;
-      this._dy = e.localY;
       this._updateKnob(e.localX, e.localY);
     });
     this.onDrag((e) => {
       if (!this.active) return;
       const pid = e.pointerId !== undefined ? e.pointerId : 0;
       if (this._activePointerId !== null && pid !== this._activePointerId) return;
-      this._dx += e.dx / (this.scaleX || 1);
-      this._dy += e.dy / (this.scaleY || 1);
-      this._updateKnob(this._dx, this._dy);
+      const point = localPoint(this, e);
+      this._updateKnob(point.x, point.y);
     });
     this.onPointerUp((e) => {
       const pid = e && e.pointerId !== undefined ? e.pointerId : 0;
@@ -112,7 +115,7 @@ export class DPad2D extends Node2D {
     this.size = size;
     this.fill = p.fill || 'rgba(15, 23, 42, 0.72)';
     this.activeFill = p.activeFill || '#f97316';
-    this.stroke = p.stroke || 'rgba(255, 255, 255, 0.25)';
+    this.stroke = p.stroke !== undefined ? p.stroke : 'rgba(255, 255, 255, 0.25)';
     this.direction = null;
     this._activePointerId = null;
     this._onDirection = typeof p.onDirection === 'function' ? p.onDirection : null;
@@ -125,8 +128,8 @@ export class DPad2D extends Node2D {
     this.onDrag((e) => {
       const pid = e.pointerId !== undefined ? e.pointerId : 0;
       if (this._activePointerId !== null && pid !== this._activePointerId) return;
-      const g = this.getGlobalPosition();
-      this._pickDir((e.x - g.x) / (this.scaleX || 1), (e.y - g.y) / (this.scaleY || 1));
+      const point = localPoint(this, e);
+      this._pickDir(point.x, point.y);
     });
     this.onPointerUp((e) => {
       const pid = e && e.pointerId !== undefined ? e.pointerId : 0;

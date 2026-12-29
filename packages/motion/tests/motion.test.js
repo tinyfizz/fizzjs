@@ -173,3 +173,69 @@ test('SpringManager.count excludes springs whose target node was destroyed', () 
   assert.equal(manager.count, 0);
   manager.dispose();
 });
+
+test('motion clocks ignore non-finite deltas and continue at the next valid tick', () => {
+  const manager = createSpringManager();
+  const target = { x: 0, y: 0 };
+  manager.to(target, { x: 10 });
+  const motion = createMicroMotion(target, { mode: 'bob' });
+  const anim = new SpriteAnimator({ run: { frames: [1, 2], fps: 10 } });
+  anim.play('run');
+  for (const dtMs of [NaN, undefined, Infinity]) {
+    manager.update(dtMs);
+    motion.update(dtMs);
+    assert.deepEqual(target, { x: 0, y: 0 });
+    assert.equal(anim.update(dtMs), 1);
+  }
+  manager.update(16);
+  motion.update(16);
+  assert.ok(target.x > 0 && target.y > 0);
+  assert.equal(anim.update(100), 2);
+});
+
+test('non-finite spring parameters use the same defaults as omitted parameters', () => {
+  const manager = createSpringManager();
+  const target = { x: 0, y: 0 };
+  manager.to(target, { x: 10 }, { stiffness: NaN, damping: Infinity, mass: NaN, epsilon: Infinity });
+  manager.to(target, { y: 10 });
+  manager.update(16);
+  assert.equal(target.x, target.y);
+  for (let i = 0; i < 120; i++) manager.update(16);
+  assert.equal(manager.count, 0);
+});
+
+test('SpriteAnimator skips full loops, preserves residual time and completes only once', () => {
+  const frames = [1, 2, 3];
+  let reads = 0;
+  const anim = new SpriteAnimator({ run: {
+    get frames() {
+      assert.ok(++reads < 100, 'animation must not visit each skipped frame');
+      return frames;
+    },
+    fps: 10,
+  } });
+  anim.play('run');
+  assert.equal(anim.update(NaN), 1);
+  assert.equal(anim.update(Infinity), 1);
+  assert.equal(anim.update(100), 2);
+  assert.equal(anim.update(300000000000050), 2);
+  assert.equal(anim.update(50), 3);
+  anim.clips.run.fps = Infinity;
+  assert.equal(anim.update(100), 1);
+  let completed = 0;
+  anim.play('run', { loop: false, onComplete() { completed++; } });
+  assert.equal(anim.update(1e30), 3);
+  assert.equal(anim.update(1e30), 3);
+  assert.equal(completed, 1);
+});
+
+test('SpriteAnimator hits exact boundaries at fractional frame durations', () => {
+  const anim = new SpriteAnimator({ run: { frames: [1, 2], fps: 60 } });
+  anim.play('run');
+  assert.equal(anim.update(1000), 1);
+  anim.play('run', { loop: false });
+  anim.update(1000 / 60);
+  assert.equal(anim.currentFrame, 2);
+  anim.update(1000 / 60);
+  assert.equal(anim.isPlaying, false);
+});

@@ -52,6 +52,8 @@ Preserve a compatible project integration. Otherwise start with the built-in sub
 
 ## Runtime invariants
 
+- Use finite positive design dimensions. Check `getJSON<T>(key)` for `null` or supply a fallback. Set `swipeThreshold` in design units and handle cancelled presses when a host reuses a pointer ID.
+- Use `justify: 'stretch'` for overlay height. Check wrapped text at its allocated width. Set effect capacities `maxPoints` and `bubbleCount` at construction. Only `SpeedLines2D.lineCount` can be resized among these three.
 - Import only required public subpaths. Keep DOM, device APIs and frame scheduling in the host or browser entry point. Use `app.assets`, `app.rng`, `scene.timers` and `scene.tweens` in scenes.
 - Put gameplay on `scene` and fixed overlays on `scene.hud`. Start HUD layout with `SafeBox2D`. Verify hit priority and coordinates while the camera moves.
 - Prefer `app.replaceScene(next)` when discarding a scene. Use `scene.trackMount()` for mount lifetime and `node.track()` or `node.onDestroy()` for node lifetime.

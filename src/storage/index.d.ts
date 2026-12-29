@@ -11,7 +11,8 @@ export interface StorageClient {
   get(key: string, fallback?: string | null): string | null;
   set(key: string, value: string | number | boolean): void;
   remove(key: string): void;
-  getJSON<T = unknown>(key: string, fallback?: T): T;
+  getJSON<T = unknown>(key: string, fallback?: null | undefined): T | null;
+  getJSON<T>(key: string, fallback: T): T;
   setJSON(key: string, value: unknown): void;
   clear(): void;
 }

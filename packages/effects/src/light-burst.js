@@ -6,10 +6,7 @@ const TWO_PI = Math.PI * 2;
 
 export class LightBurst2D extends Node2D {
   constructor(props = {}) {
-    super({
-      blendMode: props.blendMode === 'source-over' ? null : 'lighter',
-      ...props,
-    });
+    super({ ...props, blendMode: props.blendMode === undefined ? 'lighter' : props.blendMode });
     this.rayCount = Math.max(4, Math.floor(props.rayCount || 14));
     this.innerRadius = Math.max(0, props.innerRadius !== undefined ? props.innerRadius : 22);
     this.outerRadius = Math.max(20, props.outerRadius !== undefined ? props.outerRadius : 320);

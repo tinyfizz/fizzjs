@@ -4,7 +4,10 @@ All notable changes to `@tinyfizz/fizzjs-host-minigame` are documented in this f
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - Unreleased
+
+### Fixed
+- Keep audio slots consistent across failed playback and track changes. Scale Station DOM input to the viewport and release outside pointers. Preserve valid bounds on partial resizes.
 
 ### Changed
 - Standardized callback and options parameter names while keeping public commands unchanged.

@@ -5,7 +5,7 @@
     {
       "dir": "packages/effects",
       "name": "@tinyfizz/fizzjs-effects",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "kind": "native",
       "demo": true,
       "peers": {
@@ -40,7 +40,7 @@
     {
       "dir": "packages/host-minigame",
       "name": "@tinyfizz/fizzjs-host-minigame",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "kind": "host",
       "demo": false,
       "peers": {
@@ -99,7 +99,7 @@
     {
       "dir": "packages/motion",
       "name": "@tinyfizz/fizzjs-motion",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "kind": "native",
       "demo": true,
       "peers": {

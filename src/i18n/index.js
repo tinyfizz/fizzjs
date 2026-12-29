@@ -4,17 +4,17 @@ export const SUPPORTED_LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'es', 'pt-BR', 'tr'
 
 function formatTemplate(template, vars) {
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (_m, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+  return template.replace(/\{(\w+)\}/g, (match, k) => Object.hasOwn(vars, k) && vars[k] !== undefined ? String(vars[k]) : match);
 }
 
 export function createI18n(options = {}) {
-  const messages = {};
+  const messages = Object.create(null);
   const fallback = options.fallback || 'en';
   let locale = options.locale || fallback;
 
   const mergeDict = (loc, dict) => {
     if (!loc || !dict || typeof dict !== 'object') return;
-    messages[loc] = messages[loc] ? { ...messages[loc], ...dict } : { ...dict };
+    Object.assign(messages[loc] ??= Object.create(null), dict);
   };
 
   if (options.messages && typeof options.messages === 'object') {
@@ -25,12 +25,10 @@ export function createI18n(options = {}) {
   }
 
   const lookup = (key) => {
-    const direct = messages[locale] && messages[locale][key];
+    const direct = messages[locale]?.[key];
     if (direct !== undefined) return direct;
     const base = locale.includes('-') ? locale.split('-')[0] : '';
-    if (base && messages[base] && messages[base][key] !== undefined) return messages[base][key];
-    if (messages[fallback] && messages[fallback][key] !== undefined) return messages[fallback][key];
-    return undefined;
+    return messages[base]?.[key] ?? messages[fallback]?.[key];
   };
 
   return {

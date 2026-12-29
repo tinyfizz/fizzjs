@@ -7,6 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { extensionCatalog } from '../scripts/workspaces.mjs';
 
+const manifest = (file) => JSON.parse(fs.readFileSync(file));
+const { version: sdkVersion } = manifest('package.json');
+const { version: rigVersion, peerDependencies } = manifest('packages/rig/package.json');
+const { version: hostVersion } = manifest('packages/host-minigame/package.json');
 const planner = path.resolve('skills/fizzjs/scripts/select-modules.mjs');
 function select(...args) {
   return JSON.parse(execFileSync(process.execPath, [planner, ...args]));
@@ -58,9 +62,9 @@ test('planner verifies installed versions, exact exports, peer bounds and host e
   const probe = { host: 'web', features: ['canvas2d', 'pointer'] };
   const target = (...args) => plan(probe, 'web', ...args);
   assert.equal(target('animated-character').status, 'review');
-  const sdk = { version: '0.9.0', exports: { './2d': './index.js', './host/web': './index.js' } };
+  const sdk = { version: sdkVersion, exports: { './2d': './index.js', './host/web': './index.js' } };
   install('fizzjs', sdk);
-  const rig = { version: '0.2.0', peerDependencies: { fizzjs: '>=0.9.0 <0.10.0' }, exports: { '.': './index.js' } };
+  const rig = { version: rigVersion, peerDependencies, exports: { '.': './index.js' } };
   install('@tinyfizz/fizzjs-rig', rig);
   assert.equal(target('animated-character').status, 'verified');
   assert.equal(plan(probe, 'wx', 'scene').status, 'blocked');
@@ -71,7 +75,7 @@ test('planner verifies installed versions, exact exports, peer bounds and host e
   install('@tinyfizz/fizzjs-rig', { ...rig, peerDependencies: { fizzjs: '>=0.8.0 <0.9.0' } });
   assert.equal(target('animated-character').status, 'blocked');
   install('@tinyfizz/fizzjs-rig', rig);
-  install('fizzjs', { ...sdk, version: '0.10.0' });
+  install('fizzjs', { ...sdk, version: '999.0.0' });
   assert.equal(target('animated-character').status, 'blocked');
   install('fizzjs', sdk);
   install('@tinyfizz/fizzjs-rig/node_modules/fizzjs', sdk);
@@ -80,7 +84,7 @@ test('planner verifies installed versions, exact exports, peer bounds and host e
 
 test('external renderers need compatible installed code and concrete surface ownership', (t) => {
   const { install, plan } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './core': './index.js', './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './core': './index.js', './host/web': './index.js' } });
   install('three', { version: '0.188.0', exports: { '.': { import: './index.js' } } });
   const renderer = { capability: 'webgl-renderer', entry: 'three', version: '0.188.0', owns: ['world-surface'] };
   const probe = { host: 'web', features: ['webgl2'], providers: [renderer] };
@@ -96,7 +100,7 @@ test('external renderers need compatible installed code and concrete surface own
 
 test('a probe may name a local implementation but cannot force a known incompatible adapter', (t) => {
   const { cwd, install, plan } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js' } });
   const provider = { capability: 'paperdoll', entry: './layers.js', owns: ['layers'] };
   const probe = { host: 'web', features: [], providers: [provider] };
   assert.equal(plan(probe, 'web', 'paperdoll').status, 'blocked');
@@ -107,7 +111,7 @@ test('a probe may name a local implementation but cannot force a known incompati
   probe.providers.push(provider);
   assert.equal(plan(probe, 'web', 'paperdoll').status, 'blocked');
   const station = '@tinyfizz/fizzjs-host-minigame/douyin-station';
-  const wrongHost = { capability: 'minigame-host', entry: station, version: '0.1.0', owns: ['host'] };
+  const wrongHost = { capability: 'minigame-host', entry: station, version: hostVersion, owns: ['host'] };
   assert.equal(plan({ host: 'wx', features: ['minigame-api'], providers: [wrongHost] },
     'wx', 'minigame-host').status, 'blocked');
   assert.equal(plan({ host: 'tt', features: ['keyboard', 'minigame-api'] }, 'tt', 'keyboard').status, 'blocked');
@@ -153,7 +157,7 @@ test('the Canvas game and simulation agree across frame rates and duplicate comm
 
 test('planner reports target-specific project scripts without running them or inventing missing builds', (t) => {
   const { cwd, plan, install } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js' } });
   const run = () => plan({ host: 'web', features: [] }, 'web', 'web-host');
   assert.deepEqual(run().commands, { build: null, verify: null });
   const scripts = { build: 'exit 1', 'build:web': 'exit 1', 'verify:tt': 'exit 1', test: 'exit 1' };
@@ -174,14 +178,14 @@ test('template input and official provider requirements are additive', () => {
       assert.equal(run(game, ['canvas2d']).status, 'review');
       assert.equal(run(game, ['canvas2d', 'pointer']).status, 'verified');
     }
-    const scene = { capability: 'scene', version: '0.9.0', entry: 'fizzjs/2d', owns: ['overlay'], requires: ['custom-surface'] };
+    const scene = { capability: 'scene', version: sdkVersion, entry: 'fizzjs/2d', owns: ['overlay'], requires: ['custom-surface'] };
     const missing = run('scene', ['canvas2d'], [scene]);
     assert.equal(missing.status, 'review');
     assert.deepEqual(missing.imports, []);
     const approved = run('scene', ['canvas2d', 'custom-surface'], [scene]);
     assert.equal(approved.status, 'verified');
     assert.deepEqual(approved.plan[0].owns, ['world-surface', 'overlay']);
-    const rig = { capability: 'pose-playback', entry: '@tinyfizz/fizzjs-rig', version: '0.2.0', owns: [], requires: ['atlas'] };
+    const rig = { capability: 'pose-playback', entry: '@tinyfizz/fizzjs-rig', version: rigVersion, owns: [], requires: ['atlas'] };
     assert.equal(run('animated-character', ['canvas2d', 'pointer'], [rig]).status, 'review');
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
@@ -190,7 +194,7 @@ test('template input and official provider requirements are additive', () => {
 
 test('provider evidence cannot bypass target, surface or dependency checks', (t) => {
   const { cwd, install, plan } = project(t);
-  const sdk = { version: '0.9.0', exports: { './2d': './index.js', './host/web': './index.js', './core': './index.js' } };
+  const sdk = { version: sdkVersion, exports: { './2d': './index.js', './host/web': './index.js', './core': './index.js' } };
   install('fizzjs', sdk);
   fs.writeFileSync(path.join(cwd, 'view.mjs'), "throw Error('Should not execute');");
   const provider = { capability: 'webgl-renderer', entry: './view.mjs', owns: ['alternate-surface'] };
@@ -198,8 +202,8 @@ test('provider evidence cannot bypass target, surface or dependency checks', (t)
   assert.equal(plan(probe, 'web', 'scene', 'web-3d').status, 'blocked');
   assert.equal(plan(probe, 'web', 'web-3d').status, 'verified');
   const wrong = { ...provider, capability: 'web-host' };
-  install('@tinyfizz/fizzjs-host-minigame', { version: '0.1.0', exports: { '.': './index.js' },
-    peerDependencies: { fizzjs: '>=0.9.0 <0.10.0' } });
+  install('@tinyfizz/fizzjs-host-minigame', { version: hostVersion, exports: { '.': './index.js' },
+    peerDependencies });
   const wx = { host: 'wx', features: ['minigame-api'], providers: [wrong] };
   assert.equal(plan(wx, 'wx', 'web-host').status, 'blocked');
   assert.equal(plan({ ...wx, providers: [] }, 'wx', 'minigame-host').status, 'verified');
@@ -207,7 +211,7 @@ test('provider evidence cannot bypass target, surface or dependency checks', (t)
 
 test('local static ESM closure follows re-exports and cycles without executing either project or dependency code', (t) => {
   const { cwd, install, plan } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js', './core': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js', './core': './index.js' } });
   const provider = { capability: 'webgl-renderer', entry: './view.mjs', owns: ['world-surface'] };
   const probe = { host: 'web', features: ['webgl2'], providers: [provider] };
   const run = () => plan(probe, 'web', 'web-3d');
@@ -231,7 +235,7 @@ test('local static ESM closure follows re-exports and cycles without executing e
 
 test('dotted peer names resolve and still require installed compatible peers', (t) => {
   const { plan, install } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js' } });
   install('@demo/bridge', { version: '1.0.0', exports: { '.': './index.js' },
     peerDependencies: { 'pixi.js': '>=8.0.0 <9.0.0' } });
   const provider = { entry: '@demo/bridge', version: '1.0.0', capability: 'layers', owns: ['layers'] };
@@ -245,7 +249,7 @@ test('dotted peer names resolve and still require installed compatible peers', (
 
 test('reported runtime and device evidence stays bound to the measured build and static plan', (t) => {
   const { plan, install, cwd } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js', './core': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js', './core': './index.js' } });
   const probe = { host: 'web', features: [], estimatedGzipBytes: 9000 };
   const run = () => plan(probe, 'web', 'clock');
   const base = run();
@@ -294,7 +298,7 @@ test('a host replacement still requires the target API and an explicit local gra
   const approved = run();
   assert.equal(approved.status, 'verified');
   assert.deepEqual(approved.plan[0].owns, ['host', 'custom-input']);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js' } });
   fs.writeFileSync(path.join(cwd, 'adapter.mjs'), "import 'fizzjs/host/web';");
   assert.equal(run().status, 'blocked');
 });
@@ -307,7 +311,7 @@ test('unsupported capability names produce structured diagnostics even when name
 
 test('checking a local view invalidates reported build evidence after a nested module changes', (t) => {
   const { cwd, install, plan } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './core': './index.js', './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './core': './index.js', './host/web': './index.js' } });
   const provider = { capability: 'webgl-renderer', entry: './view.mjs', owns: ['world-surface'] };
   const probe = { host: 'web', features: ['webgl2'], providers: [provider] };
   const run = () => plan(probe, 'web', 'web-3d');
@@ -322,7 +326,7 @@ test('checking a local view invalidates reported build evidence after a nested m
 
 test('official visual features need a render surface even without a template', (t) => {
   const { install, plan } = project(t);
-  install('fizzjs', { version: '0.9.0', exports: { './host/web': './index.js' } });
+  install('fizzjs', { version: sdkVersion, exports: { './host/web': './index.js' } });
   const probe = { host: 'web', features: [] };
   const visual = ['skeletal-animation', 'paperdoll', 'frame-animation', 'trails', 'particles', 'shockwave'];
   for (const name of ['motion', 'effects', 'rig']) {

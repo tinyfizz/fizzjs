@@ -12,6 +12,8 @@ import {
   LiquidSurface2D,
   Shockwave2D,
   SpeedLines2D,
+  ScreenFX2D,
+  Trail2D,
   SpriteParticlePool,
 } from '../src/index.js';
 
@@ -348,4 +350,70 @@ test('SpriteParticlePool supports flip3d tumbling particles', () => {
   assert.ok(host.ctx.ops.some((o) => o.op === 'fillRect'), 'flip3d fallback renders tumbling confetti quads');
 
   app.destroy();
+});
+
+test('effect defaults survive explicitly undefined options', () => {
+  for (const Effect of [Trail2D, SpeedLines2D, LightBurst2D]) {
+    assert.equal(new Effect({ blendMode: undefined }).blendMode, 'lighter');
+    assert.equal(new Effect({ blendMode: 'source-over' }).blendMode, null);
+  }
+  assert.equal(new SpeedLines2D({ zIndex: undefined }).zIndex, 960);
+  assert.equal(new ScreenFX2D({ zIndex: undefined }).zIndex, 980);
+  assert.deepEqual(new LiquidSurface2D({ anchor: undefined }).anchor, [0.5, 0.5]);
+  for (const method of ['splash', 'steam', 'sparkle']) {
+    const a = new SpriteParticlePool();
+    const b = new SpriteParticlePool();
+    assert.equal(a[method](), b[method]({ count: undefined, gravity: undefined, blendMode: undefined }));
+    assert.deepEqual(a._particles[0], b._particles[0]);
+  }
+});
+
+test('SpeedLines2D rebuilds deterministic geometry when lineCount changes', () => {
+  const lines = new SpeedLines2D({ lineCount: 8 });
+  lines.trigger();
+  for (const lineCount of [30, 12]) {
+    lines.lineCount = lineCount;
+    const reference = new SpeedLines2D({ lineCount });
+    reference.trigger();
+    const a = createHeadlessHost().ctx;
+    const b = createHeadlessHost().ctx;
+    lines._drawSelf(a);
+    reference._drawSelf(b);
+    assert.deepEqual(a.ops, b.ops);
+  }
+});
+
+test('LiquidSurface2D refreshes a cached mask after mount, resize and host changes', () => {
+  const host = createHeadlessHost();
+  const node = new LiquidSurface2D();
+  node._drawSelf(host.ctx);
+  const app = createApp({ host });
+  app.mount(new Scene2D().add(node));
+  app.render();
+  const first = node._mask?.canvas;
+  assert.ok(first);
+  app.render();
+  assert.equal(node._mask.canvas, first);
+  node.width = 116;
+  node.height = 155;
+  app.render();
+  assert.equal(first.width, 0);
+  const second = node._mask.canvas;
+  assert.equal(second.width, 116);
+  assert.equal(second.height, 155);
+  node.setHost(createHeadlessHost());
+  assert.equal(second.width, 0);
+  app.render();
+  assert.notEqual(node._mask.canvas, second);
+  app.destroy();
+});
+
+test('liquid fallback multiplies bubble opacity and shades using inherited alpha', () => {
+  const { ctx } = createHeadlessHost();
+  ctx.globalAlpha = 0.25;
+  const fills = [];
+  ctx.fill = () => fills.push(ctx.globalAlpha);
+  new LiquidSurface2D({ bubbleCount: 1 })._drawSelf(ctx);
+  assert.deepEqual(fills.slice(-3), [0.25 * 0.28, 0.25, 0.25]);
+  assert.equal(ctx.globalAlpha, 0.25);
 });

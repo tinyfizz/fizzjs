@@ -2,6 +2,14 @@
 
 [TypeScript](https://github.com/tinyfizz/fizzjs/blob/main/src) · [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)
 
+## 実行時の動作と型
+
+設計幅と高さには有限の正数を指定します。`advanceTicks(0)` にも停止中の手動クロックが必要です。固定更新中に一時停止すると未処理の時間が保持されます。
+
+`swipeThreshold` は設計座標の単位で指定します。ポインター ID の再利用で前の押下が解除されます。解放後もシーン内に表示されている対象だけがタップを受け取ります。重ね合わせでは `justify: 'stretch'` を使えます。テキストは割り当て幅で折り返し、幅指定のないグリッドは列ごとの自然幅を維持します。
+
+既定値を省くと `getJSON<T>(key)` の戻り値は `T | null` です。`maxPoints` と `bubbleCount` は生成時に指定し、`lineCount` は後からも変更できます。
+
 ## 1. HostAdapter
 
 入力、音声、フレーム制御をゲームロジックから分離します。

@@ -28,6 +28,7 @@
 - [AI Agent Skill](./skills/fizzjs/SKILL.md): Best-practice workflow, layout recipes, Game Juice patterns, and headless verification.
 - [Engineering Guide & Redlines](https://github.com/tinyfizz/fizzjs/blob/main/AGENTS.md): Positioning law, module dependency rules, and zero-DOM contract gates.
 - [Changelog](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md): Version history, breaking subpath moves, and release notes.
+- [Minigame and Douyin Station hosts (`@tinyfizz/fizzjs-host-minigame`)](https://fizzjs.tinyfizz.com/packages/host-minigame/README.md) covers native adapters and Station DOM input.
 - [Effects Package (`@tinyfizz/fizzjs-effects`)](https://fizzjs.tinyfizz.com/packages/effects/README.md): HitStop, Trail2D, ScreenFX2D, createOffscreenMask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, and SpeedLines2D (zero-DOM, zero `ctx.clip()`).
 - [Rig Package (`@tinyfizz/fizzjs-rig`)](https://fizzjs.tinyfizz.com/packages/rig/README.md) supports layered 2D characters, skeletal clips, gaze, blinking and spring follow-through.
 - [Motion Package (`@tinyfizz/fizzjs-motion`)](https://fizzjs.tinyfizz.com/packages/motion/README.md): SpringManager, squashStretch, createMicroMotion, SpriteAnimator, and Paperdoll2D.
@@ -43,6 +44,7 @@
 - [Architecture & Design](https://fizzjs.tinyfizz.com/en/architecture.html)
 - [Engine selection](https://fizzjs.tinyfizz.com/en/comparison.html)
 - [Getting Started](https://fizzjs.tinyfizz.com/en/getting-started.html)
+- [Playable game templates](https://fizzjs.tinyfizz.com/en/game-templates.html)
 - [2D character animation](https://fizzjs.tinyfizz.com/en/character-animation.html)
 - [API Specification](https://fizzjs.tinyfizz.com/en/api-design.html)
 - [Platform Compatibility & Container Contracts](https://fizzjs.tinyfizz.com/en/platform-compatibility.html)
@@ -52,6 +54,7 @@
 - [架构设计](https://fizzjs.tinyfizz.com/zh-CN/architecture.html)
 - [引擎选型](https://fizzjs.tinyfizz.com/zh-CN/comparison.html)
 - [快速开始](https://fizzjs.tinyfizz.com/zh-CN/getting-started.html)
+- [可运行的游戏模板](https://fizzjs.tinyfizz.com/zh-CN/game-templates.html)
 - [2D 角色动画](https://fizzjs.tinyfizz.com/zh-CN/character-animation.html)
 - [API 设计规范](https://fizzjs.tinyfizz.com/zh-CN/api-design.html)
 - [多端兼容与容器红线](https://fizzjs.tinyfizz.com/zh-CN/platform-compatibility.html)

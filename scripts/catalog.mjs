@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { extensionCatalog } from './workspaces.mjs';
+import { catalogJson, extensionCatalog } from './workspaces.mjs';
 import { measureBundles } from './footprint.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -12,7 +12,7 @@ const routes = JSON.parse(fs.readFileSync(new URL('../skills/fizzjs/assets/modul
 for (const entry of Object.values(routes.builtins)) {
   if (!Object.hasOwn(sdk.exports, entry.replace(/^fizzjs/, '.'))) throw new Error('Unknown built-in entry ' + entry);
 }
-const content = JSON.stringify({ schemaVersion: 2, sdkVersion: sdk.version, packages }, null, 2) + '\n';
+const content = catalogJson(sdk.version, packages);
 if (process.argv.includes('--write')) fs.writeFileSync(file, content);
 else if (fs.readFileSync(file, 'utf8') !== content) throw new Error('Stale extension catalog. Run npm run catalog');
 console.log('Verified capabilities for ' + packages.length + ' extensions.');

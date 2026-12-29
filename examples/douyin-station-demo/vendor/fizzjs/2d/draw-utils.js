@@ -102,13 +102,17 @@ export function buildFill(ctx, fill, x, y, w, h) {
 }
 
 export function drawBoxSurface(ctx, x, y, w, h, style) {
-  if (!style || (!style.fill && !style.stroke)) return;
+  drawControlSurface(ctx, x, y, w, h, style, style?.fill);
+}
+
+export function drawControlSurface(ctx, x, y, w, h, style, fill, disabled, pressed) {
+  if (!style || (!fill && !style.stroke)) return;
   if (w <= 0 || h <= 0) return;
   const r = style.radius || 0;
-  const rawDepth = Number(style.depth);
+  const rawDepth = disabled ? 0 : Number(style.depth) * (pressed ? 0.4 : 1);
   const depth = Number.isFinite(rawDepth) && rawDepth > 0 ? rawDepth : 0;
-  const hasShadow = Boolean(style.shadowColor);
-  const raised = depth > 0 && style.fill;
+  const hasShadow = !disabled && style.shadowColor;
+  const raised = depth > 0 && fill;
   if (hasShadow) ctx.save();
   try {
     if (hasShadow) {
@@ -118,8 +122,8 @@ export function drawBoxSurface(ctx, x, y, w, h, style) {
       ctx.shadowOffsetY = style.shadowOffsetY || 0;
     }
     drawRoundedRectPath(ctx, x, raised ? y + depth : y, w, h, r);
-    if (style.fill) {
-      ctx.fillStyle = raised ? (style.depthColor || 'rgba(0,0,0,0.28)') : buildFill(ctx, style.fill, x, y, w, h);
+    if (fill) {
+      ctx.fillStyle = raised ? (style.depthColor || 'rgba(0,0,0,0.28)') : buildFill(ctx, fill, x, y, w, h);
       ctx.fill();
     }
   } finally {
@@ -127,10 +131,10 @@ export function drawBoxSurface(ctx, x, y, w, h, style) {
   }
   if (raised) {
     drawRoundedRectPath(ctx, x, y, w, h, r);
-    ctx.fillStyle = buildFill(ctx, style.fill, x, y, w, h);
+    ctx.fillStyle = buildFill(ctx, fill, x, y, w, h);
     ctx.fill();
   }
-  if (style.gloss && h > 10 && w > 12) {
+  if (!disabled && style.gloss && h > 10 && w > 12) {
     const a = typeof style.gloss === 'number' ? style.gloss : 0.18;
     const p = Math.max(2, Math.min(4, (style.strokeWidth || 0) + 1));
     const gw = w - p * 2;
@@ -167,14 +171,18 @@ export function drawNineSlice(ctx, img, slice, dx, dy, w, h) {
   const iw = img.width;
   const ih = img.height;
   const [st, sr, sb, sl] = slice;
+  if (!(st >= 0 && sr >= 0 && sb >= 0 && sl >= 0 && sl + sr < iw && st + sb < ih)) {
+    ctx.drawImage(img, 0, 0, iw, ih, dx, dy, w, h);
+    return;
+  }
 
   const dl = Math.min(sl, w * 0.5);
   const dr = Math.min(sr, w * 0.5);
   const dt = Math.min(st, h * 0.5);
   const db = Math.min(sb, h * 0.5);
 
-  const swMid = Math.max(0, iw - sl - sr);
-  const shMid = Math.max(0, ih - st - sb);
+  const swMid = iw - sl - sr;
+  const shMid = ih - st - sb;
   const dwMid = Math.max(0, w - dl - dr);
   const dhMid = Math.max(0, h - dt - db);
 
@@ -183,12 +191,12 @@ export function drawNineSlice(ctx, img, slice, dx, dy, w, h) {
   if (dl > 0 && db > 0) ctx.drawImage(img, 0, ih - sb, sl, sb, dx, dy + h - db, dl, db);
   if (dr > 0 && db > 0) ctx.drawImage(img, iw - sr, ih - sb, sr, sb, dx + w - dr, dy + h - db, dr, db);
 
-  if (dwMid > 0 && dt > 0 && swMid > 0) ctx.drawImage(img, sl, 0, swMid, st, dx + dl, dy, dwMid, dt);
-  if (dwMid > 0 && db > 0 && swMid > 0) ctx.drawImage(img, sl, ih - sb, swMid, sb, dx + dl, dy + h - db, dwMid, db);
-  if (dl > 0 && dhMid > 0 && shMid > 0) ctx.drawImage(img, 0, st, sl, shMid, dx, dy + dt, dl, dhMid);
-  if (dr > 0 && dhMid > 0 && shMid > 0) ctx.drawImage(img, iw - sr, st, sr, shMid, dx + w - dr, dy + dt, dr, dhMid);
+  if (dwMid > 0 && dt > 0) ctx.drawImage(img, sl, 0, swMid, st, dx + dl, dy, dwMid, dt);
+  if (dwMid > 0 && db > 0) ctx.drawImage(img, sl, ih - sb, swMid, sb, dx + dl, dy + h - db, dwMid, db);
+  if (dl > 0 && dhMid > 0) ctx.drawImage(img, 0, st, sl, shMid, dx, dy + dt, dl, dhMid);
+  if (dr > 0 && dhMid > 0) ctx.drawImage(img, iw - sr, st, sr, shMid, dx + w - dr, dy + dt, dr, dhMid);
 
-  if (dwMid > 0 && dhMid > 0 && swMid > 0 && shMid > 0) {
+  if (dwMid > 0 && dhMid > 0) {
     ctx.drawImage(img, sl, st, swMid, shMid, dx + dl, dy + dt, dwMid, dhMid);
   }
 }

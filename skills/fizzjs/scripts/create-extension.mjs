@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 import fs from 'node:fs';
 import path from 'node:path';
-import { validPackageName } from './package-spec.mjs';
+import { sdkBounds, validPackageName } from './package-spec.mjs';
 
 const templates = {
   node: {
@@ -145,7 +145,9 @@ if (!Object.hasOwn(templates, type) || !validPackageName(name) || !destination |
   throw new Error('Usage: create-extension.mjs node|simulation|bridge|host package-name directory [peer range]');
 }
 const template = templates[type];
-const peers = { fizzjs: '>=0.9.0 <0.10.0' };
+const { sdkVersion } = JSON.parse(fs.readFileSync(new URL('../assets/extensions.json', import.meta.url)));
+const { min, max } = sdkBounds(sdkVersion);
+const peers = { fizzjs: `>=${min} <${max}` };
 if (type === 'bridge') {
   if (!validPackageName(peer) || peer === name || peer === 'fizzjs' || peer.startsWith('@tinyfizz/fizzjs-') ||
       !/^>=\d+\.\d+\.\d+ <\d+\.\d+\.\d+$/.test(range)) throw new Error('Expected third-party peer and bounded range');

@@ -21,6 +21,11 @@ Target `fizzjs@0.9.0` for these examples. Rig is optional. Character playback ch
 
 ---
 
+- Use positive finite design dimensions. Even `advanceTicks(0)` requires an idle manual clock. Pausing during a fixed update preserves pending time.
+- Set `swipeThreshold` in design units. A reused pointer ID cancels its old press. A tap requires a visible, attached target after release. Overlay stacks support `justify: 'stretch'`. Flex text wraps at its assigned width and unconstrained grids keep natural column widths.
+- Without a fallback, `getJSON<T>(key)` returns `T | null`. Set `maxPoints` and `bubbleCount` at construction. You can change `lineCount` later.
+- `LayoutNode` and `Button2D` expose `shadowColor`, `shadowBlur`, `shadowOffsetX` and `shadowOffsetY`. On `NineSlice`, use `fallbackFill`, `fallbackStroke` and `fallbackRadius` for missing textures.
+
 ## 1. `fizzjs/core`
 
 ```js

@@ -159,6 +159,7 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 ├── fizzjs/core                          # App、EventBus、Rng、Ease、TimerManager、TweenManager、SafeLayout、AssetLoader/Theme、createScope
 ├── fizzjs/2d                            # Scene2D（world + hud）、Node2D（含 onSwipe、track/onDestroy、destroyed）、SafeBox2D、Stack2D、Grid2D、Rect2D、Circle2D、Button2D、ProgressBar2D、Text2D（多行中文折行）、Sprite、NineSlice、CustomNode2D、Camera2D
 ├── fizzjs/juice                         # 确定性、帧率无关 ParticlePool 与 createJuice 爽感预设
+├── fizzjs/extensions                    # createMountScope, createSimulationStep
 ├── fizzjs/input                         # 按需：纯键盘（WASD/方向键）与标准游戏手柄映射（零 2D 依赖）
 ├── fizzjs/input/2d                      # 按需：虚拟触控控件 VirtualJoystick2D 与 DPad2D
 ├── fizzjs/storage                       # 按需：命名空间跨端本地存档

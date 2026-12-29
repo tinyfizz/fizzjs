@@ -116,10 +116,11 @@ export class Rig2D extends Node2D {
   /** Register an externally created Bone2D into this rig's lookup map. */
   registerBone(bone) {
     if (!bone || !bone.boneName) return this;
+    const previous = this._bones.get(bone.boneName);
+    if (previous === bone) return this;
     this._bones.set(bone.boneName, bone);
-    if (this._boneList.indexOf(bone) === -1) {
-      this._boneList.push(bone);
-    }
+    if (previous) this._boneList = Array.from(new Set(this._bones.values()));
+    else if (!this._boneList.includes(bone)) this._boneList.push(bone);
     return this;
   }
 
@@ -157,6 +158,7 @@ export class Rig2D extends Node2D {
     if (!poseMap || typeof poseMap !== 'object') return this;
     for (let i = 0; i < this._boneList.length; i++) {
       const bone = this._boneList[i];
+      if (!Object.hasOwn(poseMap, bone.boneName)) continue;
       const delta = poseMap[bone.boneName];
       if (!delta) continue;
       if (delta.x !== undefined) bone.x = bone.restX + delta.x;

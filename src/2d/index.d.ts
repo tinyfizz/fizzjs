@@ -32,7 +32,7 @@ export type InsetsValue =
 
 export type AlignMode = 'start' | 'center' | 'end' | 'stretch';
 export type AlignSelfMode = 'auto' | AlignMode;
-export type JustifyMode = 'start' | 'center' | 'end' | 'space-between' | 'space-around';
+export type JustifyMode = AlignMode | 'space-between' | 'space-around';
 
 export interface PointerEventPayload {
   x: number;
@@ -71,6 +71,7 @@ export interface Node2DProps {
   zIndex?: number;
   interactive?: boolean;
   hitPadding?: number;
+  swipeThreshold?: number;
   flex?: number;
   margin?: InsetsValue;
   alignSelf?: AlignSelfMode;
@@ -261,6 +262,9 @@ export declare class NineSlice extends Node2D {
   });
   texture: string | ImageLike | null;
   slice: [number, number, number, number];
+  fallbackFill: string;
+  fallbackStroke: string | null;
+  fallbackRadius: number;
 }
 
 export declare class Text2D extends Node2D {
@@ -311,6 +315,10 @@ export declare class LayoutNode extends Node2D {
   stroke: string | null;
   strokeWidth: number;
   radius: number;
+  shadowColor: string | null;
+  shadowBlur: number;
+  shadowOffsetX: number;
+  shadowOffsetY: number;
   gloss: boolean | number;
   dash: number[] | null;
   depth: number;
@@ -411,6 +419,10 @@ export declare class Button2D extends Node2D {
   depth: number;
   depthColor: string | null;
   radius: number;
+  shadowColor: string | null;
+  shadowBlur: number;
+  shadowOffsetX: number;
+  shadowOffsetY: number;
   gloss: boolean | number;
   icon: string | ImageLike | ((ctx: Context2DLike, cx: number, cy: number, r: number) => void) | null;
   iconSize: number;

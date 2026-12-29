@@ -104,7 +104,8 @@ function createWebAudio(win, audioMap, options = {}) {
           entry = { el, playing: false, lastUsed: 0 };
           if (typeof el.addEventListener === 'function') {
             el.addEventListener('ended', () => { entry.playing = false; });
-            el.addEventListener('pause', () => { entry.playing = false; });
+            el.addEventListener('error', () => { entry.playing = false; });
+            el.addEventListener('pause', () => { if (el.paused !== false) entry.playing = false; });
           }
           sfxCache.set(src, entry);
         }
@@ -116,26 +117,26 @@ function createWebAudio(win, audioMap, options = {}) {
         entry.el.currentTime = 0;
         entry.el.volume = playOpts.volume !== undefined ? playOpts.volume : 0.7;
         entry.playing = true;
-        entry.lastUsed = ++seq;
-        const p = entry.el.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => { entry.playing = false; });
-        }
+        const token = ++seq;
+        entry.lastUsed = token;
+        const fail = () => { if (entry.lastUsed === token) entry.playing = false; };
+        try { entry.el.play()?.catch?.(fail); } catch { fail(); }
       } catch (_err) {}
     },
     playBgm(keyOrUrl, playOpts = {}) {
       if (!keyOrUrl || !win || typeof win.Audio !== 'function') return;
       const src = resolveSrc(keyOrUrl);
       try {
-        if (!bgm || bgmSrc !== src) {
-          if (bgm && typeof bgm.pause === 'function') bgm.pause();
+        const next = bgm && bgmSrc === src ? bgm : new win.Audio(src);
+        next.loop = playOpts.loop !== undefined ? Boolean(playOpts.loop) : true;
+        next.volume = playOpts.volume !== undefined ? playOpts.volume : 0.4;
+        if (next !== bgm) {
+          watchBgm(next);
+          bgm?.pause?.();
           bgmSrc = src;
-          bgm = new win.Audio(src);
-          watchBgm(bgm);
+          bgm = next;
         }
         bgmPlaying = true;
-        bgm.loop = playOpts.loop !== undefined ? Boolean(playOpts.loop) : true;
-        bgm.volume = playOpts.volume !== undefined ? playOpts.volume : 0.4;
         if (!muted) {
           if (countActiveSfx() >= maxConcurrent) evictIfNeeded(false, true);
           startBgm();
@@ -365,9 +366,7 @@ export function createWebHost(options) {
       }
     })(),
     now() {
-      return typeof performance !== 'undefined' && typeof performance.now === 'function'
-        ? performance.now()
-        : Date.now();
+      return win.performance?.now?.() ?? Date.now();
     },
     requestFrame(callback) {
       return win.requestAnimationFrame(callback);

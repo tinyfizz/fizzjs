@@ -24,7 +24,7 @@ export declare class Trail2D extends Node2D {
     coreColor?: string | null;
     glow?: boolean;
   });
-  maxPoints: number;
+  readonly maxPoints: number;
   lifeMs: number;
   lineWidth: number;
   color: string;
@@ -145,7 +145,7 @@ export interface LiquidLayer {
 export declare class LiquidSurface2D extends Node2D {
   constructor(props?: Node2DProps & {
     createMask?: typeof createOffscreenMask;
-    host?: { createOffscreenCanvas?: (w: number, h: number) => any };
+    host?: { createOffscreenCanvas?: (w: number, h: number) => any } | null;
     width?: number;
     height?: number;
     fill?: number;
@@ -169,7 +169,7 @@ export declare class LiquidSurface2D extends Node2D {
   maxTilt: number;
   volumeShade: boolean;
   meniscusDepth: number;
-  bubbleCount: number;
+  readonly bubbleCount: number;
   readonly fill: number;
   readonly targetFill: number;
   readonly tiltAngle: number;

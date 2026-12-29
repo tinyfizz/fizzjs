@@ -90,8 +90,8 @@ export class SpringFollow {
 
   update(dtMs) {
     if (!this.active || !this.target || this.target.destroyed) return;
-    const dt = Math.min(0.05, Math.max(0, (Number(dtMs) || 0) / 1000));
-    if (dt === 0) return;
+    if (!Number.isFinite(dtMs) || dtMs <= 0) return;
+    const dt = Math.min(0.05, dtMs / 1000);
 
     // Detect parent motion to automatically generate follow-through lag
     const parent = this.target.parent;
@@ -99,25 +99,28 @@ export class SpringFollow {
       const px = parent.x || 0;
       const py = parent.y || 0;
       if (this._lastParentX !== null) {
-        const dvx = (px - this._lastParentX) / dt;
-        const dvy = (py - this._lastParentY) / dt;
-        this._vx -= dvx * this.inertiaGain * dt * 12;
-        this._vy -= dvy * this.inertiaGain * dt * 12;
+        this._vx -= (px - this._lastParentX) * this.inertiaGain * 12;
+        this._vy -= (py - this._lastParentY) * this.inertiaGain * 12;
       }
       this._lastParentX = px;
       this._lastParentY = py;
     }
 
-    const k = this.stiffness;
-    const d = this.damping;
+    // Solve for midpoint velocity so large damping cannot amplify an impulse.
+    const half = dt * 0.5;
+    const spring = Math.max(0, this.stiffness) * half;
+    const inverse = 1 / (1 + half * (Math.max(0, this.damping) + spring));
+    const restoring = spring * inverse;
+    const vx = this._vx * inverse - this._ox * restoring;
+    const vy = (this._vy + this.gravity * half) * inverse - this._oy * restoring;
+    const vrot = this._vrot * inverse - this._orot * restoring;
+    this._vx = 2 * vx - this._vx;
+    this._vy = 2 * vy - this._vy;
+    this._vrot = 2 * vrot - this._vrot;
 
-    this._vx += (-this._ox * k - this._vx * d) * dt;
-    this._vy += (-this._oy * k - this._vy * d + this.gravity) * dt;
-    this._vrot += (-this._orot * k - this._vrot * d) * dt;
-
-    this._ox = clamp(this._ox + this._vx * dt, -this.maxOffset, this.maxOffset);
-    this._oy = clamp(this._oy + this._vy * dt, -this.maxOffset, this.maxOffset);
-    this._orot = clamp(this._orot + this._vrot * dt, -this.maxRotation, this.maxRotation);
+    this._ox = clamp(this._ox + vx * dt, -this.maxOffset, this.maxOffset);
+    this._oy = clamp(this._oy + vy * dt, -this.maxOffset, this.maxOffset);
+    this._orot = clamp(this._orot + vrot * dt, -this.maxRotation, this.maxRotation);
 
     this._applyOffset();
   }

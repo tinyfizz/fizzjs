@@ -36,10 +36,7 @@ function defaultDrawCupMask(ctx, w, h) {
 
 export class LiquidSurface2D extends Node2D {
   constructor(props = {}) {
-    super({
-      anchor: props.anchor !== undefined ? props.anchor : 'center',
-      ...props,
-    });
+    super({ ...props, anchor: props.anchor ?? 'center' });
     this.width = Math.max(16, Math.round(props.width || 180));
     this.height = Math.max(16, Math.round(props.height || 240));
 
@@ -47,7 +44,7 @@ export class LiquidSurface2D extends Node2D {
     if (typeof this._createMaskFn !== 'function') throw new TypeError('Expected a mask factory');
     this._host = props.host || null;
     this._mask = null;
-    this._maskAttempted = false;
+    this._maskHost = null;
 
     this.drawCupMask = typeof props.drawCupMask === 'function' ? props.drawCupMask : defaultDrawCupMask;
     this.layers = Array.isArray(props.layers) && props.layers.length > 0 ? props.layers.slice() : DEFAULT_LAYERS.slice();
@@ -57,9 +54,8 @@ export class LiquidSurface2D extends Node2D {
     this.maxTilt = props.maxTilt !== undefined ? props.maxTilt : 0.42;
     this.volumeShade = props.volumeShade !== undefined ? Boolean(props.volumeShade) : true;
     this.meniscusDepth = props.meniscusDepth !== undefined ? Math.max(0, props.meniscusDepth) : 14;
-    this.bubbleCount = Math.max(0, Math.floor(props.bubbleCount !== undefined ? props.bubbleCount : 12));
-
-    this._bubbles = new Array(this.bubbleCount);
+    const bubbleCount = Number.isFinite(props.bubbleCount) ? Math.max(0, Math.floor(props.bubbleCount)) : 12;
+    this._bubbles = new Array(bubbleCount);
     for (let i = 0; i < this.bubbleCount; i++) {
       this._bubbles[i] = {
         xNorm: 0.16 + ((i * 0.6180339) % 1) * 0.68,
@@ -90,6 +86,10 @@ export class LiquidSurface2D extends Node2D {
     this._boundDrawMask = (ctx, w, h) => this.drawCupMask(ctx, w, h);
   }
 
+  get bubbleCount() {
+    return this._bubbles.length;
+  }
+
   get fill() {
     return this._fill;
   }
@@ -110,7 +110,6 @@ export class LiquidSurface2D extends Node2D {
     if (this._host !== host) {
       this._host = host || null;
       this._disposeMask();
-      this._maskAttempted = false;
     }
     return this;
   }
@@ -151,19 +150,19 @@ export class LiquidSurface2D extends Node2D {
   }
 
   _ensureMask() {
-    if (this._mask) return this._mask;
-    if (this._maskAttempted) return null;
-
-    let host = this._host;
-    if (!host) {
-      const scene = this._getScene();
-      host = scene && scene.app ? scene.app.host : null;
-    }
-    const mask = this._createMaskFn(host, this.width, this.height);
+    const host = this._host || this._getScene()?.app?.host;
+    const { width, height } = this;
+    // A null result means unsupported only for this host and size.
+    if (host === this._maskHost && width === this._maskWidth && height === this._maskHeight) return this._mask;
+    this._disposeMask();
+    if (!host) return null;
+    const mask = this._createMaskFn(host, width, height);
     if (mask !== null && (typeof mask?.apply !== 'function' || typeof mask?.dispose !== 'function')) {
       throw new TypeError('Expected a mask with apply and dispose, or null');
     }
-    this._maskAttempted = true;
+    this._maskHost = host;
+    this._maskWidth = width;
+    this._maskHeight = height;
     this._mask = mask;
     return mask;
   }
@@ -171,6 +170,7 @@ export class LiquidSurface2D extends Node2D {
   _disposeMask() {
     const mask = this._mask;
     this._mask = null;
+    this._maskHost = null;
     mask?.dispose();
   }
 
@@ -330,17 +330,18 @@ export class LiquidSurface2D extends Node2D {
 
     // Internal rising glossy micro-bubbles for tactile life
     if (this._bubbles.length > 0 && liquidHeight > 20) {
+      const baseAlpha = ctx.globalAlpha ?? 1;
       for (let i = 0; i < this._bubbles.length; i++) {
         const b = this._bubbles[i];
         const bx = (b.xNorm + Math.sin(b.wobblePhase) * 0.018) * w;
         const by = topBaseY + 14 + b.yNorm * Math.max(4, liquidHeight - 24);
-        ctx.globalAlpha = b.alpha;
+        ctx.globalAlpha = baseAlpha * b.alpha;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
         ctx.beginPath();
         ctx.arc(bx, by, b.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = baseAlpha;
     }
 
     // Cylindrical 3D volume shading (darker curved sides + luminous center + bottom bounce)

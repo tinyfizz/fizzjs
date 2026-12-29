@@ -2,6 +2,14 @@
 
 [TypeScript](https://github.com/tinyfizz/fizzjs/blob/main/src) · [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)
 
+## 런타임 동작과 타입
+
+디자인 너비와 높이는 유한한 양수여야 합니다. `advanceTicks(0)`도 유휴 상태의 수동 시계가 필요합니다. 고정 업데이트 도중 일시 정지하면 남은 시간이 유지됩니다.
+
+`swipeThreshold`는 디자인 좌표 단위입니다. 포인터 ID를 재사용하면 이전 누름이 취소됩니다. 해제 후에도 장면에 연결되어 보이는 대상만 탭을 받습니다. 오버레이는 `justify: 'stretch'`를 지원합니다. 텍스트는 할당된 너비로 줄을 바꾸고 너비 제한이 없는 그리드는 열별 자연 너비를 유지합니다.
+
+기본값이 없으면 `getJSON<T>(key)`는 `T | null`을 반환합니다. `maxPoints`와 `bubbleCount`는 생성 시 지정하고 `lineCount`는 나중에도 변경할 수 있습니다.
+
 ## 1. HostAdapter
 
 입력, 오디오, 프레임 예약을 게임 로직과 분리하세요.

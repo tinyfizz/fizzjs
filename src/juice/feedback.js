@@ -13,7 +13,7 @@ export function createJuice(scene, options = {}) {
 
   const targetLayer = options.layer === 'hud' && scene.hud ? scene.hud : scene;
   targetLayer.add(particles);
-  const shakeOrigins = new WeakMap();
+  const shakes = new WeakMap();
 
   return {
     particles,
@@ -34,34 +34,26 @@ export function createJuice(scene, options = {}) {
         });
     },
 
-    shake(targetOrCamera, intensity = 6, durationMs = 140) {
-      if (!targetOrCamera) return;
-      if (typeof targetOrCamera.shake === 'function') {
-        targetOrCamera.shake(intensity, durationMs);
+    shake(target, intensity = 6, durationMs = 140) {
+      if (!target) return;
+      if (typeof target.shake === 'function') {
+        target.shake(intensity, durationMs);
         return;
       }
-      const originX = shakeOrigins.has(targetOrCamera) ? shakeOrigins.get(targetOrCamera) : (targetOrCamera.x || 0);
-      shakeOrigins.set(targetOrCamera, originX);
-      scene.tweens.killOf(targetOrCamera);
-      scene.tweens
-        .to(targetOrCamera, { x: originX + intensity }, durationMs * 0.25, Ease.quadOut)
-        .onComplete(() => {
-          if (targetOrCamera._destroyed) {
-            shakeOrigins.delete(targetOrCamera);
-            return;
-          }
-          scene.tweens
-            .to(targetOrCamera, { x: originX - intensity * 0.7 }, durationMs * 0.35, Ease.quadInOut)
-            .onComplete(() => {
-              if (targetOrCamera._destroyed) {
-                shakeOrigins.delete(targetOrCamera);
-                return;
-              }
-              scene.tweens.to(targetOrCamera, { x: originX }, durationMs * 0.4, Ease.quadOut).onComplete(() => {
-                shakeOrigins.delete(targetOrCamera);
-              });
-            });
+      if (!scene.tweens || target.destroyed) return;
+      const previous = shakes.get(target);
+      const origin = previous?.handle?.active ? previous.origin : (target.x || 0);
+      scene.tweens.killOf(target);
+      const state = { origin, handle: null };
+      shakes.set(target, state);
+      const move = (x, fraction, ease, next) => {
+        state.handle = scene.tweens.to(target, { x }, durationMs * fraction, ease).onComplete(next);
+      };
+      move(origin + intensity, 0.25, Ease.quadOut, () => {
+        move(origin - intensity * 0.7, 0.35, Ease.quadInOut, () => {
+          move(origin, 0.4, Ease.quadOut, () => shakes.delete(target));
         });
+      });
     },
 
     burst(pos, options = {}) {

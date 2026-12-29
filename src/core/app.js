@@ -181,7 +181,7 @@ export function createApp(options = {}) {
         elapsed = Math.max(0, elapsed - fixed);
         simulate(fixed);
       }
-      if (elapsed + tolerance >= fixed) {
+      if (!paused && !destroyed && elapsed + tolerance >= fixed) {
         const rest = (elapsed + tolerance) % fixed;
         droppedMs += elapsed + tolerance - rest;
         elapsed = Math.max(0, rest - tolerance);
@@ -283,7 +283,7 @@ export function createApp(options = {}) {
     },
     advanceTicks(count) {
       if (!fixed || !Number.isSafeInteger(count) || count < 0) throw new RangeError('Expected fixed step and tick count');
-      while (count-- && manual()) pass(simulate, fixed);
+      while (manual() && count--) pass(simulate, fixed);
     },
     destroy() {
       if (destroyed) return;

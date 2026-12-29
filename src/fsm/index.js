@@ -4,21 +4,23 @@ export function createStateMachine(config) {
   if (!config || !config.initial || !config.states) {
     throw new Error('FizzJS: createStateMachine requires { initial, states }');
   }
-  const states = config.states;
-  let current = config.initial;
+  const { initial, states } = config;
+  const stateOf = (name) => Object.hasOwn(states, name) ? states[name] : undefined;
+  if (!stateOf(initial)) throw new Error('FizzJS: Unknown initial state');
+  let current = initial;
   let prev = null;
   let elapsedMs = 0;
   let gen = 0;
 
   const enter = (name, payload) => {
-    const def = states[name];
+    const def = stateOf(name);
     if (def && typeof def.onEnter === 'function') def.onEnter(payload, prev);
   };
   enter(current, undefined);
 
   const commit = (next, payload) => {
     const fromState = current;
-    const cur = states[fromState];
+    const cur = stateOf(fromState);
     const myGen = ++gen;
     prev = fromState;
     current = next;
@@ -34,8 +36,8 @@ export function createStateMachine(config) {
     get elapsedMs() { return elapsedMs; },
     is(name) { return current === name; },
     canTransition(next) {
-      if (!states[next]) return false;
-      const cur = states[current];
+      if (!stateOf(next)) return false;
+      const cur = stateOf(current);
       if (cur && Array.isArray(cur.allow)) return cur.allow.includes(next);
       return true;
     },
@@ -46,11 +48,11 @@ export function createStateMachine(config) {
     },
     update(dtMs) {
       elapsedMs += Math.max(0, dtMs || 0);
-      const cur = states[current];
+      const cur = stateOf(current);
       if (cur && typeof cur.onUpdate === 'function') cur.onUpdate(dtMs, elapsedMs);
     },
     reset(payload) {
-      commit(config.initial, payload);
+      commit(initial, payload);
     },
   };
 }

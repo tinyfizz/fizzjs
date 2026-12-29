@@ -157,6 +157,7 @@ fizzjs                                   # Core zero-DOM engine (zero runtime de
 ├── fizzjs/core                          # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader/Theme, createScope
 ├── fizzjs/2d                            # Scene2D (world + hud), Node2D (+ onSwipe, track/onDestroy, destroyed), SafeBox2D, Stack2D, Grid2D, Rect2D, Circle2D, Button2D, ProgressBar2D, Text2D (CJK wrap), Sprite, NineSlice, CustomNode2D, Camera2D
 ├── fizzjs/juice                         # Deterministic dt-independent ParticlePool & createJuice presets
+├── fizzjs/extensions                    # createMountScope, createSimulationStep
 ├── fizzjs/input                         # On-demand pure keyboard (WASD/arrows) & W3C gamepad mapper (zero 2D dep)
 ├── fizzjs/input/2d                      # On-demand touch controls: VirtualJoystick2D & DPad2D
 ├── fizzjs/storage                       # On-demand namespaced cross-host persistence

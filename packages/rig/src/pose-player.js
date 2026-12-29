@@ -14,6 +14,10 @@ function lerp(a, b, t) {
 
 const ZERO_DELTA = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
 
+function boneDelta(pose, name) {
+  return (pose && Object.hasOwn(pose, name) && pose[name]) || ZERO_DELTA;
+}
+
 /**
  * Smooth pose transition & multi-keyframe animation clip player for Rig2D.
  * Drives Bone2D hierarchies declaratively from plain JSON pose maps and looping walk/idle clips,
@@ -27,8 +31,8 @@ export class PosePlayer {
   /** @param {import('./bone.js').Rig2D} rig */
   constructor(rig, options = {}) {
     this.rig = rig || null;
-    this.poses = options.poses ? { ...options.poses } : {};
-    this.clips = options.clips ? { ...options.clips } : {};
+    this.poses = Object.assign(Object.create(null), options.poses);
+    this.clips = Object.assign(Object.create(null), options.clips);
     this.active = true;
 
     this._mode = 'idle'; // 'idle' | 'transition' | 'clip'
@@ -111,6 +115,7 @@ export class PosePlayer {
    * Smoothly transition all bones from their current pose to a named static pose.
    */
   transitionTo(poseName, options = {}) {
+    if (!Object.hasOwn(this.poses, poseName)) return false;
     const target = this.poses[poseName];
     if (!this.rig || !target) return false;
     this._mode = 'transition';
@@ -135,6 +140,7 @@ export class PosePlayer {
    * with optional smooth cross-fade blending from the rig's current pose.
    */
   play(clipName, options = {}) {
+    if (!Object.hasOwn(this.clips, clipName)) return false;
     const clip = this.clips[clipName];
     if (!this.rig || !clip || !Array.isArray(clip.keyframes) || clip.keyframes.length === 0) {
       return false;
@@ -172,7 +178,7 @@ export class PosePlayer {
       const bone = bones[i];
       const name = bone.boneName;
       const from = this._fromSnapshot.get(name) || ZERO_DELTA;
-      const to = this._targetPose[name] || ZERO_DELTA;
+      const to = boneDelta(this._targetPose, name);
       const tx = to.x !== undefined ? to.x : 0;
       const ty = to.y !== undefined ? to.y : 0;
       const trot = to.rotation !== undefined ? to.rotation : 0;
@@ -231,8 +237,8 @@ export class PosePlayer {
     for (let i = 0; i < bones.length; i++) {
       const bone = bones[i];
       const name = bone.boneName;
-      const a = (prev.bones && prev.bones[name]) || ZERO_DELTA;
-      const b = (next.bones && next.bones[name]) || ZERO_DELTA;
+      const a = boneDelta(prev.bones, name);
+      const b = boneDelta(next.bones, name);
 
       let cx = lerp(a.x ?? 0, b.x ?? 0, eased);
       let cy = lerp(a.y ?? 0, b.y ?? 0, eased);

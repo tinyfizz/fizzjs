@@ -26,10 +26,10 @@ gzip 35 KiB 한도는 `core + 2d + juice + host/web`에 적용됩니다. 선택 
 
 | FizzJS | 한도 gzip (KiB) | 소스 (KiB) | gzip (KiB) |
 | --- | --- | --- | --- |
-| `fizzjs/core` | 9 | 33.51 | 8.94 |
-| `fizzjs/core` + `fizzjs/2d` | 26 | 117.56 | 25.94 |
-| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 143.64 | 32.28 |
-| `fizzjs/input` | 2 | 5.31 | 1.67 |
+| `fizzjs/core` | 9 | 33.32 | 8.95 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 114.63 | 25.91 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 140.43 | 32.30 |
+| `fizzjs/input` | 2 | 5.34 | 1.69 |
 
 <!-- /fizzjs:budgets -->
 

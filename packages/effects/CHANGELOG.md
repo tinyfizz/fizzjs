@@ -5,7 +5,10 @@ All notable changes to **`@tinyfizz/fizzjs-effects`** will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - Unreleased
+
+### Fixed
+- Resize liquid masks with their surfaces, preserve inherited opacity and rebuild speed lines when their count changes.
 
 ### Changed
 - Restore hit stop on failed live ticks. Retry failed mask allocation and release other resources even when disposal throws.

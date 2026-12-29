@@ -199,3 +199,180 @@ test('WebHost ResizeObserver updates CSS-sized canvas on exact 2x resize without
   intrinsicRoCb();
   assert.equal(resizes, 0, 'intrinsic canvas must not trigger DPR resize feedback loop');
 });
+
+test('WebHost reads the clock of the injected frame scheduler', (t) => {
+  const host = createWebHost({ canvas: {}, window: { performance: { now: () => 123 } } });
+  t.after(() => host.dispose());
+  assert.equal(host.now(), 123);
+});
+
+for (const [name, make] of [
+  ['web', (options, Audio) => createWebHost({ ...options, window: { Audio } })],
+  ['station DOM', (options, Audio) => createDouyinStationHost({ ...options, dy: {}, window: { Audio } })],
+  ['station native', (options, Audio) => createDouyinStationHost({ ...options, dy: { createInnerAudioContext: () => new Audio() } })],
+  ['minigame', (options, Audio) => createMinigameHost({ ...options, api: { createInnerAudioContext: () => new Audio() } })],
+]) {
+  function setup(t, limit) {
+    const stopped = [];
+    const played = [];
+    let fail = false;
+    let reject;
+    class Audio {
+      constructor(src) {
+        if (fail) throw Error('unavailable');
+        this.src = src;
+      }
+      play() {
+        if (this.src === 'bad') throw Error('playback failed');
+        played.push(this.src);
+        if (this.src === 'retry' && !reject) return new Promise((_, failPlay) => { reject = failPlay; });
+      }
+      pause() { stopped.push(this.src); }
+      stop() { stopped.push(this.src); }
+      destroy() { stopped.push(this.src); }
+    }
+    const host = make({ canvas: {}, maxConcurrentAudio: limit }, Audio);
+    t.after(() => host.dispose());
+    return { audio: host.audio, stopped, played, failCreation: (value) => { fail = value; }, reject: () => reject(Error('stale')) };
+  }
+
+  test(name + ' releases a failed SFX slot without evicting live audio', (t) => {
+    const { audio, stopped, played } = setup(t, 2);
+    audio.playSfx('keep');
+    audio.playSfx('bad');
+    audio.playSfx('next');
+    assert.deepEqual(played, ['keep', 'next']);
+    assert.ok(!stopped.includes('keep'));
+  });
+
+  test(name + ' ignores an older rejection after replaying a pooled SFX', async (t) => {
+    const { audio, stopped, played, reject } = setup(t, 1);
+    audio.playSfx('retry');
+    audio.playSfx('retry');
+    stopped.length = 0;
+    reject();
+    await Promise.resolve();
+    audio.playSfx('next');
+    assert.deepEqual(played, ['retry', 'retry', 'next']);
+    assert.deepEqual(stopped, ['retry']);
+  });
+
+  test(name + ' keeps the original BGM and allows retry when replacement creation fails', (t) => {
+    const { audio, stopped, played, failCreation } = setup(t, 1);
+    audio.playBgm('original');
+    failCreation(true);
+    audio.playBgm('replacement');
+    failCreation(false);
+    assert.deepEqual(stopped, []);
+    audio.playSfx('blocked');
+    audio.playBgm('replacement');
+    assert.deepEqual(played, ['original', 'replacement']);
+  });
+}
+
+test('minigame ignores invalid safe bounds and preserves the remaining viewport on partial resize', (t) => {
+  let resize;
+  const host = createMinigameHost({
+    canvas: {},
+    api: {
+      getWindowInfo: () => ({ windowWidth: 400, windowHeight: 300, safeArea: { left: NaN, right: null, bottom: NaN } }),
+      onWindowResize(fn) { resize = fn; },
+    },
+  });
+  t.after(() => host.dispose());
+  assert.deepEqual(host.getSafeArea().safeArea, { left: 0, top: 0, right: 400, bottom: 300 });
+  resize({ windowWidth: 310 });
+  assert.deepEqual(host.getViewport(), { width: 310, height: 300, dpr: 1 });
+  resize({ windowHeight: 240 });
+  assert.deepEqual(host.getViewport(), { width: 310, height: 240, dpr: 1 });
+});
+
+function eventTarget() {
+  const handlers = new Map();
+  return {
+    handlers,
+    addEventListener(type, fn) { handlers.set(type, fn); },
+    removeEventListener(type) { handlers.delete(type); },
+    emit(type, event) { handlers.get(type)?.(event); },
+  };
+}
+
+test('station DOM maps transformed canvas coordinates and ends outside drags exactly once', () => {
+  const canvas = {
+    ...eventTarget(),
+    clientWidth: 400, clientHeight: 300,
+    getBoundingClientRect: () => ({ left: 25, top: 10, width: 200, height: 100 }),
+    setPointerCapture() { throw Error('capture unavailable'); },
+  };
+  const win = { ...eventTarget(), PointerEvent: class {}, innerWidth: 1200, innerHeight: 900 };
+  const host = createDouyinStationHost({ canvas, window: win, inputMode: 'dom' });
+  const events = [];
+  host.onPointer((e) => events.push(e));
+  assert.deepEqual(host.getViewport(), { width: 400, height: 300, dpr: 1 });
+  const point = { clientX: 125, clientY: 60, pointerId: 7 };
+  canvas.emit('pointerdown', point);
+  assert.deepEqual(events[0], { type: 'down', clientX: 200, clientY: 150, id: 7 });
+  win.emit('pointermove', { ...point, clientX: 250 });
+  win.emit('pointerup', { ...point, clientX: 250 });
+  canvas.emit('lostpointercapture', point);
+  canvas.emit('pointerdown', point);
+  canvas.emit('lostpointercapture', point);
+  canvas.emit('pointerdown', point);
+  win.emit('blur');
+  win.emit('pointerup', point);
+  assert.deepEqual(events.map((e) => e.type), ['down', 'move', 'up', 'down', 'cancel', 'down', 'cancel']);
+  assert.equal(events[2].clientX, 450);
+  host.dispose();
+  assert.equal(win.handlers.size + canvas.handlers.size, 0);
+});
+
+test('station DOM touch points scale into the platform viewport and cancel on hide', (t) => {
+  const canvas = { ...eventTarget(), getBoundingClientRect: () => ({ left: 3, top: 4, width: 100, height: 200 }) };
+  const doc = eventTarget();
+  const host = createDouyinStationHost({
+    canvas, window: { ontouchstart: null }, document: doc, inputMode: 'dom',
+    dy: { getSystemInfoSync: () => ({ windowWidth: 300, windowHeight: 400 }) },
+  });
+  t.after(() => host.dispose());
+  const events = [];
+  host.onPointer((e) => events.push(e));
+  canvas.emit('touchstart', { changedTouches: [{ identifier: 0, clientX: 53, clientY: 104 }] });
+  doc.visibilityState = 'hidden';
+  doc.emit('visibilitychange');
+  assert.deepEqual(events, [
+    { type: 'down', id: 0, clientX: 150, clientY: 200 },
+    { type: 'cancel', id: 0, clientX: 150, clientY: 200 },
+  ]);
+});
+
+test('native audio releases a failed BGM candidate and preserves an external SFX stop', (t) => {
+  const stopped = [];
+  const destroyed = [];
+  const instances = new Map();
+  const host = createMinigameHost({
+    canvas: {}, maxConcurrentAudio: 2,
+    api: {
+      createInnerAudioContext() {
+        return {
+          set src(value) {
+            this.key = value;
+            if (value === 'invalid') throw Error('invalid source');
+          },
+          play() { instances.set(this.key, this); },
+          onStop(callback) { this.stopped = callback; },
+          stop() { stopped.push(this.key); },
+          destroy() { destroyed.push(this.key); },
+        };
+      },
+    },
+  });
+  t.after(() => host.dispose());
+  host.audio.playBgm('original');
+  host.audio.playBgm('invalid');
+  assert.deepEqual(destroyed, ['invalid']);
+  host.audio.playSfx('first');
+  instances.get('first').stopped();
+  host.audio.playSfx('second');
+  assert.deepEqual(stopped, ['invalid']);
+  assert.ok(instances.has('second'));
+});

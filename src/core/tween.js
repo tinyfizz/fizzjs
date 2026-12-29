@@ -2,6 +2,12 @@
 
 import { Ease } from './ease.js';
 
+function cancel(item) {
+  item.cancelled = true;
+  item.target = null;
+  item.callbacks.length = 0;
+}
+
 export class TweenHandle {
   constructor(item) {
     this._item = item;
@@ -15,9 +21,7 @@ export class TweenHandle {
   }
 
   cancel() {
-    this._item.cancelled = true;
-    this._item.target = null;
-    this._item.callbacks.length = 0;
+    cancel(this._item);
   }
 
   get active() {
@@ -32,23 +36,18 @@ export class TweenManager {
   }
 
   to(target, props, durationMs = 200, ease = Ease.quadOut) {
-    const keys = Object.keys(props);
-    const from = {};
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      from[k] = typeof target[k] === 'number' ? target[k] : 0;
-    }
-    return this._add(target, keys, from, props, durationMs, ease);
+    return this.fromTo(target, null, props, durationMs, ease);
   }
 
   fromTo(target, fromProps, toProps, durationMs = 200, ease = Ease.quadOut) {
     const keys = Object.keys(toProps);
     const from = {};
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      const v = typeof fromProps[k] === 'number' ? fromProps[k] : (typeof target[k] === 'number' ? target[k] : 0);
-      from[k] = v;
-      target[k] = v;
+    if (Number.isFinite(durationMs)) {
+      for (const key of keys) {
+        const value = fromProps?.[key];
+        from[key] = typeof value === 'number' ? value : (typeof target[key] === 'number' ? target[key] : 0);
+        if (fromProps) target[key] = from[key];
+      }
     }
     return this._add(target, keys, from, toProps, durationMs, ease);
   }
@@ -58,38 +57,27 @@ export class TweenManager {
   }
 
   killOf(target) {
-    for (let i = 0; i < this._items.length; i++) {
-      const it = this._items[i];
-      if (it.target === target) {
-        it.cancelled = true;
-        it.target = null;
-        it.callbacks.length = 0;
-      }
+    for (const item of this._items) {
+      if (item.target === target) cancel(item);
     }
   }
 
   clear() {
-    this._generation += 1;
-    for (let i = 0; i < this._items.length; i++) {
-      const it = this._items[i];
-      it.cancelled = true;
-      it.target = null;
-      it.callbacks.length = 0;
-    }
+    this._generation++;
+    for (const item of this._items) cancel(item);
     this._items.length = 0;
   }
 
   get count() {
     let n = 0;
-    for (let i = 0; i < this._items.length; i++) {
-      const it = this._items[i];
-      if (!it.cancelled && !it.done && !it.target?.destroyed) n++;
+    for (const item of this._items) {
+      if (!item.cancelled && !item.done && !item.target?.destroyed) n++;
     }
     return n;
   }
 
   update(dtMs) {
-    if (this._items.length === 0) return;
+    if (!this._items.length || !Number.isFinite(dtMs) || dtMs < 0) return;
 
     const gen = this._generation;
     const snapshotLen = this._items.length;
@@ -133,8 +121,7 @@ export class TweenManager {
     if (this._generation !== gen) return;
 
     let writeIdx = 0;
-    for (let i = 0; i < this._items.length; i++) {
-      const item = this._items[i];
+    for (const item of this._items) {
       if (!item.cancelled && !item.done) {
         this._items[writeIdx++] = item;
       } else {
@@ -146,6 +133,7 @@ export class TweenManager {
   }
 
   _add(target, keys, from, to, duration, ease) {
+    if (!Number.isFinite(duration)) return new TweenHandle({ cancelled: true, callbacks: [] });
     const item = {
       target,
       keys,

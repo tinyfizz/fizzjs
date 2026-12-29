@@ -87,11 +87,11 @@ export function createRigFromManifest(manifest, resolvePart = null, options = {}
   let blink = null;
   if (features.has('blink') || ctrlCfg.blink) {
     const bl = ctrlCfg.blink || {};
-    const eyeBone = rig.getBone(bl.bone || 'eyes');
-    if (eyeBone) {
+    const eyeNode = bl.eyeNode || rig.getBone(bl.bone || 'eyes');
+    if (eyeNode || bl.openNode || bl.closedNode) {
       blink = rig.use(new BlinkController({
         ...bl,
-        eyeNode: eyeBone,
+        eyeNode,
         rng: options.rng || bl.rng,
       }));
     }

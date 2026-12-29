@@ -32,33 +32,23 @@ export class Rect2D extends Node2D {
 
 export class Circle2D extends Node2D {
   constructor(props = {}) {
-    const r = props.radius || (props.width ? props.width * 0.5 : 32);
-    super({
-      ...props,
-      width: props.width !== undefined ? props.width : r * 2,
-      height: props.height !== undefined ? props.height : r * 2,
-    });
-    this._radius = r;
+    const diameter = Math.max(0, props.radius == null ? props.width ?? 64 : props.radius * 2);
+    super({ ...props, width: props.width ?? diameter, height: props.height ?? diameter });
     this.fill = props.fill !== undefined ? props.fill : '#34d399';
     this.stroke = props.stroke || null;
     this.strokeWidth = props.strokeWidth !== undefined ? props.strokeWidth : 2;
   }
 
   get radius() {
-    return this._radius;
+    return Math.max(0, Math.min(this._width, this._height)) * 0.5;
   }
 
   set radius(v) {
-    const next = Math.max(0, Number(v) || 0);
-    if (this._radius !== next) {
-      this._radius = next;
-      this.width = next * 2;
-      this.height = next * 2;
-    }
+    this.width = this.height = Math.max(0, Number(v) || 0) * 2;
   }
 
   containsLocalPoint(lx, ly) {
-    const r = Math.min(this._width, this._height) * 0.5;
+    const r = this.radius;
     if (r <= 0) return false;
     const cx = -this._width * this._anchor[0] + this._width * 0.5;
     const cy = -this._height * this._anchor[1] + this._height * 0.5;
@@ -69,7 +59,7 @@ export class Circle2D extends Node2D {
   }
 
   _drawSelf(ctx) {
-    const r = Math.min(this._width, this._height) * 0.5;
+    const r = this.radius;
     if (r <= 0) return;
     const cx = -this._width * this._anchor[0] + this._width * 0.5;
     const cy = -this._height * this._anchor[1] + this._height * 0.5;

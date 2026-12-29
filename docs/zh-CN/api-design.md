@@ -4,6 +4,14 @@
 
 ---
 
+## 运行时行为与类型
+
+设计宽高必须是有限正数。即使调用 `advanceTicks(0)`，也需要空闲的手动时钟。固定更新中暂停会保留尚未处理的时间。
+
+`swipeThreshold` 使用设计坐标单位。指针 ID 复用时会取消上次按压。释放回调结束后，只有仍在场景中且可见的目标才会触发轻触。覆盖布局支持 `justify: 'stretch'`。弹性文本按分配宽度换行，无宽度约束的网格保留各列自然宽度。
+
+未提供默认值时，`getJSON<T>(key)` 返回 `T | null`。请在构造时设置 `maxPoints` 和 `bubbleCount`。`lineCount` 可在运行时修改。
+
 ## 1. 宿主抽象接口（`HostAdapter`）
 
 核心类型仅依赖最小结构接口（`CanvasLike`、`Context2DLike`、`ImageLike`、`HostAudioAdapter`），零浏览器 DOM 类型依赖。

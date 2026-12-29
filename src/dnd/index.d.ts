@@ -41,7 +41,7 @@ export interface DropZone<T = unknown> {
 
 export interface DraggableOptions<T = unknown> {
   data?: T;
-  zones?: Array<DropZone<T>>;
+  zones?: readonly DropZone<T>[];
   snap?: 'center' | 'none';
   raiseOnDrag?: boolean;
   dragZIndex?: number;
@@ -51,7 +51,7 @@ export interface DraggableOptions<T = unknown> {
   onDragStart?: (payload: { node: Node2D; data: T; x: number; y: number }) => void;
   onHoverZone?: (zone: DropZone<T> | null, node: Node2D, data: T) => void;
   onDrop?: (payload: { node: Node2D; data: T; zone: DropZone<T>; x: number; y: number }) => void;
-  onCancel?: (payload: { node: Node2D; data: T; x: number; y: number }) => void;
+  onCancel?: (payload: { node: Node2D; data: T; x: number; y: number; cancelled?: boolean }) => void;
 }
 
 export interface DraggableHandle {

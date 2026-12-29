@@ -26,7 +26,7 @@ export class TimerManager {
   }
 
   every(intervalMs, fn, maxCount = Infinity) {
-    return this._add(Math.max(1, intervalMs || 1), fn, Math.max(0, maxCount));
+    return this._add(Math.max(1, intervalMs || 1), fn, maxCount);
   }
 
   clear() {
@@ -47,7 +47,7 @@ export class TimerManager {
   }
 
   update(dtMs) {
-    if (this._items.length === 0 || dtMs <= 0) return;
+    if (!this._items.length || !Number.isFinite(dtMs) || dtMs <= 0) return;
 
     const gen = this._generation;
     const snapshotLen = this._items.length;
@@ -95,7 +95,7 @@ export class TimerManager {
   }
 
   _add(interval, fn, maxCount) {
-    if (typeof fn !== 'function' || maxCount <= 0) return new TimerHandle({ cancelled: true });
+    if (typeof fn !== 'function' || !(maxCount > 0) || !Number.isFinite(interval)) return new TimerHandle({ cancelled: true });
     const item = {
       interval,
       elapsed: 0,
