@@ -1108,11 +1108,11 @@ function buildLanding(lang, root = false) {
     ['fizzjs/host/headless', t.tests], ['HostAdapter', t.host],
   ];
   const engines = [
+    ['FizzJS', 'core + 2d + juice + web ≤ 35 KiB gzip', 'Canvas 2D', '✅ Zero-DOM', t.casual],
+    ['KAPLAY', '~150–250 KB+', 'WebGL', '❌ DOM + WebGL', t.proto],
     ['Kontra.js', '~5–15 KB', 'Canvas 2D', '❌ DOM', t.micro],
     ['LeaferJS', '~70 KB+', 'Canvas 2D', '⚠️ clip', t.editor],
     ['LittleJS', '~204 KB gzip', 'WebGL2 + C2D + 3D', '❌ DOM', t.full],
-    ['KAPLAY', '~150–250 KB+', 'WebGL', '❌ DOM + WebGL', t.proto],
-    ['FizzJS', 'core + 2d + juice + web ≤ 35 KiB gzip', 'Canvas 2D', '✅ Zero-DOM', t.casual],
   ];
   const body = `<main class="container">
   <section class="hero">

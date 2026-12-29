@@ -52,11 +52,11 @@ FizzJS is built for **two specific audiences** underserved by existing 2D engine
 
 | Engine | Typical Footprint | Renderer | Zero-DOM / Restricted Minigame Safe | Best Fit |
 | :--- | :--- | :--- | :---: | :--- |
+| **FizzJS** | **core + 2d + juice + web ≤ 35 KiB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **Cross-platform 2D games with interactive characters** |
+| **KAPLAY** | ~150–250 KB+ | WebGL required | ❌ Browser DOM + WebGL required | Rapid ECS-style web game prototyping |
 | **Kontra.js** | ~5–15 KB | Canvas 2D | ❌ Uses DOM nodes & `getComputedStyle` | js13kGames browser micro-games |
 | **LeaferJS** | ~70 KB+ core | Canvas 2D | ⚠️ Offscreen hit canvases, `clip`, `ownerDocument` | Figma-grade editors, AI infinite canvas, million-shape UI |
 | **LittleJS** | ~204 KB gzip (full) | WebGL2 + C2D + 3D | ❌ Browser DOM + ZzFX runtime Web Audio | Full-featured 2D/3D web games with built-in editors |
-| **KAPLAY** | ~150–250 KB+ | WebGL required | ❌ Browser DOM + WebGL required | Rapid ECS-style web game prototyping |
-| **FizzJS** | **core + 2d + juice + web ≤ 35 KiB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **Cross-platform 2D games with interactive characters** |
 
 ---
 
