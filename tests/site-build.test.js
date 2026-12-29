@@ -113,7 +113,7 @@ test('Localized guides keep the canonical code examples and diagrams', () => {
   }
 });
 
-test('The starter gallery loads local SDK modules and the published catalog', (t) => {
+test('The AI skills guide covers all ten template sources across all locales and omits public starters links', (t) => {
   const site = buildSite(t);
   const dir = path.join(site, 'starters');
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
@@ -124,16 +124,18 @@ test('The starter gallery loads local SDK modules and the published catalog', (t
   for (const specifier of Object.values(imports)) {
     assert.ok(fs.statSync(path.resolve(dir, specifier)).isFile(), specifier);
   }
+  const expectedFiles = games.map(({ id }) => (id === 'tap-game' ? 'tap-game/scene.mjs' : `templates/${id}.mjs`)).sort();
   for (const lang of languages) {
     const guide = fs.readFileSync(path.join(site, lang, 'index.html'), 'utf8');
-    assert.ok(guide.includes(`../starters/?lang=${lang}"`), lang);
-    const templates = fs.readFileSync(path.join(site, lang, 'game-templates.html'), 'utf8');
-    const links = [...templates.matchAll(/href="(\.\.\/starters\/\?[^"]+)"/g)]
-      .map(([, href]) => new URL(href.replaceAll('&amp;', '&'), 'https://local.test/').searchParams);
-    for (const link of links) assert.equal(link.get('lang'), lang);
-    const ids = links.filter((link) => link.has('game') && !link.has('perf')).map((link) => link.get('game'));
-    assert.deepEqual(ids.sort(), games.map((entry) => entry.id).sort());
-    assert.ok(links.some((link) => link.get('perf') === '1' && link.get('game') === 'virtual-pet'));
+    assert.ok(guide.includes('href="ai-skills.html"'), lang);
+    assert.ok(!guide.includes('../starters/'), `${lang}/index.html should not link to starters`);
+    const skills = fs.readFileSync(path.join(site, lang, 'ai-skills.html'), 'utf8');
+    assert.ok(!skills.includes('../starters/'), `${lang}/ai-skills.html should not link to starters`);
+    assert.ok(skills.includes('install.mjs') && skills.includes('--update') && skills.includes('--check'), lang);
+    const sources = [...skills.matchAll(/href="\.\.\/skills\/fizzjs\/assets\/((?:tap-game\/scene|templates\/[a-z0-9-]+)\.mjs)"/g)]
+      .map(([, file]) => file)
+      .sort();
+    assert.deepEqual(sources, expectedFiles, lang);
   }
 });
 

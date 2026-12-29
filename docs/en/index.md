@@ -36,7 +36,7 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 | :--- | :--- | :--- |
 | Start & Compare | **[SDK Comparison](./comparison.md)** | 5-engine selection matrix, when to pick FizzJS, and verified gzip sizes |
 | Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, race-safe Douyin Station pattern |
-| Start & Compare | **[Game Templates](./game-templates.md)** | Ten playable starters with source inspection and automated checks |
+| Start & Compare | **[AI Skills & Workflow](./ai-skills.md)** | Install FizzJS Skills in Codex/Gemini/Claude, multi-version sync, starter sources & verification |
 | Core Guides | [2D character animation](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | Core Guides | **[Architecture & Design](./architecture.md)** | Layer diagram, `HostAdapter` contract, declarative layout pipeline |
 | Core Guides | **[API Specification](./api-design.md)** | `core`, `2d` (layouts & CJK `Text2D`), `juice`, and official extensions |
@@ -54,6 +54,4 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 
 ## For coding agents
 
-[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
-
-[Play 10 games](../starters/) · [Game templates and testing](./game-templates.md)
+[AI Skills & Workflow](./ai-skills.md) · [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

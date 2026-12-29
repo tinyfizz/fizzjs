@@ -26,6 +26,4 @@ Abre la [demo](../demo/) y toca la pantalla. Ejecuta el ejemplo y cambia la punt
 
 ## Para asistentes de programación
 
-[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
-
-[Probar 10 juegos](../starters/) · [Plantillas y pruebas de juegos](./game-templates.md)
+[Skills de IA y flujo de trabajo](./ai-skills.md) · [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

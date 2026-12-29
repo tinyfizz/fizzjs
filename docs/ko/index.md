@@ -26,6 +26,4 @@ JavaScript로 웹과 미니게임 플랫폼용 캐주얼 게임을 만드세요.
 
 ## AI 코딩 도구
 
-[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
-
-[게임 10종 플레이](../starters/) · [게임 템플릿과 자동 검증](./game-templates.md)
+[AI 스킬과 자동 검증](./ai-skills.md) · [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

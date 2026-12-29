@@ -36,7 +36,7 @@
 | :--- | :--- | :--- |
 | 入门与选型 | **[引擎选型对比](./comparison.md)** | 5 款主流 2D JS 引擎对比、选型建议与实测 gzip 体量 |
 | 入门与选型 | **[快速开始](./getting-started.md)** | 按需导入、最小可运行示例、抖音小站双场景接入与素材规范 |
-| 入门与选型 | **[游戏模板](./game-templates.md)** | 十种可试玩起步模板、源码查看与自动化验收 |
+| 入门与选型 | **[AI Skill 与自动化验收](./ai-skills.md)** | Codex / Gemini / Claude 接入、多版本 SDK 同步、起步源码与无头验收 |
 | 核心文档 | [2D 角色动画](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | 核心文档 | **[架构设计](./architecture.md)** | 分层架构图、`HostAdapter` 契约、声明式布局管线与包体预算 |
 | 核心文档 | **[API 设计规范](./api-design.md)** | `core`、`2d`（含布局容器与多行中文 `Text2D`）、`juice` 与扩展包 |
@@ -54,6 +54,4 @@
 
 ## AI 编程助手入口
 
-[llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)
-
-[试玩 10 种游戏](../starters/) · [游戏模板与自动化验收](./game-templates.md)
+[AI Skill 与自动化验收](./ai-skills.md) · [llms.txt](https://fizzjs.tinyfizz.com/llms.txt) · [llms-full.txt](https://fizzjs.tinyfizz.com/llms-full.txt) · [SKILL.md](https://fizzjs.tinyfizz.com/skills/fizzjs/SKILL.md) · [REFERENCE.md](https://fizzjs.tinyfizz.com/REFERENCE.md)

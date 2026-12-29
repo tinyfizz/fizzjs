@@ -19,7 +19,7 @@ const DOC_PAGES = [
   { slug: 'index', group: 'start' },
   { slug: 'comparison', group: 'start' },
   { slug: 'getting-started', group: 'start' },
-  { slug: 'game-templates', group: 'start' },
+  { slug: 'ai-skills', group: 'start' },
   { slug: 'character-animation', group: 'core' },
   { slug: 'architecture', group: 'core' },
   { slug: 'api-design', group: 'core' },
@@ -1135,13 +1135,13 @@ function buildLanding(lang, root = false) {
       <ol class="role-steps">
         <li>${link('comparison')}</li>
         <li>${link('getting-started')}</li>
-        <li><a href="${base}skills/fizzjs/SKILL.md">AI Skill</a></li>
+        <li>${link('ai-skills')}</li>
       </ol>
     </article>
     <article class="role-card is-pro">
       <h3>${t.pro}</h3>
       <ol class="role-steps">
-        ${DOC_PAGES.slice(3).map(({ slug }) => `<li>${link(slug)}</li>`).join('')}
+        ${DOC_PAGES.slice(4).map(({ slug }) => `<li>${link(slug)}</li>`).join('')}
       </ol>
     </article>
   </section>
@@ -1204,9 +1204,7 @@ function buildDocsForLocale(locale) {
     const mdPath = path.join(dir, `${page.slug}.md`);
     const md = fs.readFileSync(mdPath, 'utf8');
     const content = renderMarkdown(md, t)
-      .replaceAll('href="../demo/"', `href="../demo/?lang=${locale}"`)
-      .replaceAll('href="../starters/"', `href="../starters/?lang=${locale}"`)
-      .replaceAll('href="../starters/?game=', `href="../starters/?lang=${locale}&amp;game=`);
+      .replaceAll('href="../demo/"', `href="../demo/?lang=${locale}"`);
     const tocItems = extractToc(md);
     const label = t[page.slug];
 

@@ -1,6 +1,6 @@
-# Choose a playable starter
+# Choose a starter template
 
-[Play the gallery](https://fizzjs.tinyfizz.com/starters/) or open a specific game with `?game=merge`. The gallery loads one factory at a time from the [catalog](../assets/templates/catalog.mjs). Choose `en`, `zh-CN`, `ja`, `ko`, `es` or `pt-BR` with `?game=merge&lang=ja`. The picker preserves game state. It follows the URL, saved preference and browser languages in that order. Each works offline after installation.
+The [catalog](../assets/templates/catalog.mjs) lists ten compact scene factories designed for agents and developers to copy and adapt offline. Every factory supports `en`, `zh-CN`, `ja`, `ko`, `es` and `pt-BR` via `createGameScene(app, locale)` and live `game.setLocale(locale)` without resetting state.
 
 | ID and source | Start by changing | First acceptance target |
 | --- | --- | --- |
