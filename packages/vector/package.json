@@ -1,0 +1,192 @@
+{
+  "name": "@tinyfizz/fizzjs-vector",
+  "version": "0.1.0",
+  "description": "Zero-DOM, zero-Path2D, zero-ctx.clip() 2D vector baking, cel-shading, manga hatching, anatomical anime character components, and cel-shaded nature primitives for FizzJS.",
+  "author": "TinyFizz",
+  "license": "Apache-2.0",
+  "homepage": "https://fizzjs.tinyfizz.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyfizz/fizzjs.git",
+    "directory": "packages/vector"
+  },
+  "bugs": {
+    "url": "https://github.com/tinyfizz/fizzjs/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "fizzjs",
+    "vector",
+    "canvas2d",
+    "svg",
+    "anime",
+    "manga",
+    "cel-shading",
+    "zero-dom",
+    "minigame"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./organic": {
+      "types": "./src/organic.d.ts",
+      "import": "./src/organic.js"
+    },
+    "./anime": {
+      "types": "./src/anime.d.ts",
+      "import": "./src/anime.js"
+    },
+    "./nature": {
+      "types": "./src/nature.d.ts",
+      "import": "./src/nature.js"
+    },
+    "./props": {
+      "types": "./src/props.d.ts",
+      "import": "./src/props.js"
+    },
+    "./fx": {
+      "types": "./src/fx.d.ts",
+      "import": "./src/fx.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "fizzjsExtension": {
+    "kind": "native",
+    "demo": false,
+    "entries": {
+      ".": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "vector-baking",
+          "vector-svg"
+        ],
+        "phase": "manual",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "owner",
+        "verification": [
+          "headless"
+        ]
+      },
+      "./organic": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "vector-organic",
+          "two-bone-ik"
+        ],
+        "phase": "manual",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "none",
+        "verification": [
+          "headless"
+        ]
+      },
+      "./anime": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "vector-anime",
+          "vector-manga"
+        ],
+        "phase": "manual",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "none",
+        "verification": [
+          "headless"
+        ]
+      },
+      "./nature": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "vector-nature"
+        ],
+        "phase": "manual",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "none",
+        "verification": [
+          "headless"
+        ]
+      },
+      "./props": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "vector-props",
+          "vector-hard-surface"
+        ],
+        "phase": "manual",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "none",
+        "verification": [
+          "headless"
+        ]
+      },
+      "./fx": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "vector-fx",
+          "vector-weather"
+        ],
+        "phase": "manual",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "none",
+        "verification": [
+          "headless"
+        ]
+      }
+    }
+  },
+  "peerDependencies": {
+    "fizzjs": ">=0.9.0 <0.10.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

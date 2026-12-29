@@ -4,13 +4,13 @@ Los tamaños son aproximados y dependen de la compilación y de los módulos inc
 
 | Motor | Tamaño | Renderizado | Zero-DOM | Uso recomendado |
 | --- | --- | --- | --- | --- |
-| **FizzJS** | ≤ 35 KiB gzip | Canvas 2D | ✅ | Juegos casuales multiplataforma |
-| KAPLAY | ~150–250 KB+ | WebGL | ❌ DOM | Prototipos ECS |
-| Kontra.js | ~5–15 KB | Canvas 2D | ❌ DOM | Microjuegos web |
-| LeaferJS | ~70 KB+ | Canvas 2D | ⚠️ `clip` | Editores y lienzos infinitos |
-| LittleJS | ~204 KB gzip | WebGL2 + C2D + 3D | ❌ DOM | Juegos web con efectos 3D |
+| **FizzJS** | ≤ 28 KiB min+gzip | Canvas 2D | ✅ | Juegos casuales multiplataforma |
+| KAPLAY | ~60–80 KB min+gzip | WebGL | ❌ DOM | Prototipos ECS |
+| Kontra.js | ~5–10 KB min+gzip | Canvas 2D | ❌ DOM | Microjuegos web |
+| LeaferJS | ~70 KB+ min+gzip | Canvas 2D | ⚠️ `clip` | Editores y lienzos infinitos |
+| LittleJS | ~26–29 KB (2D) / ~165 KB+ (full) min+gzip | WebGL2 + C2D + 3D | ❌ DOM | Juegos web con efectos 3D |
 
-El límite de 35 KiB con gzip cubre `core + 2d + juice + host/web`. Mide por separado los paquetes opcionales y las imágenes.
+El límite de producción de 28 KiB min+gzip (35 KiB en código sin minificar con gzip) cubre `core + 2d + juice + host/web`. Mide por separado los paquetes opcionales y las imágenes.
 
 ## Uso recomendado
 

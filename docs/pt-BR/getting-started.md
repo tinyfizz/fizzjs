@@ -116,72 +116,34 @@ app.start();
 
 [Animação de personagens 2D](./character-animation.md) — Toque no personagem para fazê-lo pular e veja como ele pisca sozinho.
 
-## 3. Douyin Station (`dy`)
+## 3. Verificação sem navegador no Node.js (`fizzjs/host/headless`)
 
-Separe o feed e os detalhes em duas cenas. Use `switchToken` para descartar carregamentos obsoletos e chame `ready()` uma única vez após desenhar o primeiro quadro.
+Como `fizzjs/core` e `fizzjs/2d` não dependem do DOM do navegador, você ou seu assistente de IA podem rodar a mesma cena no Node.js, simular toques e validar a lógica em milissegundos sem abrir um navegador.
 
 ```js
+import assert from 'node:assert/strict';
 import { createApp } from 'fizzjs/core';
-import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
-import { createFeedScene } from './scenes/feed.js';
+import { Circle2D, Scene2D } from 'fizzjs/2d';
+import { createHeadlessHost, tapNode } from 'fizzjs/host/headless';
 
-const ready = dy.deferFeedReady();
-const app = createApp({
-  host: createDouyinStationHost({ canvas, dy }),
-  designWidth: 720,
-  designHeight: 1560,
-  maxDpr: 2,
-});
+const host = createHeadlessHost({ width: 390, height: 844, dpr: 2 });
+const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+
+let score = 0;
+const scene = new Scene2D({ background: '#14172b' });
+const target = new Circle2D({ x: 360, y: 760, radius: 86, anchor: 'center', fill: '#34d399' });
+target.onTap(() => { score += 1; });
+scene.add(target);
+
+app.mount(scene);
 app.start();
+host.advanceFrame(16);
 
-let currentSceneName = null;
-let targetSceneName = null;
-let switchToken = 0;
-let readySent = false;
-
-function signalReadyOnce() {
-  if (readySent) return;
-  readySent = true;
-  app.afterNextRender(() => ready());
-}
-
-async function ensureScene(nextName) {
-  targetSceneName = nextName;
-  if (currentSceneName === nextName) return;
-  const token = ++switchToken;
-
-  try {
-    const nextScene =
-      nextName === 'detail'
-        ? (await import('./scenes/detail.js')).createDetailScene(app)
-        : createFeedScene(app);
-
-    if (token !== switchToken || targetSceneName !== nextName) {
-      nextScene.dispose?.();
-      return;
-    }
-
-    currentSceneName = nextName;
-    app.replaceScene(nextScene);
-    signalReadyOnce();
-  } catch {
-    if (token === switchToken && nextName === 'detail') {
-      currentSceneName = 'feed';
-      app.replaceScene(createFeedScene(app));
-      signalReadyOnce();
-    }
-  }
-}
-
-dy.onLifecycleChange(({ scene, visible }) => {
-  if (visible === false) {
-    app.pause();
-    return;
-  }
-  app.resume();
-  ensureScene(scene === 'detail' ? 'detail' : 'feed');
-});
+assert.equal(tapNode(app, target), true);
+assert.equal(score, 1);
 ```
+
+Para publicar o mesmo jogo em WebViews móveis, iframes ou runtimes restritos de minijogos como TikTok Minis (`@tinyfizz/fizzjs-host-minigame`), troque apenas o adaptador `host`. Veja [Compatibilidade com plataformas](./platform-compatibility.md).
 
 ## 4. Recursos portáteis
 

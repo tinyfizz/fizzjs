@@ -54,11 +54,11 @@ FizzJS 不做全能重装 3D 引擎，也不做 Figma 级百万图形编辑器�
 
 | 引擎 | 典型体量 | 渲染底座 | 零 DOM / 受限小游戏红线 | 最佳适用场景 |
 | :--- | :--- | :--- | :---: | :--- |
-| **FizzJS** | **core + 2d + juice + web ≤ 35 KiB gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **跨平台 2D 休闲游戏与互动角色** |
-| **KAPLAY** | ~150–250 KB+ | 强制 WebGL | ❌ 浏览器 DOM + 强制 WebGL | 桌面/网页端组件化快速原型 |
-| **Kontra.js** | ~5–15 KB | Canvas 2D | ❌ 强依赖浏览器 DOM 与 `getComputedStyle` | js13kGames 极客浏览器小游戏 |
-| **LeaferJS** | ~70 KB+ 核心 | Canvas 2D | ⚠️ 离屏命中画布、`clip`、`ownerDocument` | Figma 级设计器、AI 无限画布、百万图元可视化 |
-| **LittleJS** | ~204 KB gzip（全量） | WebGL2 + C2D + 3D | ❌ 浏览器 DOM + ZzFX 实时音频合成 | 带内置关卡编辑器的全能 2D/3D 网页游戏 |
+| **FizzJS** | **core + 2d + juice + web ≤ 28 KiB min+gzip** | **契约安全 C2D** | ✅ **原生零 DOM + 自动红线门禁** | **跨平台 2D 休闲游戏与互动角色** |
+| **KAPLAY** | ~60–80 KB min+gzip | 强制 WebGL | ❌ 浏览器 DOM + 强制 WebGL | 桌面/网页端组件化快速原型 |
+| **Kontra.js** | ~5–10 KB min+gzip | Canvas 2D | ❌ 强依赖浏览器 DOM 与 `getComputedStyle` | js13kGames 极客浏览器小游戏 |
+| **LeaferJS** | ~70 KB+ min+gzip（核心） | Canvas 2D | ⚠️ 离屏命中画布、`clip`、`ownerDocument` | Figma 级设计器、AI 无限画布、百万图元可视化 |
+| **LittleJS** | ~26–29 KB（2D）/ ~165 KB+（全量）min+gzip | WebGL2 + C2D + 3D | ❌ 浏览器 DOM + ZzFX 实时音频合成 | 带内置关卡编辑器的全能 2D/3D 网页游戏 |
 
 ---
 

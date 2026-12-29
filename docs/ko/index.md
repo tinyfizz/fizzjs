@@ -2,9 +2,9 @@
 
 FizzJS `v0.9.0` · [Rig `v0.2.0`](./character-animation.md)
 
-AI와 함께 만드는 가벼운 2D 게임 엔진
+AI와 함께 만드는 35 KiB 이하 초경량 2D 게임 엔진
 
-JavaScript로 웹과 미니게임 플랫폼용 캐주얼 게임을 만드세요. 뼈대 애니메이션, 의상 교체, 시각 효과를 선택해 추가하세요.
+모바일 웹과 인앱 WebView에서 빠르게 실행되는 캐주얼 게임을 JavaScript로 만드세요. 안전 영역 HUD, Node.js 무헤드 검증, 선택형 뼈대 애니메이션과 미니게임 호스트까지 지원합니다.
 
 **[2D 캐릭터 애니메이션](./character-animation.md)** — [레서판다의 표정과 모자 바꾸기](https://fizzjs.tinyfizz.com/character-slots/?lang=ko).
 

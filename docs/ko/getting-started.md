@@ -116,72 +116,34 @@ app.start();
 
 [2D 캐릭터 애니메이션](./character-animation.md) — 탭하면 점프하고 스스로 눈을 깜박이는 캐릭터를 만드세요.
 
-## 3. Douyin Station (`dy`)
+## 3. Node.js 무헤드 검증 (`fizzjs/host/headless`)
 
-피드와 상세 화면을 별도 장면으로 만드세요. `switchToken`으로 늦게 로드된 이전 장면을 폐기하고 첫 렌더링 후 `ready()`를 한 번만 호출합니다.
+`fizzjs/core`와 `fizzjs/2d`는 브라우저 DOM에 의존하지 않으므로, 브라우저를 띄우지 않고도 Node.js에서 동일한 장면을 실행하고 탭 입력과 게임 상태를 밀리초 단위로 검증할 수 있습니다.
 
 ```js
+import assert from 'node:assert/strict';
 import { createApp } from 'fizzjs/core';
-import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
-import { createFeedScene } from './scenes/feed.js';
+import { Circle2D, Scene2D } from 'fizzjs/2d';
+import { createHeadlessHost, tapNode } from 'fizzjs/host/headless';
 
-const ready = dy.deferFeedReady();
-const app = createApp({
-  host: createDouyinStationHost({ canvas, dy }),
-  designWidth: 720,
-  designHeight: 1560,
-  maxDpr: 2,
-});
+const host = createHeadlessHost({ width: 390, height: 844, dpr: 2 });
+const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+
+let score = 0;
+const scene = new Scene2D({ background: '#14172b' });
+const target = new Circle2D({ x: 360, y: 760, radius: 86, anchor: 'center', fill: '#34d399' });
+target.onTap(() => { score += 1; });
+scene.add(target);
+
+app.mount(scene);
 app.start();
+host.advanceFrame(16);
 
-let currentSceneName = null;
-let targetSceneName = null;
-let switchToken = 0;
-let readySent = false;
-
-function signalReadyOnce() {
-  if (readySent) return;
-  readySent = true;
-  app.afterNextRender(() => ready());
-}
-
-async function ensureScene(nextName) {
-  targetSceneName = nextName;
-  if (currentSceneName === nextName) return;
-  const token = ++switchToken;
-
-  try {
-    const nextScene =
-      nextName === 'detail'
-        ? (await import('./scenes/detail.js')).createDetailScene(app)
-        : createFeedScene(app);
-
-    if (token !== switchToken || targetSceneName !== nextName) {
-      nextScene.dispose?.();
-      return;
-    }
-
-    currentSceneName = nextName;
-    app.replaceScene(nextScene);
-    signalReadyOnce();
-  } catch {
-    if (token === switchToken && nextName === 'detail') {
-      currentSceneName = 'feed';
-      app.replaceScene(createFeedScene(app));
-      signalReadyOnce();
-    }
-  }
-}
-
-dy.onLifecycleChange(({ scene, visible }) => {
-  if (visible === false) {
-    app.pause();
-    return;
-  }
-  app.resume();
-  ensureScene(scene === 'detail' ? 'detail' : 'feed');
-});
+assert.equal(tapNode(app, target), true);
+assert.equal(score, 1);
 ```
+
+동일한 게임 로직을 모바일 WebView나 iframe, 또는 TikTok Minis 같은 미니게임 런타임(`@tinyfizz/fizzjs-host-minigame`)으로 배포할 때는 `host` 어댑터만 교체하면 됩니다. 자세한 내용은 [플랫폼 호환성](./platform-compatibility.md)을 참고하세요.
 
 ## 4. 리소스 호환성
 

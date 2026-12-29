@@ -4,13 +4,13 @@
 
 | エンジン | サイズ | 描画方式 | Zero-DOM | 主な用途 |
 | --- | --- | --- | --- | --- |
-| **FizzJS** | ≤ 35 KiB gzip | Canvas 2D | ✅ | 複数環境向けのカジュアルゲーム |
-| KAPLAY | ~150–250 KB+ | WebGL | ❌ DOM | ECS の試作 |
-| Kontra.js | ~5–15 KB | Canvas 2D | ❌ DOM | 小規模なブラウザゲーム |
-| LeaferJS | ~70 KB+ | Canvas 2D | ⚠️ `clip` | エディターや無限キャンバス |
-| LittleJS | ~204 KB gzip | WebGL2 + C2D + 3D | ❌ DOM | 3D 演出のある Web ゲーム |
+| **FizzJS** | ≤ 28 KiB min+gzip | Canvas 2D | ✅ | 複数環境向けのカジュアルゲーム |
+| KAPLAY | ~60–80 KB min+gzip | WebGL | ❌ DOM | ECS の試作 |
+| Kontra.js | ~5–10 KB min+gzip | Canvas 2D | ❌ DOM | 小規模なブラウザゲーム |
+| LeaferJS | ~70 KB+ min+gzip | Canvas 2D | ⚠️ `clip` | エディターや無限キャンバス |
+| LittleJS | ~26–29 KB (2D) / ~165 KB+ (full) min+gzip | WebGL2 + C2D + 3D | ❌ DOM | 3D 演出のある Web ゲーム |
 
-gzip で 35 KiB の上限は `core + 2d + juice + host/web` が対象です。追加パッケージと画像は別途計測してください。
+28 KiB min+gzip（非圧縮ソースの gzip 上限は 35 KiB）は `core + 2d + juice + host/web` が対象です。追加パッケージと画像は別途計測してください。
 
 ## 主な用途
 

@@ -2,9 +2,9 @@
 
 FizzJS `v0.9.0` · [Rig `v0.2.0`](./character-animation.md)
 
-Un motor 2D ligero y sin DOM para crear juegos con IA
+Un motor 2D ultraligero (≤ 35 KiB) listo para IA y juegos web instantáneos
 
-Crea juegos casuales en JavaScript para la web y plataformas de minijuegos. Añade animación esquelética, cambios de vestuario y efectos visuales según tu proyecto.
+Crea juegos casuales en JavaScript para navegadores y WebViews con HUD en área segura, pruebas en Node.js y animación esquelética o hosts de minijuegos opcionales.
 
 **[Animación de personajes 2D](./character-animation.md)** — [Cambia la expresión y el sombrero del panda rojo](https://fizzjs.tinyfizz.com/character-slots/?lang=es).
 

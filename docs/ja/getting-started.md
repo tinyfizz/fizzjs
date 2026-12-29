@@ -116,72 +116,34 @@ app.start();
 
 [2D キャラクターアニメーション](./character-animation.md) — タップでジャンプし、自動でまばたきするキャラクターを作ります。
 
-## 3. Douyin Station (`dy`)
+## 3. Node.js でのヘッドレス検証（`fizzjs/host/headless`）
 
-フィードと詳細を別のシーンに分けます。`switchToken` で遅れて読み込まれた古いシーンを破棄し、初回描画後に一度だけ `ready()` を呼びます。
+`fizzjs/core` と `fizzjs/2d` はブラウザの DOM に依存しないため、同じシーンを Node.js 上で直接実行し、タップ入力やスコア変化をブラウザなしで高速に検証できます。
 
 ```js
+import assert from 'node:assert/strict';
 import { createApp } from 'fizzjs/core';
-import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
-import { createFeedScene } from './scenes/feed.js';
+import { Circle2D, Scene2D } from 'fizzjs/2d';
+import { createHeadlessHost, tapNode } from 'fizzjs/host/headless';
 
-const ready = dy.deferFeedReady();
-const app = createApp({
-  host: createDouyinStationHost({ canvas, dy }),
-  designWidth: 720,
-  designHeight: 1560,
-  maxDpr: 2,
-});
+const host = createHeadlessHost({ width: 390, height: 844, dpr: 2 });
+const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+
+let score = 0;
+const scene = new Scene2D({ background: '#14172b' });
+const target = new Circle2D({ x: 360, y: 760, radius: 86, anchor: 'center', fill: '#34d399' });
+target.onTap(() => { score += 1; });
+scene.add(target);
+
+app.mount(scene);
 app.start();
+host.advanceFrame(16);
 
-let currentSceneName = null;
-let targetSceneName = null;
-let switchToken = 0;
-let readySent = false;
-
-function signalReadyOnce() {
-  if (readySent) return;
-  readySent = true;
-  app.afterNextRender(() => ready());
-}
-
-async function ensureScene(nextName) {
-  targetSceneName = nextName;
-  if (currentSceneName === nextName) return;
-  const token = ++switchToken;
-
-  try {
-    const nextScene =
-      nextName === 'detail'
-        ? (await import('./scenes/detail.js')).createDetailScene(app)
-        : createFeedScene(app);
-
-    if (token !== switchToken || targetSceneName !== nextName) {
-      nextScene.dispose?.();
-      return;
-    }
-
-    currentSceneName = nextName;
-    app.replaceScene(nextScene);
-    signalReadyOnce();
-  } catch {
-    if (token === switchToken && nextName === 'detail') {
-      currentSceneName = 'feed';
-      app.replaceScene(createFeedScene(app));
-      signalReadyOnce();
-    }
-  }
-}
-
-dy.onLifecycleChange(({ scene, visible }) => {
-  if (visible === false) {
-    app.pause();
-    return;
-  }
-  app.resume();
-  ensureScene(scene === 'detail' ? 'detail' : 'feed');
-});
+assert.equal(tapNode(app, target), true);
+assert.equal(score, 1);
 ```
+
+同じゲームロジックをモバイル WebView や iframe、さらに TikTok Minis などのミニゲームランタイム（`@tinyfizz/fizzjs-host-minigame`）へ展開する場合は、`host` アダプターだけを差し替えます。詳しくは[プラットフォーム互換性](./platform-compatibility.md)を参照してください。
 
 ## 4. 素材の互換性
 

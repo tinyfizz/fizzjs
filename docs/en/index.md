@@ -1,6 +1,6 @@
 # FizzJS Documentation
 
-**FizzJS** is a lightweight, zero-DOM Canvas 2D engine for AI-assisted game development. Build casual games for the web and minigame platforms in JavaScript. Add skeletal animation, outfit changes and visual effects as needed.
+**FizzJS** is a `≤ 35 KiB` gzip, AI-ready Canvas 2D engine for instant web and mobile WebView casual games. Build fast-loading games in JavaScript with safe-area HUDs, deterministic Node.js tests, optional skeletal animation, and zero-DOM portability to minigame hosts.
 
 > **Status**: `v0.9.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 5-package tarball + TypeScript consumer verification.
 
@@ -35,7 +35,7 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 | Group | Guide | Summary |
 | :--- | :--- | :--- |
 | Start & Compare | **[SDK Comparison](./comparison.md)** | 5-engine selection matrix, when to pick FizzJS, and verified gzip sizes |
-| Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, race-safe Douyin Station pattern |
+| Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, headless Node.js testing & portable assets |
 | Start & Compare | **[AI Skills & Workflow](./ai-skills.md)** | Install FizzJS Skills in Codex/Gemini/Claude, multi-version sync, starter sources & verification |
 | Core Guides | [2D character animation](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | Core Guides | **[Architecture & Design](./architecture.md)** | Layer diagram, `HostAdapter` contract, declarative layout pipeline |
@@ -48,7 +48,7 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 
 - **Contract-Safe Zero-DOM Core**: All platform access enters through `HostAdapter`; core/2d/juice stay strictly inside the portable Canvas 2D subset.
 - **World vs. Fixed HUD Separation**: `Scene2D` world moves with `camera`; `scene.hud` stays rock-steady and receives pointer hit-testing first.
-- **Safe-Area-First Declarative Layout**: `SafeBox2D`, `Stack2D`, and `Grid2D` eliminate fragile hardcoded UI coordinates across notches, capsules, and `avoidAreas`.
+- **Safe-Area-First Declarative Layout**: `SafeBox2D`, `Stack2D`, and `Grid2D` eliminate fragile hardcoded UI coordinates across notches, system bars, and host `avoidAreas`.
 - **Scoped Lifecycle & Determinism**: Scene-scoped `tweens` & `timers`, deterministic `createRng`, optional `fixedStepMs`, and Node.js `headless` testing.
 - **Pure Engine, Clean Boundaries**: Monetization, ads, cloud saves, sharing, and channel policies belong in your application's platform layer — never in FizzJS core.
 

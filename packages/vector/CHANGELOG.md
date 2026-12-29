@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `@tinyfizz/fizzjs-vector` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-29
+
+### Added
+- Layer 1 safe-subset core (`@tinyfizz/fizzjs-vector`): zero-`Path2D` SVG path parser/tracer, Catmull-Rom variable-width G-pen ink ribbons, scanline concave/holed polygon hatching (`hachureFill`), deterministic manga screentone dots (`buildScreentoneDots`), zero-`ctx.clip()` Canvas 2D offscreen baker (`bakeVectorDoc`, `createVectorSprite`), standalone SVG compiler (`compileVectorDocToSvg`), and structural/token validator (`validateVectorDoc`).
+- Layer 1.5 organic primitives (`@tinyfizz/fizzjs-vector/organic`): `deriveHueShiftedRamp`, analytic `solveTwoBoneIK`, `evalWidthProfile`, `pointsToSmoothPath`, `spineEnvelope`, `taperBlade`, `fluffContour`, and `radialCluster`.
+- Layer 2 anime & manga components (`@tinyfizz/fizzjs-vector/anime`): head-height canonical `createBodyRig` (`chibi`, `moe`, `glamour`, `manga`), anatomical `animeTorso` (`bustForm` + `hipPelvisForm`), IK `animeLimb`, 6 sculpted `animeHand` gestures, `animeFoot`, multi-style facial features (`animeEye`, `animeEyebrow`, `animeNose`, `animeMouth`, `animeEar`), `hairClump`, `pleatedSkirt`, `clothFold`, and anime/manga VFX (`speechBubble`, `sparkleStar`, `rosePetal`, `heartPop`, `sweatDrop`, `angerVein`, `gloomLines`, `shockBolts`, `energySlashAura`, `foregroundEnergySlash`, `speedLinesVfx`).
+- Layer 2 cel-shaded nature components (`@tinyfizz/fizzjs-vector/nature`): `ANIMAL_PALETTES`, `SEASON_PALETTES`, `celAnimalHead`, `animalPaw`, `animalTail`, `celCat`, `celTree`, `celFlower`, `celGrassTuft`, `celCloud`, `celRock`, and `celTerrain`.
+- Layer 1.5/2 hard-surface props (`@tinyfizz/fizzjs-vector/props`): `PROP_PALETTES`, `celBox`, `bevelPanel` (zero-`roundRect`), `celCylinder`, `materialPattern`, `celRoof`, `celBuilding`, `celWheel`, `celVehicle`, `celContainer`, `celTool`, and `celFurniture`.
+- Layer 1.5/2 weather & FX stamps (`@tinyfizz/fizzjs-vector/fx`): `WEATHER_PALETTES`, `jaggedPath`, `celSunMoon`, `celRainbow`, `celFogBand`, `celLightning`, `windRibbon`, `rainDropStamp`, `snowFlakeStamp`, `leafPetalStamp`, `flameStamp`, `smokePuffStamp`, `splashStamp`, `magicCircle`, and `createStampDoc`.
+- Full TypeScript declarations, headless unit tests, and strict consumer verification.

@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide walks through creating a zero-DOM, safe-area-aware 2D casual game with **FizzJS**, wiring Douyin Station's dual-scene lifecycle, and verifying your game headlessly in Node.js.
+This guide walks through creating a `≤ 35 KiB` gzip, safe-area-aware 2D casual game with **FizzJS**, verifying gameplay headlessly in Node.js, and preparing portable assets for browsers, mobile WebViews, and minigame hosts.
 
 ---
 
@@ -122,83 +122,45 @@ app.start();
 
 [2D character animation](./character-animation.md) — Tap the character to make it jump and watch it blink on its own.
 
-## 3. Race-Safe Dual-Scene Pattern for Douyin Station (`dy`)
+## 3. Verify Headlessly in Node.js (`fizzjs/host/headless`)
 
-Douyin Station splits `scenes/feed.js` and `scenes/detail.js`. Guard async detail imports with a monotonic `switchToken` so stale loads are disposed cleanly and `ready()` always fires once after the first rendered frame:
+Because `fizzjs/core` and `fizzjs/2d` never touch browser DOM APIs, you (or your AI coding assistant) can mount the exact same scene in Node.js, simulate taps, and assert game state in milliseconds without launching a browser:
 
 ```js
+import assert from 'node:assert/strict';
 import { createApp } from 'fizzjs/core';
-import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
-import { createFeedScene } from './scenes/feed.js';
+import { Circle2D, Scene2D } from 'fizzjs/2d';
+import { createHeadlessHost, tapNode } from 'fizzjs/host/headless';
 
-const ready = dy.deferFeedReady();
-const app = createApp({
-  host: createDouyinStationHost({ canvas, dy }),
-  designWidth: 720,
-  designHeight: 1560,
-  maxDpr: 2,
-});
+const host = createHeadlessHost({ width: 390, height: 844, dpr: 2 });
+const app = createApp({ host, designWidth: 720, designHeight: 1560 });
+
+let score = 0;
+const scene = new Scene2D({ background: '#14172b' });
+const target = new Circle2D({ x: 360, y: 760, radius: 86, anchor: 'center', fill: '#34d399' });
+target.onTap(() => { score += 1; });
+scene.add(target);
+
+app.mount(scene);
 app.start();
+host.advanceFrame(16);
 
-let currentSceneName = null;
-let targetSceneName = null;
-let switchToken = 0;
-let readySent = false;
-
-function signalReadyOnce() {
-  if (readySent) return;
-  readySent = true;
-  app.afterNextRender(() => ready());
-}
-
-async function ensureScene(nextName) {
-  targetSceneName = nextName;
-  if (currentSceneName === nextName) return;
-  const token = ++switchToken;
-
-  try {
-    const nextScene =
-      nextName === 'detail'
-        ? (await import('./scenes/detail.js')).createDetailScene(app)
-        : createFeedScene(app);
-
-    if (token !== switchToken || targetSceneName !== nextName) {
-      nextScene.dispose?.();
-      return;
-    }
-
-    currentSceneName = nextName;
-    app.replaceScene(nextScene);
-    signalReadyOnce();
-  } catch {
-    if (token === switchToken && nextName === 'detail') {
-      currentSceneName = 'feed';
-      app.replaceScene(createFeedScene(app));
-      signalReadyOnce();
-    }
-  }
-}
-
-dy.onLifecycleChange(({ scene, visible }) => {
-  if (visible === false) {
-    app.pause();
-    return;
-  }
-  app.resume();
-  ensureScene(scene === 'detail' ? 'detail' : 'feed');
-});
+assert.equal(tapNode(app, target), true);
+assert.equal(score, 1);
 ```
+
+Need to ship the same game to restricted minigame runtimes (such as TikTok Minis, WeChat, or Douyin Station) via `@tinyfizz/fizzjs-host-minigame`? Swap only the `host` adapter — see [Platform Compatibility](./platform-compatibility.md).
 
 ---
 
 ## 4. Portable Asset Guidelines
 
-Use the intersection supported by Web H5, Douyin Station, and WeChat/Douyin Minigames:
+Use formats that work cleanly across mobile browsers, in-app WebViews, iframes, and restricted minigame runtimes:
 
 | Asset Type | Recommended | Avoid |
 | :--- | :--- | :--- |
 | Sprites & Nine-Slice UI | `.png` (2x/3x pre-baked highlights & soft shadows) | `.webp` (stripped by some minigame packagers) |
 | Full-screen Backgrounds | `.jpg` (80–85% quality) | `.webp` |
-| SFX & BGM | `44.1 kHz .mp3` | `.ogg` (iOS issues); runtime Web Audio synthesis on Douyin Station |
+| SFX & BGM | `44.1 kHz .mp3` | `.ogg` (iOS issues); runtime Web Audio synthesis on restricted minigame runtimes |
 | Fonts | System fonts or subset `.ttf` | `.woff2` (limited native minigame support) |
 | Paths | Relative paths (`./assets/...`) | Root-relative `/assets/...` (breaks itch.io & iframe subpaths) |

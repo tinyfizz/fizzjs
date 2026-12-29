@@ -2,9 +2,9 @@
 
 FizzJS `v0.9.0` · [Rig `v0.2.0`](./character-animation.md)
 
-AI と作る、DOM に依存しない軽量 2D ゲームエンジン
+AI と作る、35 KiB 以下の高速起動 2D ゲームエンジン
 
-JavaScript でブラウザやミニゲーム向けのゲームを開発。必要に応じてボーンアニメーション、着せ替え、エフェクトを追加できます。
+ブラウザや WebView で軽快に動く 2D カジュアルゲームを JavaScript で開発。安全領域 HUD、Node.js 自動検証、必要に応じてボーンアニメーションやミニゲーム向け宿主も追加できます。
 
 **[2D キャラクターアニメーション](./character-animation.md)** — [レッサーパンダの表情と帽子を切り替える](https://fizzjs.tinyfizz.com/character-slots/?lang=ja)。
 

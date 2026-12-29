@@ -5,8 +5,8 @@
 <h1 align="center">FizzJS</h1>
 
 <p align="center">
-  <strong>An ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine</strong><br />
-  Build casual games for the web and minigame platforms. Add skeletal animation, outfit changes and visual effects as needed.
+  <strong>A ≤ 35 KiB, AI-ready 2D casual game engine that boots fast and tests in Node.js</strong><br />
+  Build instant 2D games in JavaScript for browsers, mobile WebViews, and minigame hosts — with safe-area HUDs, built-in game juice, and optional skeletal animation.
 </p>
 
 <p align="center">
@@ -37,26 +37,26 @@
 FizzJS is built for **two specific audiences** underserved by existing 2D engines:
 
 1. **AI Coding Agents & AI-Driven Creators (Claude, Cursor, Antigravity, ChatGPT)**
-   - **Safe-area declarative layouts (`SafeBox2D`, `Stack2D`, `Grid2D`) + hardware-adaptive sizing (`app.dp`, `sizeClass`, `app.metrics`)**: No fragile hand-calculated pixel coordinates or tiny mobile fonts — HUDs automatically adapt to notches, capsules, Douyin Station `avoidAreas`, compact Feed vs full Detail vs Tablet screens, and device DPR.
+   - **Safe-area declarative layouts (`SafeBox2D`, `Stack2D`, `Grid2D`) + hardware-adaptive sizing (`app.dp`, `sizeClass`, `app.metrics`)**: No fragile hand-calculated pixel coordinates or tiny mobile fonts — HUDs automatically adapt to notches, system bars, compact vs full vs tablet viewports, host `avoidAreas`, and device DPR.
    - **World vs. Fixed HUD separation (`Scene2D` + `scene.hud`)**: Camera shake and zoom move gameplay naturally while HUD overlays stay rock-steady.
    - **Built-in Game Juice (`fizzjs/juice`)**: `pop`, `shake`, `burst`, `floatText`, and `combo` eliminate "flat AI Canvas" feel in one call.
    - **[2D character animation](./docs/en/character-animation.md)** with the optional `@tinyfizz/fizzjs-rig` package supports layered sprites, vector characters, clip blending, spring motion, gaze and blinking. Budget extensions and artwork separately.
    - **Zero-browser Node.js verification (`fizzjs/host/headless`) + AI Skill**: Deterministic RNG, scoped timers/tweens, `REFERENCE.md`, `llms.txt`, and `skills/fizzjs/SKILL.md` let AI write, simulate, and verify games in milliseconds.
 
-2. **Multi-Channel Casual Game Teams**
-   - **Contract-safe zero-DOM core**: `fizzjs/core`, `fizzjs/2d`, and `fizzjs/juice` never touch `window`, `document`, `Path2D`, `lineDashOffset`, `ownerDocument`, or offscreen hit-test canvases — passing strict minigame and Douyin Station probes cleanly.
-   - **Cross-platform gameplay** uses host adapters for browsers, Douyin Station and minigames. Check [platform compatibility](./docs/en/platform-compatibility.md) for verification status.
-   - **Bundle budgets** cap gzipped source at 9 KiB for core, 26 KiB with 2D and 35 KiB with juice and the Web host. Run `npm run check` for measurements. Use `fizzjs/input` for keyboard and gamepad support and `fizzjs/input/2d` for on-screen controls.
+2. **Instant Web, Mobile WebView & Multi-Channel Casual Game Teams**
+   - **Tiny footprint & instant startup**: Bundle budgets cap gzipped source at 9 KiB for core, 26 KiB with 2D, and 35 KiB with juice and the Web host (`npm run check`) — ideal for mobile WebViews, iframes, playable ads, and web game portals. Use `fizzjs/input` for keyboard and gamepad support and `fizzjs/input/2d` for on-screen controls.
+   - **Contract-safe zero-DOM core**: `fizzjs/core`, `fizzjs/2d`, and `fizzjs/juice` never touch `window`, `document`, `Path2D`, `lineDashOffset`, `ownerDocument`, or offscreen hit-test canvases — keeping browser/WebView overhead minimal and passing strict minigame probes cleanly.
+   - **Portable host architecture**: Swap `HostAdapter` without rewriting gameplay logic — from browsers and headless Node.js to restricted minigame hosts (TikTok Minis, WeChat, Douyin, and more). Check [platform compatibility](./docs/en/platform-compatibility.md) for verification status.
 
 ### Engine Selection Matrix
 
 | Engine | Typical Footprint | Renderer | Zero-DOM / Restricted Minigame Safe | Best Fit |
 | :--- | :--- | :--- | :---: | :--- |
-| **FizzJS** | **core + 2d + juice + web ≤ 35 KiB gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **Cross-platform 2D games with interactive characters** |
-| **KAPLAY** | ~150–250 KB+ | WebGL required | ❌ Browser DOM + WebGL required | Rapid ECS-style web game prototyping |
-| **Kontra.js** | ~5–15 KB | Canvas 2D | ❌ Uses DOM nodes & `getComputedStyle` | js13kGames browser micro-games |
-| **LeaferJS** | ~70 KB+ core | Canvas 2D | ⚠️ Offscreen hit canvases, `clip`, `ownerDocument` | Figma-grade editors, AI infinite canvas, million-shape UI |
-| **LittleJS** | ~204 KB gzip (full) | WebGL2 + C2D + 3D | ❌ Browser DOM + ZzFX runtime Web Audio | Full-featured 2D/3D web games with built-in editors |
+| **FizzJS** | **core + 2d + juice + web ≤ 28 KiB min+gzip** | **Contract-safe C2D** | ✅ **Native zero-DOM & redline-checked** | **Cross-platform 2D games with interactive characters** |
+| **KAPLAY** | ~60–80 KB min+gzip | WebGL required | ❌ Browser DOM + WebGL required | Rapid ECS-style web game prototyping |
+| **Kontra.js** | ~5–10 KB min+gzip | Canvas 2D | ❌ Uses DOM nodes & `getComputedStyle` | js13kGames browser micro-games |
+| **LeaferJS** | ~70 KB+ min+gzip (core) | Canvas 2D | ⚠️ Offscreen hit canvases, `clip`, `ownerDocument` | Figma-grade editors, AI infinite canvas, million-shape UI |
+| **LittleJS** | ~26–29 KB (2D) / ~165 KB+ (full) min+gzip | WebGL2 + C2D + 3D | ❌ Browser DOM + ZzFX runtime Web Audio | Full-featured 2D/3D web games with built-in editors |
 
 ---
 
