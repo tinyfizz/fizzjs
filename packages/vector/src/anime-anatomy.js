@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Anatomical anime torso (bustForm + hipPelvisForm), IK limbs, 6 vector hand templates, and anime foot.
 
-import { celShape, inkStroke } from './index.js';
+import { celShape, inkStroke, outlineGroup, softGlow } from './index.js';
 import { spineEnvelope, solveTwoBoneIK } from './organic.js';
 
 function round2(value) {
@@ -390,20 +390,22 @@ export function animeTorso(options = {}) {
   const cx = neck[0];
   const neckTopY = neck[1] - neckR * 1.3;
   const sY = (shoulderL[1] + shoulderR[1]) * 0.5;
+  const sLY = shoulderL[1];
+  const sRY = shoulderR[1];
+  const chestX = rig ? rig.joints.chest[0] : lerp(cx, waist[0], 0.36);
   const wHalf = waistW * 0.5;
 
-  // Upper torso silhouette: neck -> graceful sloped trapezius -> rounded deltoid shoulders -> tapered ribcage -> waist
-  const shSlopeY = sY + 5;
+  // Upper torso silhouette: neck -> graceful sloped trapezius -> asymmetric/tilted shoulders -> curved ribcage -> waist
   const upperD =
     `M ${round2(cx - neckR)} ${round2(neckTopY)} ` +
     `L ${round2(cx + neckR)} ${round2(neckTopY)} ` +
-    `C ${round2(cx + neckR * 1.15)} ${round2(sY - 5)} ${round2(cx + neckR * 2.1)} ${round2(sY - 2)} ${round2(shoulderR[0] - 4)} ${round2(sY)} ` +
-    `Q ${round2(shoulderR[0] + 4)} ${round2(shSlopeY)} ${round2(cx + chestW * 0.50)} ${round2(lerp(sY, waist[1], 0.36))} ` +
-    `C ${round2(cx + chestW * 0.48)} ${round2(lerp(sY, waist[1], 0.65))} ${round2(waist[0] + wHalf * 1.04)} ${round2(lerp(sY, waist[1], 0.85))} ${round2(waist[0] + wHalf)} ${round2(waist[1] + 5)} ` +
+    `C ${round2(cx + neckR * 1.15)} ${round2(sRY - 5)} ${round2(cx + neckR * 2.1)} ${round2(sRY - 2)} ${round2(shoulderR[0] - 4)} ${round2(sRY)} ` +
+    `Q ${round2(shoulderR[0] + 4)} ${round2(sRY + 5)} ${round2(chestX + chestW * 0.50)} ${round2(lerp(sRY, waist[1], 0.36))} ` +
+    `C ${round2(chestX + chestW * 0.48)} ${round2(lerp(sRY, waist[1], 0.65))} ${round2(waist[0] + wHalf * 1.04)} ${round2(lerp(sRY, waist[1], 0.85))} ${round2(waist[0] + wHalf)} ${round2(waist[1] + 5)} ` +
     `L ${round2(waist[0] - wHalf)} ${round2(waist[1] + 5)} ` +
-    `C ${round2(waist[0] - wHalf * 1.04)} ${round2(lerp(sY, waist[1], 0.85))} ${round2(cx - chestW * 0.48)} ${round2(lerp(sY, waist[1], 0.65))} ${round2(cx - chestW * 0.50)} ${round2(lerp(sY, waist[1], 0.36))} ` +
-    `Q ${round2(shoulderL[0] - 4)} ${round2(shSlopeY)} ${round2(shoulderL[0] + 4)} ${round2(sY)} ` +
-    `C ${round2(cx - neckR * 2.1)} ${round2(sY - 2)} ${round2(cx - neckR * 1.15)} ${round2(sY - 5)} ${round2(cx - neckR)} ${round2(neckTopY)} Z`;
+    `C ${round2(waist[0] - wHalf * 1.04)} ${round2(lerp(sLY, waist[1], 0.85))} ${round2(chestX - chestW * 0.48)} ${round2(lerp(sLY, waist[1], 0.65))} ${round2(chestX - chestW * 0.50)} ${round2(lerp(sLY, waist[1], 0.36))} ` +
+    `Q ${round2(shoulderL[0] - 4)} ${round2(sLY + 5)} ${round2(shoulderL[0] + 4)} ${round2(sLY)} ` +
+    `C ${round2(cx - neckR * 2.1)} ${round2(sLY - 2)} ${round2(cx - neckR * 1.15)} ${round2(sLY - 5)} ${round2(cx - neckR)} ${round2(neckTopY)} Z`;
 
   const upperNode = celShape({
     base: { type: 'path', d: upperD },
@@ -427,7 +429,7 @@ export function animeTorso(options = {}) {
       // Right torso ambient shadow
       {
         type: 'path',
-        d: `M ${round2(cx + chestW * 0.22)} ${round2(sY)} L ${round2(shoulderR[0] + 10)} ${round2(sY)} ` +
+        d: `M ${round2(chestX + chestW * 0.22)} ${round2(sRY)} L ${round2(shoulderR[0] + 10)} ${round2(sRY)} ` +
            `L ${round2(waist[0] + wHalf + 8)} ${round2(waist[1] + 6)} L ${round2(waist[0] + wHalf * 0.34)} ${round2(waist[1] + 6)} Z`,
         fill: shadowColor,
         alpha: 0.48,
@@ -436,10 +438,10 @@ export function animeTorso(options = {}) {
     accents: [
       {
         type: 'path',
-        d: `M ${round2(cx - neckR)} ${round2(neckTopY)} C ${round2(cx - neckR * 1.15)} ${round2(sY - 6)} ${round2(cx - neckR * 2.2)} ${round2(sY - 4)} ${round2(shoulderL[0])} ${round2(shoulderL[1])} ` +
-           `M ${round2(cx + neckR)} ${round2(neckTopY)} C ${round2(cx + neckR * 1.15)} ${round2(sY - 6)} ${round2(cx + neckR * 2.2)} ${round2(sY - 4)} ${round2(shoulderR[0])} ${round2(shoulderR[1])} ` +
-           `M ${round2(cx - chestW * 0.48)} ${round2(lerp(sY, waist[1], 0.42))} Q ${round2(waist[0] - wHalf * 1.04)} ${round2(lerp(sY, waist[1], 0.78))} ${round2(waist[0] - wHalf)} ${round2(waist[1] + 2)} ` +
-           `M ${round2(cx + chestW * 0.48)} ${round2(lerp(sY, waist[1], 0.42))} Q ${round2(waist[0] + wHalf * 1.04)} ${round2(lerp(sY, waist[1], 0.78))} ${round2(waist[0] + wHalf)} ${round2(waist[1] + 2)}`,
+        d: `M ${round2(cx - neckR)} ${round2(neckTopY)} C ${round2(cx - neckR * 1.15)} ${round2(sLY - 6)} ${round2(cx - neckR * 2.2)} ${round2(sLY - 4)} ${round2(shoulderL[0])} ${round2(sLY)} ` +
+           `M ${round2(cx + neckR)} ${round2(neckTopY)} C ${round2(cx + neckR * 1.15)} ${round2(sRY - 6)} ${round2(cx + neckR * 2.2)} ${round2(sRY - 4)} ${round2(shoulderR[0])} ${round2(sRY)} ` +
+           `M ${round2(chestX - chestW * 0.48)} ${round2(lerp(sLY, waist[1], 0.42))} Q ${round2(waist[0] - wHalf * 1.04)} ${round2(lerp(sLY, waist[1], 0.78))} ${round2(waist[0] - wHalf)} ${round2(waist[1] + 2)} ` +
+           `M ${round2(chestX + chestW * 0.48)} ${round2(lerp(sRY, waist[1], 0.42))} Q ${round2(waist[0] + wHalf * 1.04)} ${round2(lerp(sRY, waist[1], 0.78))} ${round2(waist[0] + wHalf)} ${round2(waist[1] + 2)}`,
         fill: null,
         stroke: { color: lineColor, width: lineWidth },
       },
@@ -462,7 +464,7 @@ export function animeTorso(options = {}) {
 
   const bustNode = bustForm({
     rig,
-    cx: options.bustCx ?? cx,
+    cx: options.bustCx ?? chestX,
     cy: options.bustCy ?? (rig ? rig.joints.chest[1] : lerp(sY, waist[1], 0.34)),
     chestWidth: chestW,
     size: options.bustSize,
@@ -547,9 +549,195 @@ export function animeLimb(options = {}) {
   });
 }
 
+function buildFingerFillShape(base, angle, totalLen, baseWidth, bend = 0, options = {}) {
+  const fill = options.fill || '$skin';
+  const shadow = options.shadow || '$skinShadow';
+  const blush = options.blush || '$blush';
+
+  const l1 = totalLen * 0.44;
+  const l2 = totalLen * 0.30;
+  const l3 = totalLen * 0.26;
+  const a1 = angle;
+  const a2 = angle + bend * 0.55;
+  const a3 = angle + bend * 1.1;
+
+  const p0 = base;
+  const p1 = [p0[0] + Math.sin(a1) * l1, p0[1] + Math.cos(a1) * l1];
+  const p2 = [p1[0] + Math.sin(a2) * l2, p1[1] + Math.cos(a2) * l2];
+  const p3 = [p2[0] + Math.sin(a3) * l3, p2[1] + Math.cos(a3) * l3];
+
+  const perp = (a) => [Math.cos(a), -Math.sin(a)];
+  const dir = (a) => [Math.sin(a), Math.cos(a)];
+  const n0 = perp(a1);
+  const n1 = perp((a1 + a2) * 0.5);
+  const n2 = perp((a2 + a3) * 0.5);
+  const n3 = perp(a3);
+  const d3 = dir(a3);
+
+  const r0 = baseWidth * 0.52;
+  const r1 = baseWidth * 0.45;
+  const r2 = baseWidth * 0.40;
+  const rTip = baseWidth * 0.35;
+
+  const L0 = [p0[0] - n0[0] * r0, p0[1] - n0[1] * r0];
+  const L1 = [p1[0] - n1[0] * r1, p1[1] - n1[1] * r1];
+  const L2 = [p2[0] - n2[0] * r2, p2[1] - n2[1] * r2];
+  const L3 = [p3[0] - n3[0] * rTip, p3[1] - n3[1] * rTip];
+
+  const R0 = [p0[0] + n0[0] * r0, p0[1] + n0[1] * r0];
+  const R1 = [p1[0] + n1[0] * r1, p1[1] + n1[1] * r1];
+  const R2 = [p2[0] + n2[0] * r2, p2[1] + n2[1] * r2];
+  const R3 = [p3[0] + n3[0] * rTip, p3[1] + n3[1] * rTip];
+
+  const capExtend = rTip * 1.45;
+  const LCap = [L3[0] + d3[0] * capExtend, L3[1] + d3[1] * capExtend];
+  const RCap = [R3[0] + d3[0] * capExtend, R3[1] + d3[1] * capExtend];
+
+  const contourD =
+    `M ${round2(L0[0])} ${round2(L0[1])} ` +
+    `Q ${round2(L1[0])} ${round2(L1[1])} ${round2(L2[0])} ${round2(L2[1])} ` +
+    `L ${round2(L3[0])} ${round2(L3[1])} ` +
+    `C ${round2(LCap[0])} ${round2(LCap[1])} ${round2(RCap[0])} ${round2(RCap[1])} ${round2(R3[0])} ${round2(R3[1])} ` +
+    `L ${round2(R2[0])} ${round2(R2[1])} ` +
+    `Q ${round2(R1[0])} ${round2(R1[1])} ${round2(R0[0])} ${round2(R0[1])} Z`;
+
+  const tipCenter = [p3[0] + d3[0] * (rTip * 0.9), p3[1] + d3[1] * (rTip * 0.9)];
+  const shadeD =
+    `M ${round2(p0[0] + n0[0] * r0 * 0.25)} ${round2(p0[1] + n0[1] * r0 * 0.25)} ` +
+    `Q ${round2(p1[0] + n1[0] * r1 * 0.3)} ${round2(p1[1] + n1[1] * r1 * 0.3)} ${round2(tipCenter[0])} ${round2(tipCenter[1])} ` +
+    `L ${round2(R3[0])} ${round2(R3[1])} L ${round2(R2[0])} ${round2(R2[1])} ` +
+    `Q ${round2(R1[0])} ${round2(R1[1])} ${round2(R0[0])} ${round2(R0[1])} Z`;
+
+  return celShape({
+    base: { type: 'path', d: contourD },
+    fill,
+    outline: null,
+    children: [
+      { type: 'path', d: shadeD, fill: shadow, alpha: 0.28 },
+      softGlow({ cx: round2(p3[0]), cy: round2(p3[1]), rx: round2(rTip * 1.45), ry: round2(rTip * 1.9), color: blush, alpha: 0.2, rotation: -a3 }),
+    ],
+  });
+}
+
+function buildCurledPadFill(cx, cy, width, height, rot = 0, options = {}) {
+  const fill = options.fill || '$skin';
+  const shadow = options.shadow || '$skinShadow';
+  const blush = options.blush || '$blush';
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+
+  const d =
+    `M ${round2(-hw * 0.88)} ${round2(-hh * 0.72)} ` +
+    `C ${round2(-hw * 1.04)} ${round2(-hh * 0.12)} ${round2(-hw * 1.06)} ${round2(hh * 0.58)} ${round2(-hw * 0.68)} ${round2(hh * 0.94)} ` +
+    `C ${round2(-hw * 0.24)} ${round2(hh * 1.08)} ${round2(hw * 0.24)} ${round2(hh * 1.08)} ${round2(hw * 0.68)} ${round2(hh * 0.94)} ` +
+    `C ${round2(hw * 1.06)} ${round2(hh * 0.58)} ${round2(hw * 1.04)} ${round2(-hh * 0.12)} ${round2(hw * 0.88)} ${round2(-hh * 0.72)} ` +
+    `C ${round2(hw * 0.45)} ${round2(-hh * 1.02)} ${round2(-hw * 0.45)} ${round2(-hh * 1.02)} ${round2(-hw * 0.88)} ${round2(-hh * 0.72)} Z`;
+
+  return {
+    type: 'group',
+    x: round2(cx),
+    y: round2(cy),
+    rotation: rot,
+    children: [
+      celShape({
+        base: { type: 'path', d },
+        fill,
+        outline: null,
+        children: [
+          {
+            type: 'path',
+            d: `M ${round2(-hw * 1.1)} ${round2(-hh * 1.1)} H ${round2(hw * 1.1)} V ${round2(-hh * 0.08)} Q 0 ${round2(hh * 0.2)} ${round2(-hw * 1.1)} ${round2(-hh * 0.08)} Z`,
+            fill: shadow,
+            alpha: 0.36,
+          },
+          softGlow({ cx: 0, cy: round2(hh * 0.44), rx: round2(hw * 0.86), ry: round2(hh * 0.52), color: blush, alpha: 0.2 }),
+        ],
+      }),
+    ],
+  };
+}
+
+function buildThumbFillAndCrease(p0, p1, p2, w0, w1, w2, options = {}) {
+  const fill = options.fill || '$skin';
+  const shadow = options.shadow || '$skinShadow';
+  const blush = options.blush || '$blush';
+  const line = options.line || '$skinLine';
+  const creaseWidth = options.creaseWidth ?? 0.42;
+
+  const segDir = (a, b) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    return [dx / len, dy / len, -dy / len, dx / len];
+  };
+
+  const [dx1, dy1, nx1, ny1] = segDir(p0, p1);
+  const [dx2, dy2, nx2, ny2] = segDir(p1, p2);
+  const mx = (nx1 + nx2) * 0.5;
+  const my = (ny1 + ny2) * 0.5;
+  const mLen = Math.hypot(mx, my) || 1;
+  const nxm = mx / mLen;
+  const nym = my / mLen;
+
+  const r0 = w0 * 0.5;
+  const r1 = w1 * 0.5;
+  const r2 = w2 * 0.5;
+
+  const A0 = [p0[0] + nx1 * r0 * 0.72, p0[1] + ny1 * r0 * 0.72];
+  const A1 = [p1[0] + nxm * r1, p1[1] + nym * r1];
+  const A2 = [p2[0] + nx2 * r2, p2[1] + ny2 * r2];
+  const B2 = [p2[0] - nx2 * r2, p2[1] - ny2 * r2];
+  const B1 = [p1[0] - nxm * r1, p1[1] - nym * r1];
+  const B0 = [p0[0] - nx1 * r0 * 0.72, p0[1] - ny1 * r0 * 0.72];
+
+  const cap = r2 * 1.38;
+  const ACap = [A2[0] + dx2 * cap, A2[1] + dy2 * cap];
+  const BCap = [B2[0] + dx2 * cap, B2[1] + dy2 * cap];
+
+  const fillD =
+    `M ${round2(A0[0])} ${round2(A0[1])} ` +
+    `Q ${round2(A1[0])} ${round2(A1[1])} ${round2(A2[0])} ${round2(A2[1])} ` +
+    `C ${round2(ACap[0])} ${round2(ACap[1])} ${round2(BCap[0])} ${round2(BCap[1])} ${round2(B2[0])} ${round2(B2[1])} ` +
+    `Q ${round2(B1[0])} ${round2(B1[1])} ${round2(B0[0])} ${round2(B0[1])} Z`;
+
+  // Selective internal crease: ONLY the overlapping thumb pad + tip curve (never protruding outside!)
+  const innerStartA = [lerp(A0[0], A1[0], 0.55), lerp(A0[1], A1[1], 0.55)];
+  const innerStartB = [lerp(B0[0], B1[0], 0.32), lerp(B0[1], B1[1], 0.32)];
+  const creaseD =
+    `M ${round2(innerStartA[0])} ${round2(innerStartA[1])} ` +
+    `Q ${round2(A1[0])} ${round2(A1[1])} ${round2(A2[0])} ${round2(A2[1])} ` +
+    `C ${round2(ACap[0])} ${round2(ACap[1])} ${round2(BCap[0])} ${round2(BCap[1])} ${round2(B2[0])} ${round2(B2[1])} ` +
+    `Q ${round2(B1[0])} ${round2(B1[1])} ${round2(innerStartB[0])} ${round2(innerStartB[1])}`;
+
+  const tipCenter = [p2[0] + dx2 * (r2 * 0.85), p2[1] + dy2 * (r2 * 0.85)];
+  const shadeD =
+    `M ${round2(p0[0])} ${round2(p0[1])} Q ${round2(p1[0])} ${round2(p1[1])} ${round2(tipCenter[0])} ${round2(tipCenter[1])} ` +
+    `L ${round2(B2[0])} ${round2(B2[1])} Q ${round2(B1[0])} ${round2(B1[1])} ${round2(B0[0])} ${round2(B0[1])} Z`;
+
+  return {
+    fillNode: celShape({
+      base: { type: 'path', d: fillD },
+      fill,
+      outline: null,
+      children: [
+        { type: 'path', d: shadeD, fill: shadow, alpha: 0.32 },
+        softGlow({ cx: round2(p2[0]), cy: round2(p2[1]), rx: round2(r2 * 1.4), ry: round2(r2 * 1.4), color: blush, alpha: 0.2 }),
+      ],
+    }),
+    creaseNode: {
+      type: 'path',
+      d: creaseD,
+      stroke: { color: line, width: creaseWidth, lineCap: 'round', lineJoin: 'round' },
+      alpha: 0.88,
+    },
+  };
+}
+
 /**
- * 6 sculpted vector anime hand gesture templates (`fist`, `open`, `peace`, `point`, `hold`, `relax`).
- * Automatically aligns to `wrist`, scales, rotates, mirrors (`side: -1 | 1`), and uses `$skin` tokens.
+ * 8 anatomical vector anime hand gesture templates
+ * (`fist`, `fistSide`, `fistBack`, `open`, `peace`, `point`, `hold`, `relax`).
+ * Uses Layer 1 two-pass `outlineGroup` for seamless, gap-free unified outer silhouettes
+ * plus continuous single-chain webbed contours (`open`, `relax`) and delicate internal creases.
  */
 export function animeHand(options = {}) {
   const wrist = options.wrist || [0, 0];
@@ -557,125 +745,532 @@ export function animeHand(options = {}) {
   const scale = Number.isFinite(options.scale) ? options.scale : 1;
   const rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
   const side = options.side === 1 ? 1 : -1;
+  const openWrist = options.openWrist !== false;
   const fillColor = options.fill || '$skin';
   const shadowColor = options.shadowColor || '$skinShadow';
   const blushColor = options.blushColor || '$blush';
   const lineColor = options.lineColor || '$skinLine';
-  const lineWidth = Number.isFinite(options.outlineWidth) ? options.outlineWidth : 1.4;
+  const lw = Number.isFinite(options.outlineWidth) ? options.outlineWidth : 0.65;
 
-  const layers = [];
+  const outlineSpec = { color: lineColor, width: lw, lineCap: 'round', lineJoin: 'round' };
+  const creaseW = Math.max(0.32, lw * 0.66);
+  const creaseStroke = { color: lineColor, width: creaseW, lineCap: 'round', lineJoin: 'round' };
+  const subtleStroke = { color: lineColor, width: Math.max(0.28, lw * 0.54), lineCap: 'round', lineJoin: 'round' };
+  const fOpts = { fill: fillColor, shadow: shadowColor, blush: blushColor, line: lineColor, creaseWidth: creaseW };
+
+  let handNode;
 
   if (gesture === 'fist') {
-    // Compact clenched anime fist with curled fingers & tucked thumb over knuckles
-    const palmD = 'M -6 0 C -10 3 -12 11 -9 17 C -6 21 6 21 10 17 C 13 13 12 4 7 0 Z';
-    layers.push(
-      celShape({
-        base: { type: 'path', d: palmD },
-        fill: fillColor,
-        outline: { color: lineColor, width: lineWidth },
-        children: [
-          { type: 'path', d: 'M -12 10 L 12 10 L 12 22 L -12 22 Z', fill: shadowColor, alpha: 0.52 },
-          { type: 'ellipse', cx: 0, cy: 13, rx: 8, ry: 4.5, fill: { type: 'radial', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, blushColor, 0.25], [1, blushColor, 0]] } },
-        ],
-        accents: [
-          // Curled finger knuckle creases
-          inkStroke({ points: [[-5.5, 9.5, 0.6], [-5.2, 16.5, 0.85]], size: lineWidth * 0.8, fill: lineColor, alpha: 0.85 }),
-          inkStroke({ points: [[-0.5, 9.2, 0.6], [-0.4, 17.2, 0.9]], size: lineWidth * 0.8, fill: lineColor, alpha: 0.85 }),
-          inkStroke({ points: [[4.5, 9.5, 0.6], [4.2, 16.5, 0.85]], size: lineWidth * 0.8, fill: lineColor, alpha: 0.85 }),
-        ],
-      }),
-      // Thumb folded across front of curled fingers
-      celShape({
-        base: { type: 'path', d: 'M -8 4 C -11 8 -9 13 -3 13.5 L 3.5 13 C 6 12.5 6 8.5 2.5 8 L -3.5 7.5 Z' },
-        fill: fillColor,
-        outline: { color: lineColor, width: lineWidth * 0.95 },
-        children: [{ type: 'path', d: 'M -9 10 L 6 10 L 6 15 L -9 15 Z', fill: shadowColor, alpha: 0.42 }],
-      }),
+    // Two-pass unified silhouette: slim wrist -> sculpted palm heel -> 4 curled fingers + articulated thumb!
+    const palmOpen =
+      'M -4.2 -1.2 C -4.8 1.8 -7.8 4.8 -9.0 9.0 C -9.6 11.6 -8.8 14.0 -6.6 15.4 ' +
+      'L 6.8 15.0 C 9.2 13.6 9.8 10.4 9.0 7.2 C 8.0 3.8 5.4 1.6 4.4 -1.2';
+    const palmNode = celShape({
+      base: { type: 'path', d: `${palmOpen} Z` },
+      fill: fillColor,
+      outline: null,
+      children: [
+        { type: 'path', d: 'M -8.6 8.2 Q 0.4 10.4 9.0 8.0 L 8.6 15.0 L -7.6 15.2 Z', fill: shadowColor, alpha: 0.42 },
+        { type: 'path', d: 'M 4.4 -1.2 C 5.8 2.0 8.4 5.2 9.0 9.0 L 7.4 14.8 L 5.4 14.4 C 6.4 9.4 5.4 3.8 3.2 0.2 Z', fill: shadowColor, alpha: 0.28 },
+      ],
+    });
+    if (openWrist) palmNode.outlinePath = palmOpen;
+
+    const thumb = buildThumbFillAndCrease([-5.5, 5.8], [-6.6, 10.6], [-0.4, 11.4], 4.8, 4.5, 3.8, fOpts);
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [
+        palmNode,
+        buildCurledPadFill(6.6, 14.4, 4.3, 7.8, 0.12, fOpts),
+        buildCurledPadFill(2.8, 15.5, 4.7, 8.8, 0.05, fOpts),
+        buildCurledPadFill(-1.4, 15.8, 4.9, 9.4, -0.02, fOpts),
+        buildCurledPadFill(-5.6, 14.9, 4.9, 8.6, -0.09, fOpts),
+        {
+          type: 'path',
+          d: 'M -8.2 10.2 Q -2.8 13.6 2.6 13.4 Q 1.8 15.4 -3.8 15.0 Q -7.6 14.6 -8.4 11.8 Z',
+          fill: shadowColor,
+          alpha: 0.38,
+          skipOutline: true,
+        },
+        thumb.fillNode,
+      ],
+      creases: [
+        // Selective internal finger separation lines (NOT closed pill boxes!)
+        {
+          type: 'path',
+          d: 'M -3.6 13.6 C -3.8 15.8 -3.8 17.8 -3.5 19.2 ' +
+             'M 0.8 13.2 C 0.9 15.8 0.9 18.0 0.7 19.6 ' +
+             'M 4.9 12.6 C 5.0 15.0 4.9 17.0 4.6 18.4',
+          stroke: creaseStroke,
+          alpha: 0.84,
+        },
+        // Subtle curled fingertip upper fold line along palm hollow
+        {
+          type: 'path',
+          d: 'M 2.0 11.4 Q 4.8 10.8 7.8 11.8',
+          stroke: subtleStroke,
+          alpha: 0.65,
+        },
+        // Clean thumb overlap crease
+        thumb.creaseNode,
+      ],
+    });
+  } else if (gesture === 'fistSide') {
+    // Crisp planar anime side-view fist (matching pro anime hand construction):
+    // - Dead-straight taut hypothenar palm base (+X) ending in a crisp ~100deg pinky-knuckle corner (骨点转折)
+    // - Short steep pinky back facet turning smoothly into 4 tightly-stepped curled finger knuckles
+    // - Deep warm recessed terracotta/peach hollow nestled cleanly inside the curled fingertips
+    // - Sleek gently-curved thumb along -X with a single graceful arched thenar crease (大鱼际折线)
+    const palmBaseOpen =
+      'M -4.2 -1.2 ' +
+      'C -5.0 1.4 -6.4 3.8 -6.8 6.8 ' +
+      'C -7.0 9.6 -5.2 12.8 -2.2 15.2 ' +
+      'L 2.2 18.4 ' +
+      'Q 5.6 18.6 6.6 16.4 ' +
+      'C 6.9 12.4 6.4 7.2 5.4 2.6 ' +
+      'C 4.9 0.8 4.6 -0.3 4.4 -1.2';
+    const palmNode = celShape({
+      base: { type: 'path', d: `${palmBaseOpen} Z` },
+      fill: fillColor,
+      outline: null,
+      children: [
+        // Subtle warm plane shading along the taut hypothenar underside
+        {
+          type: 'path',
+          d: 'M 4.4 -1.2 C 5.6 2.6 6.7 8.4 6.6 16.2 Q 5.8 18.2 3.2 17.8 L 2.8 16.6 C 4.8 15.4 5.4 10.6 4.8 4.8 C 4.4 2.2 3.8 0.4 3.2 -0.8 Z',
+          fill: shadowColor,
+          alpha: 0.24,
+        },
+      ],
+    });
+    if (openWrist) palmNode.outlinePath = palmBaseOpen;
+
+    // 4 tight, clean planar curled-finger arches rising crisply (~98deg) from the pinky corner and stepping across the top
+    const buildFacetFinger = (d, shadeD) => celShape({
+      base: { type: 'path', d },
+      fill: fillColor,
+      outline: null,
+      children: shadeD ? [{ type: 'path', d: shadeD, fill: shadowColor, alpha: 0.46 }] : [],
+    });
+
+    const fPinky = buildFacetFinger(
+      'M 1.2 18.2 L 4.8 18.2 Q 6.6 17.8 6.5 15.6 L 4.6 13.6 Q 2.2 13.4 0.8 15.4 Z',
+      'M 0.8 15.4 Q 2.2 13.6 4.4 13.8 L 5.0 15.4 Q 3.0 15.8 1.2 17.2 Z',
     );
-  } else if (gesture === 'peace') {
-    // Classic V-sign: index & middle fingers extended in V, ring/pinky curled
-    const vHandD =
-      'M -5.5 0 C -9 4 -10 10 -8 15 C -6 19 6 19 9 15 C 11 11 10 4 6 0 Z';
-    const indexD = 'M -5 10 L -11 29 C -11.6 31.5 -8 32.5 -7 30 L -1.5 13 Z';
-    const midD = 'M 0.5 10 L 6 30 C 7 32.5 10.6 31.5 10 29 L 4.5 12 Z';
-    layers.push(
-      celShape({ base: { type: 'path', d: indexD }, fill: fillColor, outline: { color: lineColor, width: lineWidth * 0.95 } }),
-      celShape({ base: { type: 'path', d: midD }, fill: fillColor, outline: { color: lineColor, width: lineWidth * 0.95 } }),
-      celShape({
-        base: { type: 'path', d: vHandD },
-        fill: fillColor,
-        outline: { color: lineColor, width: lineWidth },
-        children: [{ type: 'path', d: 'M -10 10 L 10 10 L 10 20 L -10 20 Z', fill: shadowColor, alpha: 0.45 }],
-        accents: [
-          inkStroke({ points: [[-3, 12, 0.7], [4, 14, 0.8]], size: lineWidth * 0.85, fill: lineColor }),
-        ],
-      }),
+    const fRing = buildFacetFinger(
+      'M -1.8 17.8 L 1.8 18.2 Q 3.4 17.6 3.2 15.4 L 1.2 13.0 Q -1.0 12.8 -2.0 14.8 Z',
+      'M -2.0 14.8 Q -1.0 13.0 1.0 13.2 L 1.8 15.0 Q -0.2 15.4 -1.4 16.6 Z',
     );
-  } else if (gesture === 'point') {
-    const palmD = 'M -5.5 0 C -9 4 -10 11 -7.5 16 C -4.5 19.5 6 19 9 15 C 11 10 9.5 4 6 0 Z';
-    const fingerD = 'M -4.5 11 L -6.5 31 C -6.8 33.5 -3.2 33.5 -2.8 31 L -0.5 12 Z';
-    layers.push(
-      celShape({ base: { type: 'path', d: fingerD }, fill: fillColor, outline: { color: lineColor, width: lineWidth * 0.95 } }),
-      celShape({
-        base: { type: 'path', d: palmD },
-        fill: fillColor,
-        outline: { color: lineColor, width: lineWidth },
-        children: [{ type: 'path', d: 'M -2 9 L 11 9 L 11 19 L -2 19 Z', fill: shadowColor, alpha: 0.48 }],
-        accents: [
-          inkStroke({ points: [[1.5, 11, 0.6], [1.5, 17, 0.8]], size: lineWidth * 0.75, fill: lineColor }),
-          inkStroke({ points: [[5.2, 11, 0.6], [5.0, 16.5, 0.8]], size: lineWidth * 0.75, fill: lineColor }),
-        ],
-      }),
+    const fMiddle = buildFacetFinger(
+      'M -4.4 16.4 L -1.0 17.4 Q 0.6 16.8 0.6 14.4 L -1.4 12.0 Q -3.4 12.0 -4.4 13.8 Z',
+      'M -4.4 13.8 Q -3.4 12.2 -1.4 12.4 L -0.4 14.2 Q -2.4 14.6 -3.8 15.6 Z',
     );
+    const fIndex = buildFacetFinger(
+      'M -6.2 13.8 L -3.4 15.6 Q -2.0 15.2 -2.0 13.0 L -4.0 10.4 Q -5.8 10.6 -6.6 12.2 Z',
+      'M -6.6 12.2 Q -5.6 10.6 -3.8 10.8 L -2.8 12.8 Q -4.6 13.0 -5.8 13.6 Z',
+    );
+
+    // Sleek gently-tapered anime thumb flowing cleanly from top wrist (-X) to rest over the curled index
+    const thumb = buildThumbFillAndCrease([-4.6, 2.2], [-6.8, 7.0], [-4.2, 11.4], 4.0, 3.3, 2.6, fOpts);
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [
+        palmNode,
+        fIndex,
+        fMiddle,
+        fRing,
+        fPinky,
+        // Deep warm recessed shadow cavity nestled strictly inside the tucked fingertips (creates instant 3D hollow!)
+        {
+          type: 'path',
+          d: 'M -4.6 10.8 C -3.8 14.0 -1.2 15.8 1.8 15.4 C 3.0 15.0 3.2 13.6 1.8 12.6 C -0.2 11.4 -2.6 10.2 -4.6 10.8 Z',
+          fill: shadowColor,
+          alpha: 0.84,
+          skipOutline: true,
+        },
+        {
+          type: 'path',
+          d: 'M -3.8 11.6 C -3.0 14.0 -0.8 15.2 1.4 14.8 C 0.2 13.2 -1.6 11.6 -3.8 11.6 Z',
+          fill: blushColor,
+          alpha: 0.44,
+          skipOutline: true,
+        },
+        thumb.fillNode,
+      ],
+      creases: [
+        // Compact crisp finger-curl divider ticks along the 4 stepped knuckles
+        {
+          type: 'path',
+          d: 'M -4.0 13.2 L -2.2 15.0 ' +
+             'M -1.4 14.2 L 0.4 16.4 ' +
+             'M 1.4 14.8 L 3.0 17.0',
+          stroke: creaseStroke,
+          alpha: 0.86,
+        },
+        // Recessed tucked-fingertip contour inside the warm hollow
+        {
+          type: 'path',
+          d: 'M -4.0 12.2 Q -1.2 14.8 2.0 14.6',
+          stroke: subtleStroke,
+          alpha: 0.72,
+        },
+        // Single graceful arched anime thenar crease (大鱼际折线) curving cleanly into the palm
+        {
+          type: 'path',
+          d: 'M -3.2 7.0 Q -0.4 8.6 1.0 11.2',
+          stroke: creaseStroke,
+          alpha: 0.74,
+        },
+        thumb.creaseNode,
+      ],
+    });
+  } else if (gesture === 'fistBack') {
+    // Crisp planar dorsal / back-of-hand curled anime fist (手背朝外):
+    // - Gentle radial wrist-heel curve on -X, crisp angular ulnar bony corner on +X
+    // - 4 slender folded fingers stepping gracefully toward the middle knuckle + 3 crisp parallel valleys
+    const dorsalBackOpen =
+      'M -4.2 -1.2 ' +
+      'C -5.6 1.2 -7.8 3.2 -8.4 6.4 ' +
+      'L -7.8 13.2 ' +
+      'L 6.4 13.0 ' +
+      'L 8.8 7.2 ' +
+      'Q 8.6 4.2 6.2 2.0 ' +
+      'C 5.2 1.0 4.6 0.0 4.4 -1.2';
+    const backNode = celShape({
+      base: { type: 'path', d: `${dorsalBackOpen} Z` },
+      fill: fillColor,
+      outline: null,
+      children: [
+        // Crisp warm cast shadow tucked along the bent dorsal wrist crease
+        {
+          type: 'path',
+          d: 'M -5.2 0.2 Q 0.4 2.8 5.2 0.2 L 4.4 -1.2 L -4.2 -1.2 Z',
+          fill: shadowColor,
+          alpha: 0.54,
+        },
+        // Clean planar side shading along outer ulnar/hypothenar bevel
+        {
+          type: 'path',
+          d: 'M 4.4 -1.2 L 6.2 2.0 Q 8.6 4.2 8.8 7.2 L 6.4 13.0 L 4.8 12.4 L 6.6 7.0 Q 6.4 4.2 3.6 0.4 Z',
+          fill: shadowColor,
+          alpha: 0.28,
+        },
+        // Soft knuckle ridge blush across the dorsal knuckles
+        softGlow({ cx: -0.6, cy: 12.6, rx: 6.8, ry: 2.8, color: blushColor, alpha: 0.24 }),
+      ],
+    });
+    if (openWrist) backNode.outlinePath = dorsalBackOpen;
+
+    // 4 crisp planar dorsal folded fingers (natural anime arch: index & pinky slightly shorter, middle tallest)
+    const buildDorsalFinger = (xL, xR, yTop, yBot, slant, tipShade = 0.26) => celShape({
+      base: {
+        type: 'path',
+        d: `M ${round2(xL)} ${round2(yTop)} ` +
+           `L ${round2(xL + slant)} ${round2(yBot - 1.5)} ` +
+           `Q ${round2((xL + xR) * 0.5 + slant)} ${round2(yBot + 0.7)} ${round2(xR + slant)} ${round2(yBot - 1.5)} ` +
+           `L ${round2(xR)} ${round2(yTop)} Z`,
+      },
+      fill: fillColor,
+      outline: null,
+      children: [
+        {
+          type: 'path',
+          d: `M ${round2(xL)} ${round2(yBot - 3.6)} L ${round2(xR)} ${round2(yBot - 3.6)} ` +
+             `L ${round2(xR + slant)} ${round2(yBot - 1.0)} L ${round2(xL + slant)} ${round2(yBot - 1.0)} Z`,
+          fill: shadowColor,
+          alpha: tipShade,
+        },
+      ],
+    });
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [
+        backNode,
+        buildDorsalFinger(-7.8, -3.7, 10.4, 18.0, -0.35, 0.34),
+        buildDorsalFinger(-3.8, 0.4, 10.2, 19.6, -0.1, 0.28),
+        buildDorsalFinger(0.3, 4.4, 10.2, 19.0, 0.15, 0.24),
+        buildDorsalFinger(4.3, 8.0, 10.4, 16.8, 0.4, 0.22),
+      ],
+      creases: [
+        // 3 crisp parallel dorsal finger-valley lines running straight from knuckles to folded finger tips
+        {
+          type: 'path',
+          d: 'M -3.7 10.4 L -3.9 18.0 ' +
+             'M 0.4 10.2 L 0.4 19.0 ' +
+             'M 4.4 10.4 L 4.7 17.4',
+          stroke: creaseStroke,
+          alpha: 0.9,
+        },
+        // Delicate top-knuckle fold edge across index-middle knuckle crest (signature anime dorsal fist detail!)
+        {
+          type: 'path',
+          d: 'M -6.8 16.6 Q -3.4 18.0 0.2 18.2',
+          stroke: subtleStroke,
+          alpha: 0.48,
+        },
+      ],
+    });
   } else if (gesture === 'open') {
-    // Graceful splayed open anime palm + 5 slender fingers
-    const openD =
-      'M -5.5 0 C -8 4 -11 8 -14 14 C -15.5 16.5 -12.8 18 -11 15.5 L -7.5 11 ' +
-      'L -11 26 C -11.4 28.2 -8.6 28.8 -8 26.5 L -4.5 14 ' +
-      'L -3.8 29 C -3.8 31.2 -0.8 31.2 -0.6 29 L 0.2 14.5 ' +
-      'L 3.2 28 C 3.8 30.2 6.6 29.5 6.2 27.2 L 4.2 14 ' +
-      'L 9.2 23.5 C 10.2 25.4 12.6 24.2 11.8 22.2 L 7.5 10.5 ' +
-      'C 9 6.5 8 3 5.5 0 Z';
-    layers.push(celShape({
-      base: { type: 'path', d: openD },
+    // SINGLE CONTINUOUS WEBBED SILHOUETTE:
+    // Slender wrist -> thenar swell -> thumb -> smooth curved tiger-mouth saddle (虎口) ->
+    // 4 gracefully proportioned tapered fingers joined by real U-shaped interdigital webs (指蹼) -> hypothenar -> wrist!
+    const openContour =
+      'M -4.2 -1.2 ' +
+      // Left wrist -> thenar eminence -> thumb outer edge -> rounded thumb tip -> inner thumb -> smooth saddle (虎口)
+      'C -5.2 2.4 -7.4 5.2 -9.4 7.8 ' +
+      'C -11.4 10.2 -13.4 12.6 -14.8 14.4 ' +
+      'C -15.8 15.8 -14.0 17.6 -12.4 16.2 ' +
+      'C -10.8 14.6 -9.4 12.8 -8.2 11.6 ' +
+      'C -7.4 10.8 -6.6 11.4 -7.0 12.8 ' +
+      // Index finger (slender, subtle outward angle, smooth rounded tip)
+      'C -8.0 17.6 -9.2 22.8 -9.8 26.8 ' +
+      'C -10.1 28.6 -7.4 29.0 -6.8 27.2 ' +
+      'C -5.8 23.2 -4.8 18.6 -4.0 14.8 ' +
+      // Smooth U-shaped web between index & middle
+      'Q -3.4 13.8 -2.8 14.8 ' +
+      // Middle finger (longest, graceful slender taper)
+      'C -2.8 19.6 -2.6 25.2 -2.4 29.8 ' +
+      'C -2.3 31.6 0.4 31.6 0.6 29.8 ' +
+      'C 0.8 25.2 1.0 19.6 1.2 14.8 ' +
+      // Smooth U-shaped web between middle & ring
+      'Q 1.8 13.8 2.4 14.8 ' +
+      // Ring finger
+      'C 3.2 19.4 4.0 24.4 4.6 28.4 ' +
+      'C 5.0 30.2 7.6 29.6 7.2 27.8 ' +
+      'C 6.6 23.6 5.8 18.8 5.2 14.6 ' +
+      // Smooth U-shaped web between ring & pinky
+      'Q 5.6 13.6 6.2 14.4 ' +
+      // Pinky finger (shorter, delicate)
+      'C 7.4 17.8 8.6 21.4 9.6 24.2 ' +
+      'C 10.3 25.8 12.6 24.8 11.8 23.0 ' +
+      'C 10.6 19.4 9.2 15.2 8.2 11.4 ' +
+      // Hypothenar curve -> slender right wrist
+      'C 8.8 8.0 8.2 4.6 6.4 1.8 C 5.6 0.6 4.8 -0.4 4.4 -1.2';
+
+    const fullNode = celShape({
+      base: { type: 'path', d: `${openContour} Z` },
       fill: fillColor,
-      outline: { color: lineColor, width: lineWidth * 0.95 },
+      outline: null,
       children: [
-        { type: 'ellipse', cx: 0, cy: 11, rx: 7, ry: 5, fill: { type: 'radial', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, blushColor, 0.24], [1, blushColor, 0]] } },
-        { type: 'path', d: 'M 2 0 L 14 0 L 14 31 L 2 31 Z', fill: shadowColor, alpha: 0.32 },
+        softGlow({ cx: -0.4, cy: 10.4, rx: 6.2, ry: 4.4, color: blushColor, alpha: 0.2 }),
+        softGlow({ cx: -8.3, cy: 26.8, rx: 2.0, ry: 3.0, color: blushColor, alpha: 0.18 }),
+        softGlow({ cx: -0.9, cy: 29.4, rx: 2.0, ry: 3.0, color: blushColor, alpha: 0.18 }),
+        softGlow({ cx: 5.9, cy: 28.0, rx: 2.0, ry: 3.0, color: blushColor, alpha: 0.18 }),
+        // Soft outer-palm rim shade
+        {
+          type: 'path',
+          d: 'M 4.4 -1.2 C 6.2 2.2 8.6 6.8 8.2 11.4 C 9.2 15.2 10.6 19.4 11.8 23.0 L 10.4 24.2 C 9.0 19.8 7.6 15.6 6.6 11.6 C 6.8 7.4 5.4 3.0 3.2 0.2 Z',
+          fill: shadowColor,
+          alpha: 0.28,
+        },
+        // Delicate low-contrast anatomical palm & thumb-pad crease hints
+        { type: 'path', d: 'M -6.2 7.6 Q -3.4 9.6 -3.0 12.2', stroke: subtleStroke, alpha: 0.34 },
+        { type: 'path', d: 'M -2.6 11.2 Q 1.6 10.4 5.6 11.4', stroke: subtleStroke, alpha: 0.28 },
       ],
-    }));
+    });
+    if (openWrist) fullNode.outlinePath = openContour;
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [fullNode],
+    });
+  } else if (gesture === 'peace') {
+    // Two-pass unified silhouette: palm + V-fingers + curled ring/pinky + thumb merge seamlessly!
+    const palmOpen =
+      'M -4.2 -1.2 C -5.4 2.2 -8.2 5.0 -8.8 9.2 C -9.0 11.6 -8.0 13.8 -6.0 14.8 ' +
+      'L 6.6 14.4 C 8.8 13.0 9.4 10.0 8.6 7.0 C 7.8 3.8 5.6 1.6 4.4 -1.2';
+    const palmNode = celShape({
+      base: { type: 'path', d: `${palmOpen} Z` },
+      fill: fillColor,
+      outline: null,
+      children: [
+        softGlow({ cx: -0.4, cy: 10.8, rx: 6.0, ry: 4.2, color: blushColor, alpha: 0.18 }),
+        { type: 'path', d: 'M -7.8 8.6 Q 0.4 10.6 8.6 8.4 L 8.0 14.6 L -6.8 14.8 Z', fill: shadowColor, alpha: 0.36 },
+        { type: 'path', d: 'M 4.4 -1.2 C 6.2 2.4 8.6 6.2 8.6 10.2 L 7.0 14.4 L 5.0 14.0 C 6.2 9.6 5.6 4.2 3.2 0.2 Z', fill: shadowColor, alpha: 0.26 },
+      ],
+    });
+    if (openWrist) palmNode.outlinePath = palmOpen;
+
+    const thumb = buildThumbFillAndCrease([-6.0, 5.4], [-5.8, 10.6], [1.8, 11.4], 4.8, 4.3, 3.5, fOpts);
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [
+        palmNode,
+        buildFingerFillShape([-5.0, 12.8], -0.26, 17.2, 3.7, 0.04, fOpts),
+        buildFingerFillShape([-1.2, 13.2], 0.08, 18.6, 3.8, -0.04, fOpts),
+        buildCurledPadFill(6.4, 13.8, 4.2, 7.4, 0.12, fOpts),
+        buildCurledPadFill(2.6, 14.6, 4.6, 8.2, 0.05, fOpts),
+        {
+          type: 'path',
+          d: 'M -7.4 9.8 Q -1.6 13.2 3.6 12.8 Q 2.8 14.6 -2.6 14.2 Q -6.6 13.8 -7.6 11.4 Z',
+          fill: shadowColor,
+          alpha: 0.36,
+          skipOutline: true,
+        },
+        thumb.fillNode,
+      ],
+      creases: [
+        // Clean division between curled ring & pinky + subtle base crease under extended fingers + thumb overlap
+        { type: 'path', d: 'M 4.6 12.4 C 4.8 14.6 4.8 16.4 4.5 17.8', stroke: creaseStroke, alpha: 0.82 },
+        { type: 'path', d: 'M 0.6 13.4 C 0.8 15.6 0.8 17.4 0.6 18.6', stroke: creaseStroke, alpha: 0.78 },
+        thumb.creaseNode,
+      ],
+    });
+  } else if (gesture === 'point') {
+    const palmOpen =
+      'M -4.2 -1.2 C -5.4 2.2 -8.2 5.0 -8.8 9.2 C -9.0 11.8 -8.0 13.8 -6.0 14.8 ' +
+      'L 6.6 14.4 C 8.8 13.0 9.4 10.0 8.6 7.0 C 7.8 3.8 5.6 1.6 4.4 -1.2';
+    const palmNode = celShape({
+      base: { type: 'path', d: `${palmOpen} Z` },
+      fill: fillColor,
+      outline: null,
+      children: [
+        softGlow({ cx: 0, cy: 10.8, rx: 6.0, ry: 4.2, color: blushColor, alpha: 0.18 }),
+        { type: 'path', d: 'M -3.8 8.6 Q 2.2 10.4 8.6 8.4 L 8.0 14.6 L -3.8 14.8 Z', fill: shadowColor, alpha: 0.36 },
+      ],
+    });
+    if (openWrist) palmNode.outlinePath = palmOpen;
+
+    const thumb = buildThumbFillAndCrease([-6.0, 5.4], [-6.2, 10.4], [0.8, 11.2], 4.8, 4.3, 3.5, fOpts);
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [
+        palmNode,
+        buildFingerFillShape([-4.8, 12.6], -0.05, 18.4, 3.7, 0.03, fOpts),
+        buildCurledPadFill(6.6, 13.8, 4.1, 7.4, 0.12, fOpts),
+        buildCurledPadFill(2.8, 14.6, 4.5, 8.2, 0.05, fOpts),
+        buildCurledPadFill(-1.0, 15.0, 4.7, 8.8, 0, fOpts),
+        {
+          type: 'path',
+          d: 'M -7.4 9.8 Q -2.2 13.0 2.4 12.8 Q 1.6 14.6 -3.2 14.2 Q -6.6 13.6 -7.6 11.4 Z',
+          fill: shadowColor,
+          alpha: 0.36,
+          skipOutline: true,
+        },
+        thumb.fillNode,
+      ],
+      creases: [
+        {
+          type: 'path',
+          d: 'M -3.2 13.4 C -3.2 15.6 -3.2 17.6 -3.0 18.8 ' +
+             'M 0.9 13.0 C 1.0 15.4 1.0 17.4 0.8 18.8 ' +
+             'M 4.8 12.4 C 4.9 14.6 4.8 16.4 4.6 17.8',
+          stroke: creaseStroke,
+          alpha: 0.82,
+        },
+        thumb.creaseNode,
+      ],
+    });
   } else if (gesture === 'hold') {
-    // Cupped grip hand (for holding props, weapons, or mic)
-    const holdD = 'M -5.5 0 C -9.5 3 -12 10 -10 17 C -8 22 4 23 9 19 C 12.5 16 11 9 7 8 C 4 8 2 11 3 14 C -1 15 -4 13 -3 9 C -2 6 3 5 6 4 C 7.5 2.5 7 1 5.5 0 Z';
-    layers.push(celShape({
-      base: { type: 'path', d: holdD },
+    // Unified gripping hand: ONE clean outer silhouette around palm + 4 wrapped fingers + opposing thumb,
+    // with ONLY sleek tapered horizontal finger creases inside (NO stacked pill outlines!)
+    const palmOpen =
+      'M -4.2 -1.2 C -6.2 2.2 -8.4 5.4 -8.6 9.6 C -8.8 13.4 -7.0 16.6 -4.0 17.8 ' +
+      'L 5.0 16.8 C 8.2 15.0 9.2 11.2 8.4 7.4 C 7.6 4.0 5.8 1.6 4.4 -1.2';
+    const palmNode = celShape({
+      base: { type: 'path', d: `${palmOpen} Z` },
       fill: fillColor,
-      outline: { color: lineColor, width: lineWidth },
-      children: [{ type: 'path', d: 'M -11 12 L 12 12 L 12 24 L -11 24 Z', fill: shadowColor, alpha: 0.45 }],
-      accents: [
-        inkStroke({ points: [[-5, 14, 0.55], [4, 15.5, 0.85]], size: lineWidth * 0.8, fill: lineColor }),
-      ],
-    }));
-  } else {
-    // Default `relax`: soft natural resting anime hand
-    const relaxD =
-      'M -5.2 0 C -8 4 -10.5 9 -10 14.5 C -9.5 18 -7.5 23.5 -5.5 25 C -4 26 -2.5 24.5 -2.8 22 ' +
-      'L -2 27.5 C -1.5 29.8 1.2 29.8 1.8 27.4 L 2.8 20 ' +
-      'L 4.2 26 C 5 28 7.4 27 7 24.8 L 6.5 16 ' +
-      'C 9 12 8.8 5 5.5 0 Z';
-    layers.push(celShape({
-      base: { type: 'path', d: relaxD },
-      fill: fillColor,
-      outline: { color: lineColor, width: lineWidth * 0.95 },
+      outline: null,
       children: [
-        { type: 'ellipse', cx: -1, cy: 13, rx: 6, ry: 5, fill: { type: 'radial', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, blushColor, 0.22], [1, blushColor, 0]] } },
-        { type: 'path', d: 'M 2 0 L 12 0 L 12 30 L 2 30 Z', fill: shadowColor, alpha: 0.36 },
+        { type: 'ellipse', cx: 0.4, cy: 11.2, rx: 5.4, ry: 4.8, fill: shadowColor, alpha: 0.48 },
       ],
-      accents: [
-        inkStroke({ points: [[-6.5, 9.5, 0.5], [-4.5, 14.5, 0.8]], size: lineWidth * 0.75, fill: lineColor, alpha: 0.75 }),
+    });
+    if (openWrist) palmNode.outlinePath = palmOpen;
+
+    const thumb = buildThumbFillAndCrease([-5.6, 4.6], [-4.0, 8.2], [3.8, 7.6], 4.8, 4.3, 3.6, fOpts);
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [
+        palmNode,
+        buildCurledPadFill(0.6, 17.8, 10.6, 4.0, -0.05, fOpts),
+        buildCurledPadFill(0.8, 14.8, 11.4, 4.2, -0.03, fOpts),
+        buildCurledPadFill(0.6, 11.8, 11.2, 4.2, -0.02, fOpts),
+        {
+          type: 'path',
+          d: 'M -6.8 7.6 Q -1.0 10.4 4.8 9.4 L 4.4 11.0 Q -1.6 11.6 -7.0 9.4 Z',
+          fill: shadowColor,
+          alpha: 0.36,
+          skipOutline: true,
+        },
+        thumb.fillNode,
       ],
-    }));
+      creases: [
+        // Sleek selective horizontal separation lines between the stacked wrapped fingers
+        {
+          type: 'path',
+          d: 'M -4.2 13.4 Q 0.8 13.9 5.4 13.2 M -4.0 16.4 Q 0.8 16.9 5.0 16.2',
+          stroke: creaseStroke,
+          alpha: 0.82,
+        },
+        thumb.creaseNode,
+      ],
+    });
+  } else {
+    // Default `relax`: SINGLE CONTINUOUS RESTING ANIME HAND CONTOUR
+    // Graceful slender wrist -> relaxed opposing thumb -> 4 softly nestled tapered fingers -> outer palm -> wrist!
+    const relaxContour =
+      'M -4.2 -1.2 ' +
+      // Left wrist -> relaxed thumb resting gently alongside palm
+      'C -5.4 2.4 -7.2 5.4 -8.2 8.8 ' +
+      'C -9.0 11.6 -9.0 14.4 -8.4 16.8 ' +
+      'C -8.0 18.2 -5.8 18.0 -5.6 16.4 ' +
+      // Smooth notch into index finger
+      'C -5.4 15.2 -5.2 14.2 -5.0 13.8 ' +
+      // Index finger (gently curved inward)
+      'C -5.2 18.2 -5.0 23.0 -4.6 26.6 ' +
+      'C -4.4 28.4 -1.8 28.4 -1.6 26.6 ' +
+      // Seamless nestle into middle finger (longest)
+      'C -1.4 24.4 -1.4 22.8 -1.2 22.0 ' +
+      'C -1.2 25.0 -1.0 27.8 -0.6 29.8 ' +
+      'C -0.3 31.6 2.2 31.4 2.4 29.6 ' +
+      // Ring finger nestled beside middle
+      'C 2.6 27.4 2.8 25.4 3.0 23.8 ' +
+      'C 3.2 25.8 3.6 27.4 4.2 28.4 ' +
+      'C 5.0 29.6 6.8 28.6 6.6 26.8 ' +
+      // Pinky tucked smoothly along right side -> slender wrist
+      'C 6.6 23.8 6.8 20.6 7.0 18.0 ' +
+      'C 7.4 15.6 7.8 12.6 7.8 9.4 ' +
+      'C 7.8 6.0 6.8 2.8 5.4 0.4 C 5.0 -0.2 4.6 -0.8 4.4 -1.2';
+
+    const relaxNode = celShape({
+      base: { type: 'path', d: `${relaxContour} Z` },
+      fill: fillColor,
+      outline: null,
+      children: [
+        softGlow({ cx: -0.4, cy: 11.2, rx: 5.4, ry: 4.4, color: blushColor, alpha: 0.18 }),
+        softGlow({ cx: 0.8, cy: 29.2, rx: 2.2, ry: 3.0, color: blushColor, alpha: 0.18 }),
+        {
+          type: 'path',
+          d: 'M 4.4 -1.2 C 6.2 2.4 7.8 6.8 7.8 10.6 C 7.4 16.4 6.6 22.8 6.4 27.2 L 4.8 27.8 C 5.2 22.0 5.6 15.8 5.8 10.6 C 5.6 6.2 4.8 2.4 3.2 0.2 Z',
+          fill: shadowColor,
+          alpha: 0.28,
+        },
+      ],
+    });
+    if (openWrist) relaxNode.outlinePath = relaxContour;
+
+    handNode = outlineGroup({
+      outline: outlineSpec,
+      children: [relaxNode],
+      creases: [
+        // Only delicate selective separation creases between the 4 nestled resting fingers + thumb pad
+        {
+          type: 'path',
+          d: 'M -5.4 10.6 C -5.2 12.2 -5.1 13.6 -5.0 14.8 ' +
+             'M -1.4 14.6 C -1.4 17.6 -1.4 20.6 -1.4 23.2 ' +
+             'M 2.6 14.8 C 2.8 17.8 2.8 21.0 2.8 24.4 ' +
+             'M 5.4 15.8 C 5.6 18.2 5.8 20.6 5.8 23.0',
+          stroke: creaseStroke,
+          alpha: 0.78,
+        },
+      ],
+    });
   }
 
   return {
@@ -685,7 +1280,7 @@ export function animeHand(options = {}) {
     rotation,
     scaleX: scale * side,
     scaleY: scale,
-    children: layers,
+    children: [handNode],
   };
 }
 

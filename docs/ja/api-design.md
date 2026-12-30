@@ -146,6 +146,7 @@ juice.combo(count, { x, y });
 - `fizzjs/input`, `fizzjs/input/2d`, `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/audio-synth`, `fizzjs/i18n`
 - `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
 - `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
+- `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg`（`./organic`, `./anime`, `./nature`, `./props`, `./fx`）
 
 `clear()` は子を取り外します。効果だけをリセットするには次のメソッドを使います。
 

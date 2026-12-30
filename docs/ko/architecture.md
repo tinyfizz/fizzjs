@@ -16,6 +16,7 @@ flowchart TD
         Motion["@tinyfizz/fizzjs-motion\nSpringManager · Paperdoll2D · SpriteAnimator"]
         Rig["@tinyfizz/fizzjs-rig\nRig2D · Bone2D · PosePlayer"]
         Effects["@tinyfizz/fizzjs-effects\nHitStop · Trail2D · ScreenFX2D · OffscreenMask\nSpriteParticlePool · Shockwave2D · LiquidSurface2D · LightBurst2D · SpeedLines2D"]
+        Vector["@tinyfizz/fizzjs-vector\nCore · organic · anime · nature · props · fx"]
         MiniHost["@tinyfizz/fizzjs-host-minigame\nwx · tt · TTMinis · ks · my · ./douyin-station"]
     end
 
@@ -33,6 +34,7 @@ flowchart TD
     Motion --> R2D
     Rig --> R2D
     Effects --> R2D
+    Vector --> R2D
     MiniHost --> Core
     Toolkit --> R2D
     Juice --> R2D
@@ -146,6 +148,12 @@ npm run check:size
 | `@tinyfizz/fizzjs-host-minigame/douyin-station` | douyin-station | station-api | simulated |
 | `@tinyfizz/fizzjs-motion` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-rig` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector/organic` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector/anime` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector/nature` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector/props` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector/fx` | web, headless, minigame | — | headless |
 
 <!-- /fizzjs:entries -->
 

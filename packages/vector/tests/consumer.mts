@@ -8,8 +8,11 @@ import {
   celShape,
   inkStroke,
   mirrorGroup,
+  outlineGroup,
   hatchRegion,
   screentoneRegion,
+  softGlow,
+  tintedOutline,
   type VectorDoc,
 } from '@tinyfizz/fizzjs-vector';
 import {
@@ -34,7 +37,11 @@ import {
   animeNose,
   animeMouth,
   animeEar,
+  animeHead,
   hairClump,
+  hairBangs,
+  hairFlow,
+  hairAhoge,
   pleatedSkirt,
   clothFold,
   speechBubble,
@@ -51,6 +58,9 @@ import {
   celCloud,
   celRock,
   celTerrain,
+  furTuft,
+  fluffyEar,
+  fluffyTail,
 } from '@tinyfizz/fizzjs-vector/nature';
 import {
   PROP_PALETTES,
@@ -87,7 +97,9 @@ import {
 const host = createHeadlessHost({ width: 320, height: 320 });
 const ramp = deriveHueShiftedRamp('#3e4c80');
 const ik = solveTwoBoneIK([0, 0], [50, 80], 60, 60, { bendDirection: 1 });
-const rig = createBodyRig({ preset: 'glamour', headHeight: 60, weight: 0.2, yaw: 0.2 });
+const rig = createBodyRig({ preset: 'glamour', headHeight: 60, weight: 0.2, yaw: 0.2, spineBend: 0.35, shoulderTilt: -0.18, hipTilt: 0.16 });
+const head = animeHead({ cx: 160, cy: 65, yaw: -0.15 });
+const lineSpec = tintedOutline('#99dd9a', { width: 1.1 });
 const torso = animeTorso({ rig });
 const bust = bustForm({ rig });
 const hips = hipPelvisForm({ rig, posture: 'seated' });
@@ -113,6 +125,9 @@ const doc: VectorDoc = {
     celRock({ cx: 40, cy: 310, variant: 'peak', snowCap: true }),
     celTree({ cx: 240, cy: 260 }),
     celCat({ cx: 70, cy: 280 }),
+    furTuft({ cx: 90, cy: 280, openBase: true }),
+    fluffyEar({ cx: 120, cy: 40, kind: 'cat', furDensity: 1.1, openBase: true }),
+    fluffyTail({ start: [180, 260], mid: [240, 230], end: [260, 170], tipColor: '#ffffff' }),
     celFlower({ cx: 120, cy: 300, kind: 'sakura' }),
     celGrassTuft({ cx: 160, cy: 310 }),
     box,
@@ -141,15 +156,22 @@ const doc: VectorDoc = {
     bust,
     hips,
     animeLimb({ kind: 'leg', start: torso.anchors.hipL, mid: ik.mid, end: ik.end }),
-    animeHand({ wrist: rig.joints.wristL, gesture: 'fist' }),
+    animeHand({ wrist: rig.joints.wristL, gesture: 'fistSide', openWrist: true }),
+    animeHand({ wrist: rig.joints.wristR, gesture: 'fistBack', openWrist: true }),
+    animeHand({ wrist: rig.joints.wristR, gesture: 'fist' }),
     animeFoot({ ankle: rig.joints.ankleL, heel: [130, 380], toe: [155, 382], footwear: 'flipFlop' }),
     animeEye({ cx: 140, cy: 60, side: -1, style: 'glamour', mode: 'starry' }),
     animeEyebrow({ cx: 140, cy: 60, side: -1, mood: 'smug' }),
     animeNose({ cx: 160, cy: 76, style: 'manga' }),
     animeMouth({ cx: 160, cy: 90, expression: 'mangaGrin' }),
     animeEar({ cx: 125, cy: 35, kind: 'cat' }),
+    head,
     hairClump({ root: [160, 30], tip: [140, 80] }),
-    pleatedSkirt({ waistLine: torso.anchors.waistLine }),
+    hairBangs({ cx: 160, cy: 50, style: 'hime', sideLocks: true, sideLength: 52, partX: 0 }),
+    hairFlow({ root: [130, 80], tip: [40, 240], bend: -35, curl: 0.45, wisps: true }),
+    hairAhoge({ root: [160, 20], height: 28, curl: 18 }),
+    softGlow({ cx: 160, cy: 70, rx: 18, ry: 10, color: '$blush', alpha: 0.4 }),
+    pleatedSkirt({ waistLine: torso.anchors.waistLine, tilt: -0.1, flare: 0.35, underShadow: true, beltClips: [{ t: 0.35 }] }),
     clothFold({ origin: [140, 160], end: [170, 200], hatch: true }),
     speechBubble({ cx: 240, cy: 60, style: 'oval' }),
     sparkleStar({ cx: 40, cy: 40 }),
@@ -157,6 +179,14 @@ const doc: VectorDoc = {
     celShape({ base: { type: 'ellipse', cx: 160, cy: 160, rx: 10, ry: 10 }, fill: '$custom' }),
     inkStroke({ points: [[0, 0, 1], [10, 10, 0.5]], fill: '$line' }),
     mirrorGroup(160, [taperBlade({ root: [150, 10], tip: [140, 40] })]),
+    outlineGroup({
+      outline: { color: '$skinLine', width: 1.1 },
+      children: [
+        { type: 'ellipse', cx: 100, cy: 100, rx: 14, ry: 12, fill: '$skin' },
+        { type: 'ellipse', cx: 112, cy: 104, rx: 10, ry: 9, fill: '$skin' },
+      ],
+      creases: [{ type: 'path', d: 'M 102 100 Q 108 104 112 106', stroke: { color: '$skinLine', width: 0.6 } }],
+    }),
     hatchRegion({ shape: { type: 'ellipse', cx: 50, cy: 50, rx: 12, ry: 12 }, crossHatch: true }),
     screentoneRegion({ shape: { type: 'ellipse', cx: 80, cy: 50, rx: 12, ry: 12 }, fade: 'top-to-bottom' }),
     spineEnvelope({ start: [0, 0], mid: [0, 20], end: [0, 40] }),
@@ -178,3 +208,5 @@ void jag;
 void stampDoc;
 void tool.anchors.grip;
 void box.anchors.topCenter;
+void head.anchors.eyeR;
+void lineSpec.width;

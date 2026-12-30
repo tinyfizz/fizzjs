@@ -3,8 +3,8 @@
 
 export { HEAD_LANDMARKS, BODY_PRESETS, ANIME_PALETTES, createBodyRig } from './anime-rig.js';
 export { bustForm, hipPelvisForm, animeTorso, animeLimb, animeHand, animeFoot } from './anime-anatomy.js';
-export { animeEye, animeEyebrow, animeNose, animeMouth, animeEar } from './anime-face.js';
-export { hairClump, pleatedSkirt, clothFold } from './anime-garment.js';
+export { animeEye, animeEyebrow, animeNose, animeMouth, animeEar, animeHead } from './anime-face.js';
+export { hairClump, hairBangs, hairFlow, hairAhoge, pleatedSkirt, clothFold } from './anime-garment.js';
 export {
   sparkleStar,
   rosePetal,

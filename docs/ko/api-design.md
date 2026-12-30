@@ -146,6 +146,7 @@ juice.combo(count, { x, y });
 - `fizzjs/input`, `fizzjs/input/2d`, `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/audio-synth`, `fizzjs/i18n`
 - `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
 - `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
+- `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg` (`./organic`, `./anime`, `./nature`, `./props`, `./fx`)
 
 `clear()`는 자식 노드를 분리합니다. 효과만 초기화하려면 다음 메서드를 사용하세요.
 

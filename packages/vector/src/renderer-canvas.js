@@ -183,6 +183,51 @@ function drawScreentoneDots(ctx, node, bounds, palette) {
   }
 }
 
+function drawOutlinePass(ctx, node, strokeSpec, palette) {
+  if (!node || node.visible === false || node.skipOutline) return;
+  ctx.save();
+  try {
+    if (node.type === 'group') {
+      if (node.x || node.y) ctx.translate(node.x || 0, node.y || 0);
+      if (node.rotation) ctx.rotate(node.rotation);
+      if (node.scaleX !== undefined || node.scaleY !== undefined) {
+        ctx.scale(node.scaleX ?? 1, node.scaleY ?? 1);
+      }
+      const children = node.children || [];
+      if (node.mirrorX !== undefined) {
+        for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
+        ctx.save();
+        ctx.translate(node.mirrorX * 2, 0);
+        ctx.scale(-1, 1);
+        for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
+        ctx.restore();
+      } else {
+        for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
+      }
+      return;
+    }
+    if (node.type === 'cel' && node.base) {
+      if (node.outlinePath) {
+        traceParsedPath(ctx, parseSvgPath(node.outlinePath));
+      } else {
+        traceShape(ctx, node.base);
+      }
+      applyStroke(ctx, strokeSpec, palette);
+      return;
+    }
+    if ((node.type === 'path' || node.type === 'ellipse') && node.fill) {
+      if (node.outlinePath) {
+        traceParsedPath(ctx, parseSvgPath(node.outlinePath));
+      } else {
+        traceShape(ctx, node);
+      }
+      applyStroke(ctx, strokeSpec, palette);
+    }
+  } finally {
+    ctx.restore();
+  }
+}
+
 function drawNode(ctx, node, state, matrix) {
   if (!node || node.visible === false) return;
   const { palette, width, height, acquireScratch, releaseScratch } = state;
@@ -210,16 +255,41 @@ function drawNode(ctx, node, state, matrix) {
         localMatrix = mulMatrix(localMatrix, [sx, 0, 0, sy, 0, 0]);
       }
       const children = node.children || [];
+      const creases = Array.isArray(node.creases) ? node.creases : null;
+      const runGroupContent = (mat) => {
+        if (node.outline) {
+          const baseSpec = typeof node.outline === 'object'
+            ? node.outline
+            : { color: node.outline, width: 1.5 };
+          const w = Number.isFinite(baseSpec.width) ? baseSpec.width : 1.5;
+          if (w > 0) {
+            const doubleSpec = {
+              color: baseSpec.color,
+              width: w * 2,
+              lineCap: baseSpec.lineCap || 'round',
+              lineJoin: baseSpec.lineJoin || 'round',
+            };
+            for (let i = 0; i < children.length; i++) {
+              drawOutlinePass(ctx, children[i], doubleSpec, palette);
+            }
+          }
+        }
+        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, mat);
+        if (creases) {
+          for (let i = 0; i < creases.length; i++) drawNode(ctx, creases[i], state, mat);
+        }
+      };
+
       if (node.mirrorX !== undefined) {
-        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, localMatrix);
+        runGroupContent(localMatrix);
         ctx.save();
         ctx.translate(node.mirrorX * 2, 0);
         ctx.scale(-1, 1);
         const mirrorMatrix = mulMatrix(localMatrix, [-1, 0, 0, 1, node.mirrorX * 2, 0]);
-        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, mirrorMatrix);
+        runGroupContent(mirrorMatrix);
         ctx.restore();
       } else {
-        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, localMatrix);
+        runGroupContent(localMatrix);
       }
       return;
     }

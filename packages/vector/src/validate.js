@@ -96,6 +96,9 @@ function checkNode(node, palette, pathLabel, issues) {
     if (Array.isArray(node.children)) {
       for (let i = 0; i < node.children.length; i++) checkNode(node.children[i], palette, `${pathLabel}.children[${i}]`, issues);
     }
+    if (Array.isArray(node.creases)) {
+      for (let i = 0; i < node.creases.length; i++) checkNode(node.creases[i], palette, `${pathLabel}.creases[${i}]`, issues);
+    }
   } else if (node.type === 'hatch' || node.type === 'screentone') {
     checkShape(node.shape, `${pathLabel}.shape`, issues);
   }

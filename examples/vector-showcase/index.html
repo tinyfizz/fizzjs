@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>FizzJS Vector Showcase — @tinyfizz/fizzjs-vector</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b1020;
+      overflow: hidden;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "fizzjs/core": "../../src/core/index.js",
+        "fizzjs/2d": "../../src/2d/index.js",
+        "fizzjs/juice": "../../src/juice/index.js",
+        "fizzjs/host/web": "../../src/host/web.js",
+        "@tinyfizz/fizzjs-rig": "../../packages/rig/src/index.js",
+        "@tinyfizz/fizzjs-effects": "../../packages/effects/src/index.js",
+        "@tinyfizz/fizzjs-vector": "../../packages/vector/src/index.js",
+        "@tinyfizz/fizzjs-vector/organic": "../../packages/vector/src/organic.js",
+        "@tinyfizz/fizzjs-vector/anime": "../../packages/vector/src/anime.js",
+        "@tinyfizz/fizzjs-vector/nature": "../../packages/vector/src/nature.js",
+        "@tinyfizz/fizzjs-vector/props": "../../packages/vector/src/props.js",
+        "@tinyfizz/fizzjs-vector/fx": "../../packages/vector/src/fx.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -109,3 +109,48 @@ export function celTerrain(options?: {
   lineColor?: string;
   outlineWidth?: number;
 }): GroupNode;
+
+export function furTuft(options?: {
+  cx?: number;
+  cy?: number;
+  width?: number;
+  height?: number;
+  spikes?: number;
+  rotation?: number;
+  fill?: VectorPaint;
+  shadow?: string;
+  lineColor?: string;
+  outlineWidth?: number;
+  openBase?: boolean;
+}): GroupNode;
+
+export function fluffyEar(options?: {
+  cx?: number;
+  cy?: number;
+  kind?: 'cat' | 'fox' | 'rabbit' | 'dog';
+  scale?: number;
+  scaleX?: number;
+  scaleY?: number;
+  rotation?: number;
+  fill?: VectorPaint;
+  innerFill?: VectorPaint;
+  tuftFill?: VectorPaint;
+  rimFill?: string;
+  lineColor?: string;
+  outlineWidth?: number;
+  furDensity?: number;
+  openBase?: boolean;
+}): GroupNode;
+
+export function fluffyTail(options?: {
+  start?: Point2;
+  mid?: Point2;
+  end?: Point2;
+  radius?: number;
+  fluffiness?: number;
+  fill?: VectorPaint;
+  shadow?: string;
+  tipColor?: VectorPaint | null;
+  lineColor?: string;
+  outlineWidth?: number;
+}): CelNode;

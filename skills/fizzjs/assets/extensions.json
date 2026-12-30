@@ -164,6 +164,137 @@
           ]
         }
       ]
+    },
+    {
+      "dir": "packages/vector",
+      "name": "@tinyfizz/fizzjs-vector",
+      "version": "0.1.0",
+      "kind": "native",
+      "demo": false,
+      "peers": {
+        "fizzjs": ">=0.9.0 <0.10.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-vector",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "vector-baking",
+            "vector-svg"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "owner",
+          "verification": [
+            "headless"
+          ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-vector/organic",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "vector-organic",
+            "two-bone-ik"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "none",
+          "verification": [
+            "headless"
+          ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-vector/anime",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "vector-anime",
+            "vector-manga"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "none",
+          "verification": [
+            "headless"
+          ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-vector/nature",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "vector-nature"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "none",
+          "verification": [
+            "headless"
+          ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-vector/props",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "vector-props",
+            "vector-hard-surface"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "none",
+          "verification": [
+            "headless"
+          ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-vector/fx",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "vector-fx",
+            "vector-weather"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "none",
+          "verification": [
+            "headless"
+          ]
+        }
+      ]
     }
   ]
 }

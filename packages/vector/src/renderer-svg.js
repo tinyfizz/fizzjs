@@ -91,6 +91,36 @@ export function compileVectorDocToSvg(doc, options = {}) {
     return ` stroke="${escapeXml(color)}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="${join}"`;
   };
 
+  const renderOutlineNode = (node) => {
+    if (!node || node.visible === false || node.skipOutline) return '';
+    if (node.type === 'group') {
+      const transforms = [];
+      if (node.x || node.y) transforms.push(`translate(${node.x || 0} ${node.y || 0})`);
+      if (node.rotation) transforms.push(`rotate(${((node.rotation * 180) / Math.PI).toFixed(3)})`);
+      if (node.scaleX !== undefined || node.scaleY !== undefined) {
+        transforms.push(`scale(${node.scaleX ?? 1} ${node.scaleY ?? 1})`);
+      }
+      const tfAttr = transforms.length ? ` transform="${transforms.join(' ')}"` : '';
+      const inner = (node.children || []).map(renderOutlineNode).join('');
+      if (node.mirrorX !== undefined) {
+        const mirrored = `<g transform="translate(${node.mirrorX * 2} 0) scale(-1 1)">${inner}</g>`;
+        return `<g${tfAttr}>${inner}${mirrored}</g>`;
+      }
+      return `<g${tfAttr}>${inner}</g>`;
+    }
+    if (node.type === 'cel' && node.base) {
+      return node.outlinePath
+        ? `<path d="${escapeXml(node.outlinePath)}"/>`
+        : shapeTag(node.base);
+    }
+    if ((node.type === 'path' || node.type === 'ellipse') && node.fill) {
+      return node.outlinePath
+        ? `<path d="${escapeXml(node.outlinePath)}"/>`
+        : shapeTag(node);
+    }
+    return '';
+  };
+
   const renderNode = (node) => {
     if (!node || node.visible === false) return '';
     const opAttr = node.alpha !== undefined && node.alpha < 1 ? ` opacity="${node.alpha}"` : '';
@@ -103,7 +133,20 @@ export function compileVectorDocToSvg(doc, options = {}) {
         transforms.push(`scale(${node.scaleX ?? 1} ${node.scaleY ?? 1})`);
       }
       const tfAttr = transforms.length ? ` transform="${transforms.join(' ')}"` : '';
-      const inner = (node.children || []).map(renderNode).join('');
+      let outlineLayer = '';
+      if (node.outline) {
+        const baseSpec = typeof node.outline === 'object'
+          ? node.outline
+          : { color: node.outline, width: 1.5 };
+        const w = Number.isFinite(baseSpec.width) ? baseSpec.width : 1.5;
+        if (w > 0) {
+          const doubleAttrs = strokeAttrs({ ...baseSpec, width: w * 2 });
+          outlineLayer = `<g fill="none"${doubleAttrs}>${(node.children || []).map(renderOutlineNode).join('')}</g>`;
+        }
+      }
+      const fillLayer = (node.children || []).map(renderNode).join('');
+      const creaseLayer = Array.isArray(node.creases) ? node.creases.map(renderNode).join('') : '';
+      const inner = `${outlineLayer}${fillLayer}${creaseLayer}`;
       if (node.mirrorX !== undefined) {
         const mirrored = `<g transform="translate(${node.mirrorX * 2} 0) scale(-1 1)">${inner}</g>`;
         return `<g${tfAttr}${opAttr}>${inner}${mirrored}</g>`;

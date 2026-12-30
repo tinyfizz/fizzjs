@@ -17,8 +17,11 @@ import {
   celShape,
   inkStroke,
   mirrorGroup,
+  outlineGroup,
   hatchRegion,
   screentoneRegion,
+  softGlow,
+  tintedOutline,
 } from '../src/index.js';
 import {
   deriveHueShiftedRamp,
@@ -43,7 +46,11 @@ import {
   animeNose,
   animeMouth,
   animeEar,
+  animeHead,
   hairClump,
+  hairBangs,
+  hairFlow,
+  hairAhoge,
   pleatedSkirt,
   clothFold,
   speechBubble,
@@ -70,6 +77,9 @@ import {
   celCloud,
   celRock,
   celTerrain,
+  furTuft,
+  fluffyEar,
+  fluffyTail,
 } from '../src/nature.js';
 import {
   PROP_PALETTES,
@@ -294,7 +304,7 @@ test('Layer 2 anime: createBodyRig headRatio, fat-mask invariance on wrist/ankle
   assert.ok(Array.isArray(torso.anchors.hipL));
 
   // Verify all anime components compile into a valid Layer 1 document
-  const gestures = ['fist', 'open', 'peace', 'point', 'hold', 'relax'];
+  const gestures = ['fist', 'fistSide', 'fistBack', 'open', 'peace', 'point', 'hold', 'relax'];
   const doc = {
     viewBox: [320, 480],
     palette: ANIME_PALETTES.scarlet,
@@ -481,4 +491,74 @@ test('Integration: createVectorSprite rebake() hot-swaps palettes and mounts ont
 
   handle.dispose();
   assert.equal(handle.sprite.texture, null);
+});
+
+test('Artistic upgrades: softGlow, tintedOutline, S-curve rig contrapposto, composite hair, and animal fur', () => {
+  const glow = softGlow({ cx: 40, cy: 50, rx: 20, ry: 12, color: '#ff96a3', alpha: 0.5 });
+  assert.equal(glow.type, 'ellipse');
+  assert.equal(glow.fill.type, 'radial');
+  assert.equal(glow.fill.stops.length, 4);
+
+  const line = tintedOutline('#99dd9a', { width: 1.1 });
+  assert.equal(line.width, 1.1);
+  assert.ok(line.color.startsWith('#') && line.color !== '#99dd9a');
+  assert.equal(tintedOutline('$hairLine').color, '$hairLine');
+
+  // Contrapposto S-curve rig tilts shoulders and hips asymmetrically while keeping default=0 unchanged
+  const straight = createBodyRig({ preset: 'moe', headHeight: 60 });
+  const dynamic = createBodyRig({ preset: 'moe', headHeight: 60, spineBend: 0.5, shoulderTilt: -0.25, hipTilt: 0.22 });
+  assert.equal(straight.joints.shoulderL[1], straight.joints.shoulderR[1]);
+  assert.ok(dynamic.joints.shoulderL[1] > dynamic.joints.shoulderR[1]);
+  assert.ok(dynamic.joints.hipL[1] < dynamic.joints.hipR[1]);
+  assert.ok(dynamic.joints.waist[0] > straight.joints.waist[0]);
+
+  const head = animeHead({ cx: 160, cy: 90, yaw: -0.2 });
+  assert.ok(head.anchors.eyeR[0] > head.anchors.eyeL[0]);
+  assert.ok(head.anchors.chin[1] > head.anchors.mouth[1]);
+
+  const host = createHeadlessHost({ width: 320, height: 320 });
+  const doc = {
+    viewBox: [320, 360],
+    palette: { ...ANIME_PALETTES.midnight, ...ANIMAL_PALETTES.orangeTabby },
+    layers: [
+      hairFlow({ root: [120, 80], tip: [30, 260], bend: -42, curl: 0.45, wisps: true }),
+      fluffyTail({ start: [190, 240], mid: [260, 210], end: [280, 140], tipColor: '#ffffff' }),
+      animeTorso({ rig: dynamic, outlineWidth: 1.15 }),
+      pleatedSkirt({
+        waistLine: [[110, 240], [160, 236], [210, 224]],
+        hemWidth: 180,
+        length: 64,
+        pleats: 7,
+        flare: 0.45,
+        underShadow: true,
+        beltClips: [{ t: 0.35, width: 14 }, { t: 0.72, width: 14 }],
+      }),
+      fluffyEar({ cx: 118, cy: 42, kind: 'cat', rotation: -0.35, furDensity: 1.15, openBase: true }),
+      fluffyEar({ cx: 202, cy: 42, kind: 'fox', rotation: 0.25 }),
+      furTuft({ cx: 160, cy: 140, spikes: 5, openBase: true }),
+      head,
+      hairBangs({ cx: 160, cy: 76, style: 'hime', sideLocks: true, sideLength: 56, partX: -0.05 }),
+      hairBangs({ cx: 160, cy: 76, style: 'side', halo: false }),
+      hairBangs({ cx: 160, cy: 76, style: 'parted', translucency: 0.8 }),
+      hairAhoge({ root: [160, 30], height: 30, curl: 18 }),
+      outlineGroup({
+        outline: { color: '$skinLine', width: 1.2 },
+        children: [
+          { type: 'ellipse', cx: 60, cy: 60, rx: 14, ry: 12, fill: '$skin' },
+          { type: 'ellipse', cx: 72, cy: 64, rx: 10, ry: 9, fill: '$skin' },
+        ],
+        creases: [{ type: 'path', d: 'M 62 60 Q 68 64 72 66', stroke: { color: '$skinLine', width: 0.6 } }],
+      }),
+      glow,
+    ],
+  };
+
+  const check = validateVectorDoc(doc);
+  assert.equal(check.valid, true, JSON.stringify(check.issues));
+  const baked = bakeVectorDoc(host, doc, { scale: 1 });
+  assert.equal(baked.width, 320);
+  const svg = compileVectorDocToSvg(doc);
+  assert.ok(svg.includes('<radialGradient'));
+  assert.ok(svg.includes('stroke-width="2.4"'), 'outlineGroup must emit 2x outer silhouette stroke pass in SVG');
+  baked.dispose();
 });

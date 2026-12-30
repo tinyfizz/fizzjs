@@ -327,6 +327,7 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 | **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
 | **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `createSimulationStep` physics phase) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
 | **2D skeletal animation and layered characters** | `@tinyfizz/fizzjs-rig` | `Rig2D` with `Bone2D` attachments | ✅ | ✅ |
+| **Procedural cel-shaded / manga vector baking & SVG** | `@tinyfizz/fizzjs-vector` (`.`, `/organic`, `/anime`, `/nature`, `/props`, `/fx`) | Offscreen Canvas 2D baker (`createVectorSprite`) + SVG compiler | ✅ | ✅ |
 | **Spine animation assets** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
 | **3D / WebGL shaders + FizzJS safe-area HUD** | `three` / `pixi.js` (dual-canvas + `app.update`/`render`) | Dual-canvas bridge | ✅ | ❌ Not for strict C2D-only containers |
 
@@ -370,4 +371,40 @@ const { rig, poses } = createRigFromManifest({
 rig.attach('head', headSprite);
 scene.add(rig);
 poses.play('walk');
+```
+
+### `@tinyfizz/fizzjs-vector`
+
+Zero-DOM, zero-`Path2D`, zero-`ctx.clip()` 2D vector IR, offscreen Canvas 2D baking (`host.createOffscreenCanvas`), and standalone SVG compiler across six subpaths:
+
+- `@tinyfizz/fizzjs-vector`: `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg`, `validateVectorDoc`, `parseSvgPath`, `buildInkPolygon`, `hachureFill`, `buildScreentoneDots`, `celShape`, `inkStroke`, `mirrorGroup`, `outlineGroup`, `hatchRegion`, `screentoneRegion`, `softGlow`, `tintedOutline`.
+- `@tinyfizz/fizzjs-vector/organic`: `deriveHueShiftedRamp`, `solveTwoBoneIK`, `evalWidthProfile`, `pointsToSmoothPath`, `spineEnvelope`, `taperBlade`, `fluffContour`, `radialCluster`.
+- `@tinyfizz/fizzjs-vector/anime`: `createBodyRig`, `BODY_PRESETS`, `ANIME_PALETTES`, `animeTorso`, `bustForm`, `hipPelvisForm`, `animeLimb`, `animeHand`, `animeFoot`, `animeHead`, `animeEye`, `animeEyebrow`, `animeNose`, `animeMouth`, `animeEar`, `hairClump`, `hairBangs`, `hairFlow`, `hairAhoge`, `pleatedSkirt`, `clothFold`, and manga/anime VFX (`speechBubble`, `sparkleStar`, `rosePetal`, `heartPop`, `sweatDrop`, `angerVein`, `gloomLines`, `shockBolts`, `energySlashAura`, `speedLinesVfx`).
+- `@tinyfizz/fizzjs-vector/nature`: `ANIMAL_PALETTES`, `SEASON_PALETTES`, `celAnimalHead`, `animalPaw`, `animalTail`, `furTuft`, `fluffyEar`, `fluffyTail`, `celCat`, `celTree`, `celFlower`, `celGrassTuft`, `celCloud`, `celRock`, `celTerrain`.
+- `@tinyfizz/fizzjs-vector/props`: `PROP_PALETTES`, `celBox`, `bevelPanel`, `celCylinder`, `materialPattern`, `celRoof`, `celBuilding`, `celWheel`, `celVehicle`, `celContainer`, `celTool`, `celFurniture`.
+- `@tinyfizz/fizzjs-vector/fx`: `WEATHER_PALETTES`, `jaggedPath`, `celSunMoon`, `celRainbow`, `celFogBand`, `celLightning`, `windRibbon`, `rainDropStamp`, `snowFlakeStamp`, `leafPetalStamp`, `flameStamp`, `smokePuffStamp`, `splashStamp`, `magicCircle`, `createStampDoc`.
+
+```js
+import { bakeVectorDoc, createVectorSprite } from '@tinyfizz/fizzjs-vector';
+import { PROP_PALETTES, celWheel } from '@tinyfizz/fizzjs-vector/props';
+import { createStampDoc, snowFlakeStamp } from '@tinyfizz/fizzjs-vector/fx';
+import { Rig2D } from '@tinyfizz/fizzjs-rig';
+import { SpriteParticlePool, ScreenFX2D } from '@tinyfizz/fizzjs-effects';
+
+// 1. Runtime offscreen bake + hot-swap palette without rebuilding geometry
+const wheel = createVectorSprite(app.host, {
+  viewBox: [120, 120],
+  pivot: [60, 60],
+  palette: PROP_PALETTES.cozyDay,
+  layers: [celWheel({ cx: 60, cy: 60, radius: 44 })],
+}, { scale: 2 });
+const wheelRig = new Rig2D({ bones: [{ name: 'wheel' }] });
+wheelRig.attach('wheel', wheel.sprite);
+wheel.rebake({ paletteOverrides: PROP_PALETTES.cozyNight });
+
+// 2. Bake a weather stamp once and feed it into SpriteParticlePool + ScreenFX2D
+const snow = bakeVectorDoc(app.host, createStampDoc(snowFlakeStamp({ radius: 18 }), { size: 48 }), { scale: 2 });
+const pool = new SpriteParticlePool({ max: 120, texture: snow.canvas });
+const fx = new ScreenFX2D();
+scene.add(wheelRig, pool, fx);
 ```

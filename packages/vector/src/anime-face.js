@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Multi-style anime/manga facial feature components (`moe`, `glamour`, `manga`).
 
-import { celShape, inkStroke, hatchRegion } from './index.js';
+import { celShape, inkStroke, hatchRegion, softGlow } from './index.js';
 
 function round2(value) {
   return Math.round(value * 100) / 100;
@@ -546,5 +546,114 @@ export function animeEar(options = {}) {
     scaleX: scale * (side === 1 ? -1 : 1),
     scaleY: scale,
     children: layers,
+  };
+}
+
+/**
+ * Parametric moe/glamour anime head contour with 3/4 yaw, soft airbrush cheek/nose blush (`softGlow`),
+ * forehead hair shadow, and returned landmark anchors for eyes, brows, nose, mouth, ears, and neck.
+ */
+export function animeHead(options = {}) {
+  const cx = Number(options.cx) || 0;
+  const cy = Number(options.cy) || 0;
+  const width = Number.isFinite(options.width) ? options.width : 124;
+  const height = Number.isFinite(options.height) ? options.height : 120;
+  const yaw = Math.max(-0.5, Math.min(0.5, Number.isFinite(options.yaw) ? options.yaw : 0));
+  const chinPoint = Math.max(0.2, Math.min(1, Number.isFinite(options.chinPoint) ? options.chinPoint : 0.65));
+  const blush = Number.isFinite(options.blush) ? Math.max(0, Math.min(1, options.blush)) : 0.42;
+  const blushHatch = options.blushHatch !== false;
+  const hairShadow = options.hairShadow !== false;
+  const fill = options.fill || '$skin';
+  const shadowColor = options.shadowColor || '$skinShadow';
+  const blushColor = options.blushColor || '$blush';
+  const lineColor = options.lineColor || '$skinLine';
+  const outlineWidth = Number.isFinite(options.outlineWidth) ? options.outlineWidth : 1.2;
+
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const shift = yaw * hw * 0.28;
+  const chinX = shift * 1.15;
+  const chinY = hh * (0.94 + chinPoint * 0.08);
+  const topY = -hh * 0.42;
+  const jawY = hh * 0.56;
+
+  const faceD =
+    `M ${round2(-hw)} ${round2(topY)} ` +
+    `Q ${round2(-hw * 1.03)} ${round2(hh * 0.24)} ${round2(-hw * 0.74 + shift * 0.3)} ${round2(jawY)} ` +
+    `Q ${round2(-hw * 0.34 + shift * 0.7)} ${round2(chinY * 0.96)} ${round2(chinX)} ${round2(chinY)} ` +
+    `Q ${round2(hw * 0.34 + shift * 0.7)} ${round2(chinY * 0.96)} ${round2(hw * 0.74 + shift * 0.3)} ${round2(jawY)} ` +
+    `Q ${round2(hw * 1.03)} ${round2(hh * 0.24)} ${round2(hw)} ${round2(topY)} ` +
+    `Q 0 ${round2(-hh * 0.85)} ${round2(-hw)} ${round2(topY)} Z`;
+
+  const eyeY = hh * 0.14;
+  const browY = -hh * 0.18;
+  const noseY = hh * 0.36;
+  const mouthY = hh * 0.62;
+  const eyeSpan = hw * 0.48;
+  const eyeL = [round2(shift - eyeSpan * (1 - yaw * 0.25)), round2(eyeY)];
+  const eyeR = [round2(shift + eyeSpan * (1 + yaw * 0.25)), round2(eyeY)];
+
+  const inner = [];
+  if (blush > 0) {
+    inner.push(
+      softGlow({ cx: round2(eyeL[0] - hw * 0.12), cy: round2(eyeY + hh * 0.22), rx: round2(hw * 0.36), ry: round2(hh * 0.2), color: blushColor, alpha: blush }),
+      softGlow({ cx: round2(eyeR[0] + hw * 0.12), cy: round2(eyeY + hh * 0.22), rx: round2(hw * 0.36), ry: round2(hh * 0.2), color: blushColor, alpha: blush }),
+      softGlow({ cx: round2(shift), cy: round2(noseY - hh * 0.04), rx: round2(hw * 0.24), ry: round2(hh * 0.12), color: blushColor, alpha: blush * 0.35 }),
+    );
+    if (blushHatch) {
+      const lx = eyeL[0] - hw * 0.18;
+      const rx = eyeR[0] + hw * 0.06;
+      const by = eyeY + hh * 0.24;
+      inner.push(
+        {
+          type: 'path',
+          d: `M ${round2(lx)} ${round2(by)} L ${round2(lx + 4)} ${round2(by - 5)} M ${round2(lx + 6)} ${round2(by + 1)} L ${round2(lx + 10)} ${round2(by - 4)}`,
+          stroke: { color: blushColor, width: 0.9, lineCap: 'round' },
+          alpha: Math.min(0.75, blush * 1.1),
+        },
+        {
+          type: 'path',
+          d: `M ${round2(rx)} ${round2(by)} L ${round2(rx + 4)} ${round2(by - 5)} M ${round2(rx + 6)} ${round2(by + 1)} L ${round2(rx + 10)} ${round2(by - 4)}`,
+          stroke: { color: blushColor, width: 0.9, lineCap: 'round' },
+          alpha: Math.min(0.75, blush * 1.1),
+        },
+      );
+    }
+  }
+  if (hairShadow) {
+    inner.push({
+      type: 'path',
+      d: `M ${round2(-hw * 1.04)} ${round2(topY)} Q 0 ${round2(topY + hh * 0.28)} ${round2(hw * 1.04)} ${round2(topY)} ` +
+         `L ${round2(hw * 1.04)} ${round2(topY + hh * 0.34)} Q 0 ${round2(topY + hh * 0.56)} ${round2(-hw * 1.04)} ${round2(topY + hh * 0.34)} Z`,
+      fill: shadowColor,
+      alpha: 0.28,
+    });
+  }
+
+  return {
+    type: 'group',
+    x: round2(cx),
+    y: round2(cy),
+    children: [
+      celShape({
+        base: { type: 'path', d: faceD },
+        fill,
+        outline: { color: lineColor, width: outlineWidth },
+        children: inner,
+      }),
+    ],
+    anchors: {
+      eyeL: [round2(cx + eyeL[0]), round2(cy + eyeL[1])],
+      eyeR: [round2(cx + eyeR[0]), round2(cy + eyeR[1])],
+      browL: [round2(cx + eyeL[0]), round2(cy + browY)],
+      browR: [round2(cx + eyeR[0]), round2(cy + browY)],
+      nose: [round2(cx + shift), round2(cy + noseY)],
+      mouth: [round2(cx + shift), round2(cy + mouthY)],
+      chin: [round2(cx + chinX), round2(cy + chinY)],
+      crown: [round2(cx), round2(cy - hh * 0.92)],
+      earL: [round2(cx - hw * 0.96), round2(cy + hh * 0.16)],
+      earR: [round2(cx + hw * 0.96), round2(cy + hh * 0.16)],
+      neck: [round2(cx + shift * 0.25), round2(cy + chinY - 4)],
+    },
   };
 }

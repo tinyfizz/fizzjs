@@ -146,6 +146,7 @@ Use `juice.particles.clearEffects()` ao reiniciar para limpar partículas e text
 - `fizzjs/input`, `fizzjs/input/2d`, `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/audio-synth`, `fizzjs/i18n`
 - `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
 - `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
+- `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg` (`./organic`, `./anime`, `./nature`, `./props`, `./fx`)
 
 `clear()` desvincula os filhos. Para reiniciar apenas os efeitos, use estes métodos.
 

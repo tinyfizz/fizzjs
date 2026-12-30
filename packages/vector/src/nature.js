@@ -1,7 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // @tinyfizz/fizzjs-vector/nature — Layer 2 Cel-Shaded Animals, Trees, Flowers, Grass & Clouds.
 
-import { celShape, inkStroke, mirrorGroup } from './index.js';
+import { celShape, inkStroke, mirrorGroup, softGlow } from './index.js';
 import { spineEnvelope, taperBlade, fluffContour, radialCluster } from './organic.js';
 
 function round2(value) {
@@ -847,4 +847,303 @@ export function celTerrain(options = {}) {
   }
 
   return { type: 'group', children };
+}
+
+/**
+ * Multi-spike organic animal fur tuft (usable for inner ear fluff, cheek tufts, chest fur, or collars)
+ * with curved hand-drawn fur blades and optional seamless `openBase` contour.
+ */
+export function furTuft(options = {}) {
+  const cx = Number(options.cx) || 0;
+  const cy = Number(options.cy) || 0;
+  const width = Number.isFinite(options.width) ? options.width : 42;
+  const height = Number.isFinite(options.height) ? options.height : 34;
+  const spikes = Math.max(3, Math.min(9, Math.round(Number(options.spikes) || 5)));
+  const rotation = Number(options.rotation) || 0;
+  const fill = options.fill || '$furBelly';
+  const shadow = options.shadow || '$furShadow';
+  const lineColor = options.lineColor || '$line';
+  const outlineWidth = Number.isFinite(options.outlineWidth) ? options.outlineWidth : 1.0;
+  const openBase = Boolean(options.openBase);
+
+  const halfW = width * 0.5;
+  const baseY = height * 0.34;
+  const startPt = [-halfW * 0.78, baseY];
+  const endPt = [halfW * 0.78, baseY];
+
+  const tips = [];
+  const valleys = [];
+  for (let i = 0; i < spikes; i++) {
+    const t = spikes === 1 ? 0.5 : i / (spikes - 1);
+    const angle = (t - 0.5) * Math.PI * 0.72;
+    const arch = 1 - Math.abs(t - 0.5) * 0.42;
+    // Gentle organic length alternation so tufts look like plush anime fur rather than sawteeth
+    const jitter = i % 2 === 0 ? 1.04 : 0.9;
+    const tipX = Math.sin(angle) * halfW * (1.02 + (i % 2 === 0 ? 0.04 : -0.02));
+    const tipY = baseY - Math.cos(angle) * height * (0.64 + arch * 0.44) * jitter;
+    tips.push([tipX, tipY]);
+    if (i > 0) {
+      const prevT = (i - 0.5) / (spikes - 1);
+      const valAngle = (prevT - 0.5) * Math.PI * 0.72;
+      const valX = Math.sin(valAngle) * halfW * 0.64;
+      const valY = baseY - Math.cos(valAngle) * height * 0.54;
+      valleys.push([valX, valY]);
+    }
+  }
+
+  // Build curved organic fur silhouette from startPt across every tip & valley to endPt
+  let topCurve = `M ${round2(startPt[0])} ${round2(startPt[1])}`;
+  let cur = startPt;
+  for (let i = 0; i < spikes; i++) {
+    const tip = tips[i];
+    // Outward curved leading edge into pointed fur tip
+    const ctrlInX = (cur[0] + tip[0]) * 0.5 + (tip[0] - cur[0]) * 0.14 - (tip[1] - cur[1]) * 0.08;
+    const ctrlInY = (cur[1] + tip[1]) * 0.5 + (tip[1] - cur[1]) * 0.14;
+    topCurve += ` Q ${round2(ctrlInX)} ${round2(ctrlInY)} ${round2(tip[0])} ${round2(tip[1])}`;
+    const next = i < spikes - 1 ? valleys[i] : endPt;
+    const ctrlOutX = (tip[0] + next[0]) * 0.5 + (next[0] - tip[0]) * 0.06;
+    const ctrlOutY = (tip[1] + next[1]) * 0.5 - Math.abs(next[0] - tip[0]) * 0.08;
+    topCurve += ` Q ${round2(ctrlOutX)} ${round2(ctrlOutY)} ${round2(next[0])} ${round2(next[1])}`;
+    cur = next;
+  }
+
+  const fillD = `${topCurve} Q 0 ${round2(baseY + height * 0.34)} ${round2(startPt[0])} ${round2(startPt[1])} Z`;
+
+  return {
+    type: 'group',
+    x: round2(cx),
+    y: round2(cy),
+    rotation,
+    children: [
+      celShape({
+        base: { type: 'path', d: fillD },
+        fill,
+        outline: !openBase && outlineWidth > 0 ? { color: lineColor, width: outlineWidth, lineJoin: 'round' } : null,
+        children: [
+          softGlow({
+            cx: 0,
+            cy: round2(baseY + height * 0.06),
+            rx: round2(halfW * 0.85),
+            ry: round2(height * 0.34),
+            color: shadow,
+            alpha: 0.28,
+          }),
+        ],
+        accents: openBase && outlineWidth > 0
+          ? [{
+              type: 'path',
+              d: topCurve,
+              fill: null,
+              stroke: { color: lineColor, width: outlineWidth, lineCap: 'round', lineJoin: 'round' },
+            }]
+          : [],
+      }),
+    ],
+  };
+}
+
+/**
+ * Detailed cel-shaded animal ear (`cat`, `fox`, `rabbit`, `dog`) with outer fur notches,
+ * soft recessed inner ear depth, rim light, lush double-layer `furTuft` cloud (`furDensity`),
+ * optional seamless `openBase`, and tapered `inkStroke` tip accent.
+ */
+export function fluffyEar(options = {}) {
+  const cx = Number(options.cx) || 0;
+  const cy = Number(options.cy) || 0;
+  const kind = options.kind || 'cat';
+  const scale = Number.isFinite(options.scale) ? options.scale : 1;
+  const scaleX = Number.isFinite(options.scaleX) ? options.scaleX : scale;
+  const scaleY = Number.isFinite(options.scaleY) ? options.scaleY : scale;
+  const rotation = Number(options.rotation) || 0;
+  const fill = options.fill || '$fur';
+  const innerFill = options.innerFill || '$earInner';
+  const tuftFill = options.tuftFill || '$furBelly';
+  const rimFill = options.rimFill || '#ffffff';
+  const lineColor = options.lineColor || '$line';
+  const outlineWidth = Number.isFinite(options.outlineWidth) ? options.outlineWidth : 1.3;
+  const furDensity = Number.isFinite(options.furDensity) ? Math.max(0.5, Math.min(1.5, options.furDensity)) : 1;
+  const openBase = Boolean(options.openBase);
+
+  let outerD;
+  let outerOpenStrokeD;
+  let innerD;
+  let tipPts;
+  let tuftOpts;
+
+  if (kind === 'fox') {
+    outerD = 'M -30 24 Q -26 -10 -18 -34 L -23 -32 Q -14 -56 -2 -74 Q 2 -80 6 -72 Q 20 -42 26 -10 L 31 -6 Q 31 10 32 26 Q 0 36 -30 24 Z';
+    outerOpenStrokeD = 'M -30 24 Q -26 -10 -18 -34 L -23 -32 Q -14 -56 -2 -74 Q 2 -80 6 -72 Q 20 -42 26 -10 L 31 -6 Q 31 10 32 26';
+    innerD = 'M -19 22 Q -13 -16 1 -54 Q 15 -14 19 22 Z';
+    tipPts = [[-18, -14, 0.7], [1, -74, 1.3], [18, -12, 0.7]];
+    tuftOpts = { cx: 0, cy: 6, width: 42 * furDensity, height: 42 * furDensity, spikes: 6 };
+  } else if (kind === 'rabbit') {
+    outerD = 'M -20 26 C -30 -18 -24 -76 -4 -96 C 6 -104 18 -92 22 -70 C 28 -30 26 6 20 26 Q 0 34 -20 26 Z';
+    outerOpenStrokeD = 'M -20 26 C -30 -18 -24 -76 -4 -96 C 6 -104 18 -92 22 -70 C 28 -30 26 6 20 26';
+    innerD = 'M -10 20 C -16 -18 -12 -64 -2 -78 C 8 -74 14 -26 10 20 Z';
+    tipPts = [[-14, -42, 0.65], [1, -94, 1.15], [16, -42, 0.65]];
+    tuftOpts = { cx: 0, cy: 14, width: 28 * furDensity, height: 22 * furDensity, spikes: 4 };
+  } else if (kind === 'dog') {
+    outerD = 'M -24 -10 C -36 12 -38 46 -22 64 C -6 74 16 62 22 40 C 28 16 24 -4 14 -14 Q -4 -22 -24 -10 Z';
+    outerOpenStrokeD = 'M -24 -10 C -36 12 -38 46 -22 64 C -6 74 16 62 22 40 C 28 16 24 -4 14 -14';
+    innerD = 'M -14 0 C -22 18 -22 42 -10 52 C 2 56 12 44 14 26 Z';
+    tipPts = [[-26, 22, 0.7], [-20, 62, 1.15], [12, 54, 0.7]];
+    tuftOpts = { cx: -4, cy: 4, width: 28 * furDensity, height: 20 * furDensity, spikes: 4 };
+  } else {
+    // 'cat': organic outer silhouette with subtle fluffy cheek fur notch + lush inner ear cavity
+    outerD = 'M -34 26 Q -31 2 -24 -18 L -28 -16 Q -18 -40 -4 -58 Q 2 -64 6 -56 Q 22 -30 30 -2 L 34 2 Q 35 16 36 28 Q 4 38 -34 26 Z';
+    outerOpenStrokeD = 'M -34 26 Q -31 2 -24 -18 L -28 -16 Q -18 -40 -4 -58 Q 2 -64 6 -56 Q 22 -30 30 -2 L 34 2 Q 35 16 36 28';
+    innerD = 'M -23 24 Q -15 -12 1 -43 Q 17 -10 24 24 Z';
+    tipPts = [[-22, -6, 0.65], [-1, -57, 1.25], [22, -4, 0.65]];
+    tuftOpts = { cx: -2, cy: 10, width: 38 * furDensity, height: 32 * furDensity, spikes: 5 };
+  }
+
+  // Lush double-layer inner ear fluff: soft shaded backing cloud + bright overflowing foreground tuft
+  const backTuft = furTuft({
+    cx: tuftOpts.cx + 2,
+    cy: tuftOpts.cy - 4,
+    width: tuftOpts.width * 1.05,
+    height: tuftOpts.height * 1.05,
+    spikes: Math.max(4, tuftOpts.spikes - 1),
+    rotation: 0.14,
+    fill: tuftFill,
+    shadow: '$furShadow',
+    lineColor,
+    outlineWidth: 0,
+    openBase: true,
+  });
+  backTuft.alpha = 0.58;
+
+  const frontTuft = furTuft({
+    ...tuftOpts,
+    rotation: -0.08,
+    fill: tuftFill,
+    shadow: '$furShadow',
+    lineColor,
+    outlineWidth: Math.max(0.6, outlineWidth * 0.52),
+    openBase: true,
+  });
+
+  return {
+    type: 'group',
+    x: round2(cx),
+    y: round2(cy),
+    rotation,
+    scaleX,
+    scaleY,
+    children: [
+      celShape({
+        base: { type: 'path', d: outerD },
+        fill,
+        outline: !openBase && outlineWidth > 0 ? { color: lineColor, width: outlineWidth, lineJoin: 'round' } : null,
+        children: [
+          { type: 'path', d: innerD, fill: innerFill, alpha: 0.78 },
+          softGlow({
+            cx: 1,
+            cy: kind === 'dog' ? 24 : -24,
+            rx: 14,
+            ry: 16,
+            color: '$furShadow',
+            alpha: 0.34,
+          }),
+          {
+            type: 'path',
+            d: kind === 'dog'
+              ? 'M 10 -12 C 22 4 24 32 14 52 L 6 50 C 16 32 14 6 4 -10 Z'
+              : 'M 4 -52 Q 24 -12 32 24 L 24 26 Q 16 -8 2 -42 Z',
+            fill: rimFill,
+            alpha: 0.36,
+          },
+        ],
+        accents: openBase && outlineWidth > 0
+          ? [{
+              type: 'path',
+              d: outerOpenStrokeD,
+              fill: null,
+              stroke: { color: lineColor, width: outlineWidth, lineCap: 'round', lineJoin: 'round' },
+            }]
+          : [],
+      }),
+      // Lush cream fur cloud overflowing softly across the inner ear cavity
+      backTuft,
+      frontTuft,
+      inkStroke({
+        points: tipPts,
+        size: outlineWidth * 1.1,
+        fill: lineColor,
+        alpha: 0.58,
+      }),
+    ],
+  };
+}
+
+/**
+ * Lush multi-tuft fluffy animal tail (fox / fluffy cat / squirrel) with curved core,
+ * cel shadow, fluffy outer notches, and optional contrasting pale tip.
+ */
+export function fluffyTail(options = {}) {
+  const start = options.start || [0, 0];
+  const mid = options.mid || [start[0] + 44, start[1] - 24];
+  const end = options.end || [start[0] + 74, start[1] - 78];
+  const radius = Number.isFinite(options.radius) ? options.radius : 18;
+  const fluffiness = Number.isFinite(options.fluffiness) ? Math.max(0.1, Math.min(1, options.fluffiness)) : 0.55;
+  const fill = options.fill || '$fur';
+  const shadow = options.shadow || '$furShadow';
+  const tipColor = options.tipColor || null;
+  const lineColor = options.lineColor || '$line';
+  const outlineWidth = Number.isFinite(options.outlineWidth) ? options.outlineWidth : 1.5;
+
+  const steps = 16;
+  const leftPts = [];
+  const rightPts = [];
+  const spinePts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const omt = 1 - t;
+    const x = omt * omt * start[0] + 2 * omt * t * mid[0] + t * t * end[0];
+    const y = omt * omt * start[1] + 2 * omt * t * mid[1] + t * t * end[1];
+    const tx = 2 * omt * (mid[0] - start[0]) + 2 * t * (end[0] - mid[0]);
+    const ty = 2 * omt * (mid[1] - start[1]) + 2 * t * (end[1] - mid[1]);
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+    const baseProfile = Math.sin(Math.pow(t, 0.72) * Math.PI) * 1.15 + (1 - t) * 0.35;
+    const tuftWave = (i > 1 && i < steps - 1 && i % 2 === 1) ? 1 + fluffiness * 0.34 : 1;
+    const r = Math.max(1.2, radius * baseProfile * tuftWave);
+    spinePts.push([x, y]);
+    leftPts.push([round2(x + nx * r), round2(y + ny * r)]);
+    rightPts.push([round2(x - nx * r), round2(y - ny * r)]);
+  }
+
+  let d = `M ${leftPts[0][0]} ${leftPts[0][1]}`;
+  for (let i = 1; i < leftPts.length; i++) d += ` L ${leftPts[i][0]} ${leftPts[i][1]}`;
+  d += ` L ${round2(end[0])} ${round2(end[1])}`;
+  for (let i = rightPts.length - 1; i >= 0; i--) d += ` L ${rightPts[i][0]} ${rightPts[i][1]}`;
+  d += ' Z';
+
+  let shD = `M ${round2(spinePts[0][0])} ${round2(spinePts[0][1])}`;
+  for (let i = 1; i < spinePts.length; i++) shD += ` L ${round2(spinePts[i][0])} ${round2(spinePts[i][1])}`;
+  for (let i = rightPts.length - 1; i >= 0; i--) shD += ` L ${rightPts[i][0]} ${rightPts[i][1]}`;
+  shD += ' Z';
+
+  const children = [
+    { type: 'path', d: shD, fill: shadow, alpha: 0.45 },
+  ];
+
+  if (tipColor) {
+    const cut = Math.floor(steps * 0.68);
+    let tipD = `M ${leftPts[cut][0]} ${leftPts[cut][1]}`;
+    for (let i = cut + 1; i < leftPts.length; i++) tipD += ` L ${leftPts[i][0]} ${leftPts[i][1]}`;
+    tipD += ` L ${round2(end[0])} ${round2(end[1])}`;
+    for (let i = rightPts.length - 1; i >= cut; i--) tipD += ` L ${rightPts[i][0]} ${rightPts[i][1]}`;
+    const midCut = spinePts[Math.min(steps, cut + 1)];
+    tipD += ` L ${round2(midCut[0])} ${round2(midCut[1])} Z`;
+    children.push({ type: 'path', d: tipD, fill: tipColor });
+  }
+
+  return celShape({
+    base: { type: 'path', d },
+    fill,
+    outline: { color: lineColor, width: outlineWidth },
+    children,
+  });
 }

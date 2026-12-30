@@ -3,7 +3,7 @@ import type { CelNode, GroupNode, Point2, VectorNode, VectorPaint } from './inde
 
 export type BodyPresetName = 'chibi' | 'moe' | 'glamour' | 'manga';
 export type HipPosture = 'standing' | 'seated' | 'side34';
-export type HandGesture = 'fist' | 'open' | 'peace' | 'point' | 'hold' | 'relax';
+export type HandGesture = 'fist' | 'fistSide' | 'fistBack' | 'open' | 'peace' | 'point' | 'hold' | 'relax';
 export type AnimeStyle = 'moe' | 'glamour' | 'manga' | 'round' | 'sharp';
 
 export interface BodySpec {
@@ -15,6 +15,9 @@ export interface BodySpec {
   weight?: number;
   muscle?: number;
   genderBias?: number;
+  spineBend?: number;
+  shoulderTilt?: number;
+  hipTilt?: number;
   origin?: Point2;
   bust?: { size?: number; lift?: number };
   hips?: { width?: number; waistTaper?: number; posture?: HipPosture };
@@ -31,6 +34,9 @@ export interface BodyRig {
     weight: number;
     muscle: number;
     genderBias: number;
+    spineBend: number;
+    shoulderTilt: number;
+    hipTilt: number;
     bust: { size: number; lift: number };
     hips: { width: number; waistTaper: number; posture: HipPosture };
   };
@@ -243,6 +249,7 @@ export function animeHand(options?: {
   scale?: number;
   rotation?: number;
   side?: 1 | -1;
+  openWrist?: boolean;
   fill?: VectorPaint;
   shadowColor?: string;
   blushColor?: string;
@@ -331,6 +338,37 @@ export function animeEar(options?: {
   earring?: boolean;
 }): GroupNode;
 
+export interface AnimeHeadAnchors {
+  eyeL: Point2;
+  eyeR: Point2;
+  browL: Point2;
+  browR: Point2;
+  nose: Point2;
+  mouth: Point2;
+  chin: Point2;
+  crown: Point2;
+  earL: Point2;
+  earR: Point2;
+  neck: Point2;
+}
+
+export function animeHead(options?: {
+  cx?: number;
+  cy?: number;
+  width?: number;
+  height?: number;
+  yaw?: number;
+  chinPoint?: number;
+  blush?: number;
+  blushHatch?: boolean;
+  hairShadow?: boolean;
+  fill?: VectorPaint;
+  shadowColor?: string;
+  blushColor?: string;
+  lineColor?: string;
+  outlineWidth?: number;
+}): AnchoredGroupNode<AnimeHeadAnchors>;
+
 export function hairClump(options?: {
   root?: Point2;
   tip?: Point2;
@@ -349,6 +387,50 @@ export function hairClump(options?: {
   alpha?: number;
 }): CelNode;
 
+export function hairBangs(options?: {
+  cx?: number;
+  cy?: number;
+  width?: number;
+  height?: number;
+  style?: 'hime' | 'side' | 'parted';
+  translucency?: number;
+  fill?: VectorPaint;
+  shadowColor?: string;
+  halo?: boolean;
+  haloColor?: string;
+  lineColor?: string;
+  outlineWidth?: number;
+  sideLocks?: boolean;
+  sideLength?: number;
+  partX?: number;
+}): GroupNode;
+
+export function hairFlow(options?: {
+  root?: Point2;
+  tip?: Point2;
+  bend?: number;
+  curl?: number;
+  width?: number;
+  lobes?: number;
+  fill?: VectorPaint;
+  shadowColor?: string;
+  lineColor?: string;
+  highlightColor?: string;
+  outlineWidth?: number;
+  sheen?: boolean;
+  wisps?: boolean;
+}): GroupNode;
+
+export function hairAhoge(options?: {
+  root?: Point2;
+  height?: number;
+  curl?: number;
+  width?: number;
+  fill?: VectorPaint;
+  lineColor?: string;
+  outlineWidth?: number;
+}): CelNode;
+
 export function pleatedSkirt(options?: {
   waistLine?: Point2[];
   cx?: number;
@@ -357,13 +439,20 @@ export function pleatedSkirt(options?: {
   hemWidth?: number;
   length?: number;
   pleats?: number;
+  tilt?: number;
+  flare?: number;
   fill?: VectorPaint;
+  bandFill?: VectorPaint;
   shadowColor?: string;
   accentColor?: string;
+  highlightColor?: string | null;
   lineColor?: string;
   outlineWidth?: number;
   bandHeight?: number;
   stripe?: boolean;
+  sheen?: boolean;
+  underShadow?: boolean;
+  beltClips?: Array<{ t: number; width?: number; fill?: VectorPaint; lineColor?: string }>;
 }): GroupNode;
 
 export function clothFold(options?: {

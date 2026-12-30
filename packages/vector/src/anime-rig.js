@@ -273,6 +273,9 @@ export function createBodyRig(bodySpec = {}) {
   const hipWidthMul = clamp(Number.isFinite(hipsInput.width) ? hipsInput.width : preset.hips.width, 0.65, 1.5);
   const waistTaper = clamp(Number.isFinite(hipsInput.waistTaper) ? hipsInput.waistTaper : preset.hips.waistTaper, 0.45, 1.25);
   const posture = ['standing', 'seated', 'side34'].includes(hipsInput.posture) ? hipsInput.posture : preset.hips.posture;
+  const spineBend = clamp(Number.isFinite(bodySpec.spineBend) ? bodySpec.spineBend : 0, -1, 1);
+  const shoulderTilt = clamp(Number.isFinite(bodySpec.shoulderTilt) ? bodySpec.shoulderTilt : 0, -0.45, 0.45);
+  const hipTilt = clamp(Number.isFinite(bodySpec.hipTilt) ? bodySpec.hipTilt : 0, -0.45, 0.45);
 
   const origin = Array.isArray(bodySpec.origin) ? bodySpec.origin : [160, 28];
   const cx = Number(origin[0]) || 160;
@@ -341,17 +344,24 @@ export function createBodyRig(bodySpec = {}) {
   const shinLen = legLen * 0.50;
 
   const sCurveShift = posture === 'standing' ? -hipHalf * 0.06 : (posture === 'side34' ? -hipHalf * 0.14 : 0);
-  const hipCenterX = cx + sCurveShift;
+  const bendSpan = H * 0.34 * spineBend;
+  const chestCenterX = cx + bendSpan * 0.42;
+  const underBustCenterX = cx + bendSpan * 0.68;
+  const waistCenterX = cx + bendSpan * 0.92;
+  const hipCenterX = cx + sCurveShift - bendSpan * 0.35;
 
-  const shoulderL = [round2(cx - shoulderHalf), round2(shoulderY)];
-  const shoulderR = [round2(cx + shoulderHalf), round2(shoulderY)];
-  const elbowL = [round2(shoulderL[0] - H * 0.12), round2(shoulderY + upperArmLen)];
-  const elbowR = [round2(shoulderR[0] + H * 0.12), round2(shoulderY + upperArmLen)];
+  const shoulderDy = Math.sin(shoulderTilt) * shoulderHalf;
+  const hipDy = Math.sin(hipTilt) * hipHalf;
+
+  const shoulderL = [round2(cx - shoulderHalf), round2(shoulderY - shoulderDy)];
+  const shoulderR = [round2(cx + shoulderHalf), round2(shoulderY + shoulderDy)];
+  const elbowL = [round2(shoulderL[0] - H * 0.12), round2(shoulderL[1] + upperArmLen)];
+  const elbowR = [round2(shoulderR[0] + H * 0.12), round2(shoulderR[1] + upperArmLen)];
   const wristL = [round2(elbowL[0] - H * 0.05), round2(elbowL[1] + forearmLen)];
   const wristR = [round2(elbowR[0] + H * 0.05), round2(elbowR[1] + forearmLen)];
 
-  const hipL = [round2(hipCenterX - hipHalf * 0.52), round2(pelvisY)];
-  const hipR = [round2(hipCenterX + hipHalf * 0.52), round2(pelvisY)];
+  const hipL = [round2(hipCenterX - hipHalf * 0.52), round2(pelvisY - hipDy * 0.52)];
+  const hipR = [round2(hipCenterX + hipHalf * 0.52), round2(pelvisY + hipDy * 0.52)];
 
   let kneeL;
   let kneeR;
@@ -371,26 +381,26 @@ export function createBodyRig(bodySpec = {}) {
 
   // Garment anchor curves (for seamless dress/top/pleatedSkirt placement)
   const neckline = [
-    [round2(cx - shoulderHalf * 0.58), round2(shoulderY + H * 0.04)],
+    [round2(cx - shoulderHalf * 0.58), round2(shoulderY - shoulderDy * 0.58 + H * 0.04)],
     [round2(cx), round2(shoulderY + H * 0.22)],
-    [round2(cx + shoulderHalf * 0.58), round2(shoulderY + H * 0.04)],
+    [round2(cx + shoulderHalf * 0.58), round2(shoulderY + shoulderDy * 0.58 + H * 0.04)],
   ];
   const underBustLine = [
-    [round2(cx - chestHalf * 0.88), round2(underBustY)],
-    [round2(cx), round2(underBustY + H * 0.05)],
-    [round2(cx + chestHalf * 0.88), round2(underBustY)],
+    [round2(underBustCenterX - chestHalf * 0.88), round2(underBustY - shoulderDy * 0.35)],
+    [round2(underBustCenterX), round2(underBustY + H * 0.05)],
+    [round2(underBustCenterX + chestHalf * 0.88), round2(underBustY + shoulderDy * 0.35)],
   ];
   const waistLine = [
-    [round2(cx - waistHalf), round2(waistY)],
-    [round2(cx), round2(waistY + H * 0.04)],
-    [round2(cx + waistHalf), round2(waistY)],
+    [round2(waistCenterX - waistHalf), round2(waistY - hipDy * 0.4)],
+    [round2(waistCenterX), round2(waistY + H * 0.04)],
+    [round2(waistCenterX + waistHalf), round2(waistY + hipDy * 0.4)],
   ];
   const hipContour = [
-    [round2(hipCenterX - hipHalf), round2(pelvisY - H * 0.06)],
-    [round2(hipCenterX - hipHalf * 0.55), round2(pelvisY + H * 0.14)],
+    [round2(hipCenterX - hipHalf), round2(pelvisY - hipDy - H * 0.06)],
+    [round2(hipCenterX - hipHalf * 0.55), round2(pelvisY - hipDy * 0.55 + H * 0.14)],
     [round2(hipCenterX), round2(pelvisY + H * 0.18)],
-    [round2(hipCenterX + hipHalf * 0.55), round2(pelvisY + H * 0.14)],
-    [round2(hipCenterX + hipHalf), round2(pelvisY - H * 0.06)],
+    [round2(hipCenterX + hipHalf * 0.55), round2(pelvisY + hipDy * 0.55 + H * 0.14)],
+    [round2(hipCenterX + hipHalf), round2(pelvisY + hipDy - H * 0.06)],
   ];
 
   return {
@@ -404,6 +414,9 @@ export function createBodyRig(bodySpec = {}) {
       weight,
       muscle,
       genderBias,
+      spineBend,
+      shoulderTilt,
+      hipTilt,
       bust: { size: bustSize, lift: bustLift },
       hips: { width: hipWidthMul, waistTaper, posture },
     },
@@ -434,9 +447,9 @@ export function createBodyRig(bodySpec = {}) {
       elbowR,
       wristL,
       wristR,
-      chest: [round2(cx), round2(chestY)],
-      underBust: [round2(cx), round2(underBustY)],
-      waist: [round2(cx), round2(waistY)],
+      chest: [round2(chestCenterX), round2(chestY)],
+      underBust: [round2(underBustCenterX), round2(underBustY)],
+      waist: [round2(waistCenterX), round2(waistY)],
       pelvis: [round2(hipCenterX), round2(pelvisY)],
       hipL,
       hipR,

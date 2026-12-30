@@ -48,6 +48,8 @@ export interface PathNode {
   lineJoin?: 'bevel' | 'round' | 'miter';
   alpha?: number;
   visible?: boolean;
+  outlinePath?: string;
+  skipOutline?: boolean;
 }
 
 export interface EllipseNode {
@@ -64,6 +66,8 @@ export interface EllipseNode {
   lineJoin?: 'bevel' | 'round' | 'miter';
   alpha?: number;
   visible?: boolean;
+  outlinePath?: string;
+  skipOutline?: boolean;
 }
 
 export type VectorShapeNode = PathNode | EllipseNode;
@@ -90,6 +94,8 @@ export interface CelNode {
   accents?: VectorNode[];
   alpha?: number;
   visible?: boolean;
+  outlinePath?: string;
+  skipOutline?: boolean;
 }
 
 export interface MaskNode {
@@ -110,7 +116,10 @@ export interface GroupNode {
   mirrorX?: number;
   alpha?: number;
   visible?: boolean;
+  outline?: string | StrokeSpec | null;
   children?: VectorNode[];
+  creases?: VectorNode[];
+  skipOutline?: boolean;
 }
 
 export interface HatchNode {
@@ -262,5 +271,26 @@ export function validateVectorDoc(doc: unknown, options?: { paletteOverrides?: R
 export function celShape(options?: Omit<CelNode, 'type'>): CelNode;
 export function inkStroke(options?: Omit<InkNode, 'type'>): InkNode;
 export function mirrorGroup(axisX: number, children?: VectorNode[]): GroupNode;
+export function outlineGroup(options?: Omit<GroupNode, 'type'>): GroupNode;
 export function hatchRegion(options?: Omit<HatchNode, 'type'>): HatchNode;
 export function screentoneRegion(options?: Omit<ScreentoneNode, 'type'>): ScreentoneNode;
+export function softGlow(options?: {
+  cx?: number;
+  cy?: number;
+  rx?: number;
+  ry?: number;
+  radius?: number;
+  color?: string;
+  alpha?: number;
+  rotation?: number;
+}): EllipseNode;
+export function tintedOutline(
+  baseColor: string,
+  options?: {
+    width?: number;
+    darkness?: number;
+    hueShift?: number;
+    lineCap?: 'butt' | 'round' | 'square';
+    lineJoin?: 'bevel' | 'round' | 'miter';
+  },
+): StrokeSpec;

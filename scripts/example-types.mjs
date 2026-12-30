@@ -30,6 +30,9 @@ function contextualize(file, source) {
     ${source.replace("import assert from 'node:assert/strict';", '')
       .replace('./acceptance.mjs', './skills/fizzjs/scripts/acceptance.mjs')
       .replace('./idle.mjs', './skills/fizzjs/assets/templates/idle.mjs')}`;
+  if (source.includes('createHeadlessHost') && source.includes("import assert from 'node:assert/strict';")) return `
+    declare const assert: { equal(a: unknown, b: unknown): void; deepEqual(a: unknown, b: unknown): void };
+    ${source.replace("import assert from 'node:assert/strict';", '')}`;
   if (source.includes('function addCharacter(')) return source.replace(
     'function addCharacter(app, scene, manifest, clip, resolvePart)',
     `function addCharacter(app: import('fizzjs/core').FizzApp, scene: import('fizzjs/2d').Scene2D,
