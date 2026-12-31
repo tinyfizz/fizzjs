@@ -35,6 +35,8 @@ npm install fizzjs@latest
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
+A partir da versão 0.9.1, `--update` verifica os marcadores de propriedade e versão do FizzJS e o nome da habilidade. Mova instalações sem marcadores (inclusive 0.9.0) e execute o instalador sem argumentos. A atualização verifica uma cópia temporária e mostra o caminho do backup para recuperar alterações locais. Use caminhos sem links simbólicos.
+
 3. **Verifique divergências de versão no CI ou localmente:**
 
 ```sh

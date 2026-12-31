@@ -37,6 +37,8 @@ npm install fizzjs@latest
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
+从 0.9.1 起，`--update` 会核对 FizzJS 归属标记、版本标记和技能名称。请先移走没有标记的旧目录（包括 0.9.0），再运行不带参数的安装命令。更新会校验临时副本并输出备份路径，可从备份中取回本地修改。请使用不含符号链接的真实目录路径。
+
 3. **在 CI 或 `package.json` 中检查版本漂移。** 运行 `--check` 可校验本地 Skill 与当前 `node_modules/fizzjs` 版本是否一致，不一致则非零退出：
 
 ```sh

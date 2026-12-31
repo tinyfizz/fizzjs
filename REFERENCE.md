@@ -4,6 +4,8 @@ A single-file API, coordinate, layout, and contract reference for developers and
 
 Target `fizzjs@0.9.1` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
 
+Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` per project. From 0.9.1, `--update` requires the FizzJS owner and version markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags. Updates verify a staged copy and print the backup path. Recover local edits from that backup. Use real directory paths without symbolic links. Use `--check` to compare version markers.
+
 [Choose a game template](./skills/fizzjs/references/templates.md) · [Run gameplay acceptance](./skills/fizzjs/references/testing.md) · [Repair a failure](./skills/fizzjs/references/troubleshooting.md)
 
 [Benchmark gameplay and rendering](./skills/fizzjs/references/performance.md) with `npm run benchmark` in a checkout. Use `npm run check:perf` for reproducible operation budgets.

@@ -37,6 +37,8 @@ npm install fizzjs@latest
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
+From 0.9.1, `--update` requires the FizzJS owner and version markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags. Updates verify a staged copy and print the backup path. Recover local edits from that backup. Use real directory paths without symbolic links.
+
 3. **Guard against version drift in CI or `package.json`.** Add a check or sync hook so developers and agents immediately notice if `node_modules/fizzjs` and `.agents/skills/fizzjs` diverge:
 
 ```sh

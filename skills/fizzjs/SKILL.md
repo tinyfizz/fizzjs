@@ -23,7 +23,7 @@ Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` from the consum
 
 Use the [API checker](scripts/check-api.mjs) on the edited game file with `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs --json`. Annotate the app parameter as `import('fizzjs/core').FizzApp` in JSDoc. Rig, API and game checks support `--json` and exit nonzero on failure.
 
-Use a dedicated FizzJS directory. Before `--update`, verify ownership and back up local edits. The installer can delete the whole target if it contains a `SKILL.md` from another skill.
+From 0.9.1, `--update` requires the FizzJS owner and version markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags. Updates verify a staged copy and print the backup path. Recover local edits from that backup. Use real directory paths without symbolic links.
 
 ## Interaction and reset
 

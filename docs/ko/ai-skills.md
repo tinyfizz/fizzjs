@@ -35,6 +35,8 @@ npm install fizzjs@latest
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
+0.9.1부터 `--update`는 FizzJS 소유 표시, 버전 표시와 스킬 이름을 확인합니다. 0.9.0 등 표시가 없는 기존 폴더는 옮겨 두고 인수 없이 설치하세요. 업데이트 시 임시 복사본을 검증하고 백업 경로를 출력합니다. 로컬 변경 사항은 이 백업에서 복구하세요. 심볼릭 링크가 없는 실제 경로를 사용하세요.
+
 3. **CI나 스크립트에서 버전 불일치를 검사합니다.**
 
 ```sh

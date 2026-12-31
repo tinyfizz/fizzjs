@@ -1,14 +1,19 @@
 // Install inside the consumer so Node resolves its SDK and optional packages.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import {
+  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync,
+  realpathSync, renameSync, rmdirSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const VERSION_FILE = '.fizzjs-version';
-const source = resolve(fileURLToPath(new URL('../', import.meta.url)));
+const OWNER_FILE = '.fizzjs-owner';
+const OWNER = 'fizzjs/skills/fizzjs/v1';
+const source = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 
 function isSameOrInside(parent, child) {
   const rel = relative(parent, child);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
 }
 
 function readSourceVersion() {
@@ -49,46 +54,126 @@ function parseArgs(argv) {
     }
   }
   if (update && check) throw new Error('Cannot combine --update and --check');
-  const target = resolve(targetArg);
-  const cwd = resolve('.');
-  if (target === cwd || target === dirname(target) || isSameOrInside(target, source) || isSameOrInside(source, target)) {
+  let target = resolve(targetArg);
+  // macOS exposes its system temporary directories through these aliases.
+  if (process.platform === 'darwin') {
+    target = target.replace(/^\/(tmp|var)\//, '/private/$1/');
+  }
+  const cwd = realpathSync('.');
+  if (target === dirname(target) || isSameOrInside(target, cwd) || isSameOrInside(target, source) || isSameOrInside(source, target)) {
     throw new Error('Refusing to use unsafe target directory: ' + target);
+  }
+  // Inspect ancestors before creating anything, including dangling links.
+  for (let dir = target; dir !== dirname(dir); dir = dirname(dir)) {
+    const info = stat(dir);
+    if (info?.isSymbolicLink()) throw new Error('Refusing symbolic link in target: ' + dir);
+    if (!info) continue;
+    const actual = realpathSync(dir);
+    if (actual === source || (dir === target && (isSameOrInside(actual, source) || isSameOrInside(actual, cwd)))) {
+      throw new Error('Target overlaps the source skill or working directory');
+    }
   }
   return { target, update, check };
 }
 
+function stat(path) {
+  return lstatSync(path, { throwIfNoEntry: false });
+}
+
+function metadata(directory, name) {
+  const file = resolve(directory, name);
+  if (!stat(file)?.isFile()) throw new Error('Missing or unsafe skill metadata: ' + file);
+  return readFileSync(file, 'utf8').trim();
+}
+
+function installedVersion(directory) {
+  if (!stat(directory)?.isDirectory() || metadata(directory, OWNER_FILE) !== OWNER ||
+      !/^---\r?\nname: fizzjs\r?\n/.test(metadata(directory, 'SKILL.md'))) {
+    throw new Error('Unrecognized FizzJS installation: ' + directory);
+  }
+  const version = metadata(directory, VERSION_FILE);
+  if (!/^\d+\.\d+\.\d+([+-][\w.+-]+)?$/.test(version)) throw new Error('Invalid version marker in ' + directory);
+  return version;
+}
+
+// Verify every copied file, including files outside the main skill definition.
+function verifyCopy(from, to) {
+  for (const name of readdirSync(from)) {
+    const input = resolve(from, name);
+    const output = resolve(to, name);
+    const type = lstatSync(input);
+    if (type.isDirectory() && stat(output)?.isDirectory()) {
+      verifyCopy(input, output);
+    } else if (!type.isFile() || !stat(output)?.isFile() ||
+               !readFileSync(input).equals(readFileSync(output))) {
+      throw new Error('Invalid skill copy: ' + output);
+    }
+  }
+}
+
+function activate(staged, target, backup, existing) {
+  if (existing) renameSync(target, backup);
+  try {
+    renameSync(staged, target);
+  } catch (error) {
+    if (!existing) throw error;
+    try {
+      if (stat(target)) throw new Error('Target occupied during rollback');
+      renameSync(backup, target);
+    } catch (rollback) {
+      throw new AggregateError([error, rollback], 'Restore the previous skill from ' + backup);
+    }
+    throw error;
+  }
+  if (existing) console.log('Previous skill saved at ' + backup);
+}
+
+function install(target, update, version) {
+  const parent = dirname(target);
+  mkdirSync(parent, { recursive: true });
+  const lock = resolve(parent, '.' + basename(target) + '.install-lock');
+  mkdirSync(lock);
+  try {
+    const existing = stat(target);
+    if (existing && !update) throw new Error('Refusing to overwrite ' + target);
+    if (existing) installedVersion(target);
+    const temp = mkdtempSync(resolve(parent, '.fizzjs-'));
+    const staged = resolve(temp, 'new');
+    const backup = resolve(temp, 'previous');
+    try {
+      cpSync(source, staged, { recursive: true, force: false, errorOnExist: true });
+      verifyCopy(source, staged);
+      writeFileSync(resolve(staged, VERSION_FILE), version + '\n');
+      writeFileSync(resolve(staged, OWNER_FILE), OWNER + '\n');
+      if (installedVersion(staged) !== version) throw new Error('Invalid staged version');
+      activate(staged, target, backup, existing);
+    } finally {
+      // Only the disposable staging directory may be removed recursively.
+      try {
+        rmSync(staged, { recursive: true, force: true });
+        if (!stat(backup)) rmdirSync(temp);
+      } catch (error) {
+        console.warn('Check temporary files at ' + temp, error);
+      }
+    }
+  } finally {
+    try {
+      rmdirSync(lock);
+    } catch (error) {
+      console.warn('Check installer lock at ' + lock, error);
+    }
+  }
+}
+
 const version = readSourceVersion();
 const { target, update, check } = parseArgs(process.argv.slice(2));
-
 if (check) {
-  if (!existsSync(target)) {
-    console.error(`FizzJS skill is not installed at ${target} (expected fizzjs@${version}).`);
-    process.exit(1);
-  }
-  const marker = resolve(target, VERSION_FILE);
-  const installed = existsSync(marker) ? readFileSync(marker, 'utf8').trim() : 'unknown';
+  const installed = installedVersion(target);
   if (installed !== version) {
-    console.error(
-      `FizzJS skill version mismatch at ${target}: installed ${installed}, SDK is ${version}. ` +
-      'Run with --update to sync.'
-    );
-    process.exit(1);
+    throw new Error('FizzJS skill version mismatch at ' + target + ': installed ' + installed + ', SDK is ' + version);
   }
   console.log(`FizzJS skill at ${target} matches fizzjs@${version}.`);
-  process.exit(0);
+} else {
+  install(target, update, version);
+  console.log(`${update ? 'Updated' : 'Installed'} FizzJS skill (fizzjs@${version}) in ${target}`);
 }
-
-if (existsSync(target)) {
-  if (!update) {
-    throw new Error(`Refusing to overwrite ${target} (pass --update to sync to fizzjs@${version})`);
-  }
-  if (!existsSync(resolve(target, 'SKILL.md')) && !existsSync(resolve(target, VERSION_FILE))) {
-    throw new Error(`Refusing to overwrite non-skill directory ${target}`);
-  }
-  rmSync(target, { recursive: true, force: true });
-}
-
-mkdirSync(dirname(target), { recursive: true });
-cpSync(source, target, { recursive: true, force: false, errorOnExist: true });
-writeFileSync(resolve(target, VERSION_FILE), version + '\n', 'utf8');
-console.log(`${update ? 'Updated' : 'Installed'} FizzJS skill (fizzjs@${version}) in ${target}`);

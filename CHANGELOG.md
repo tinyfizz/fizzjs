@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated the AI skill, API reference and package catalog for optional Vector 0.1.0. Its known limitations are tracked for 0.1.1.
-- The skill installer supports `--check` and an explicit `--target`. Use a dedicated directory. `--update` can remove unrelated files in a target containing `SKILL.md`.
+- The skill installer supports `--check` and an explicit `--target`. `--update` verifies ownership and a staged copy, keeps a backup and attempts rollback on failure. Move unmarked 0.9.0 installations aside before installing afresh.
 
 ## [0.9.0] - 2026-12-29
 
