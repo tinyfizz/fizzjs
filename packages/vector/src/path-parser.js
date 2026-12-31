@@ -3,7 +3,7 @@
 
 const TOKEN_RE = /([a-zA-Z])|([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)/g;
 
-function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2) {
+function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2, nativeArc = false) {
   if (x1 === x2 && y1 === y2) return [];
   let rx = Math.abs(rxInput);
   let ry = Math.abs(ryInput);
@@ -55,6 +55,12 @@ function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2) 
   if (!sweep && deltaTheta > 0) deltaTheta -= Math.PI * 2;
   if (sweep && deltaTheta < 0) deltaTheta += Math.PI * 2;
 
+  // Both traces must reject overflow before a NaN segment count can discard the arc.
+  if (![num, den, factor, cx, cy, theta1, deltaTheta].every(Number.isFinite)) {
+    throw new Error('Path coordinate overflow');
+  }
+  if (nativeArc) return [['E', cx, cy, rx, ry, phi, theta1, theta1 + deltaTheta, sweep ? 0 : 1, x2, y2]];
+
   const segs = Math.max(1, Math.ceil(Math.abs(deltaTheta) / (Math.PI * 0.5)));
   const delta = deltaTheta / segs;
   const alpha = (4 / 3) * Math.tan(delta * 0.25);
@@ -86,14 +92,19 @@ function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2) 
 /**
  * Parse an SVG path `d` string into normalized absolute Canvas 2D commands (`M`, `L`, `C`, `Q`, `Z`).
  */
-export function parseSvgPath(pathData) {
-  if (Array.isArray(pathData)) return pathData;
+function parsePath(pathData, nativeArcs) {
+  if (typeof pathData !== 'string' || !/^\s*[Mm]/.test(pathData)) throw new Error('Expected initial moveto');
   const tokens = [];
-  let match;
-  TOKEN_RE.lastIndex = 0;
-  while ((match = TOKEN_RE.exec(String(pathData || ''))) !== null) {
-    tokens.push(match[1] !== undefined ? match[1] : Number(match[2]));
+  let end = 0;
+  for (const match of pathData.matchAll(TOKEN_RE)) {
+    const gap = pathData.slice(end, match.index).trim();
+    if (gap && !(gap === ',' && match[2] && typeof tokens.at(-1) === 'object')) {
+      throw new Error('Invalid path separator');
+    }
+    tokens.push(match[1] ?? { value: Number(match[2]), raw: match[2] });
+    end = match.index + match[0].length;
   }
+  if (pathData.slice(end).trim()) throw new Error('Invalid path suffix');
 
   const commands = [];
   let index = 0;
@@ -106,13 +117,30 @@ export function parseSvgPath(pathData) {
   let lastCpY = 0;
   let lastType = '';
 
-  const readNumber = () => (typeof tokens[index] === 'number' ? tokens[index++] : 0);
+  const readNumber = () => {
+    const token = tokens[index++];
+    if (typeof token !== 'object' || !Number.isFinite(token.value)) throw new Error('Expected finite argument for ' + cmd);
+    return token.value;
+  };
+  const readFlag = () => {
+    const token = tokens[index];
+    if (typeof token !== 'object' || !/^[01]/.test(token.raw)) throw new Error('Invalid arc flag');
+    const flag = Number(token.raw[0]);
+    const rest = token.raw.slice(1);
+    if (rest) {
+      if (!/^(?:[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)$/.test(rest)) throw new Error('Invalid arc flag');
+      tokens[index] = { value: Number(rest), raw: rest };
+    } else {
+      index++;
+    }
+    return flag;
+  };
 
   while (index < tokens.length) {
     if (typeof tokens[index] === 'string') {
       cmd = tokens[index++];
     } else if (!cmd) {
-      break;
+      throw new Error('Invalid path command');
     }
 
     const rel = cmd === cmd.toLowerCase();
@@ -204,21 +232,37 @@ export function parseSvgPath(pathData) {
       const rx = readNumber();
       const ry = readNumber();
       const rot = readNumber();
-      const large = readNumber();
-      const sweep = readNumber();
+      const large = readFlag();
+      const sweep = readFlag();
+      if (rx < 0 || ry < 0 || ![0, 1].includes(large) || ![0, 1].includes(sweep)) {
+        throw new Error('Invalid arc radius or flag');
+      }
       const x = readNumber() + (rel ? cx : 0);
       const y = readNumber() + (rel ? cy : 0);
-      for (const cubic of arcToCubics(cx, cy, rx, ry, rot, large, sweep, x, y)) {
+      for (const cubic of arcToCubics(cx, cy, rx, ry, rot, large, sweep, x, y, nativeArcs)) {
         commands.push(cubic);
       }
       cx = x;
       cy = y;
       lastType = 'A';
     } else {
-      break;
+      throw new Error('Invalid path command');
     }
   }
+  for (const command of commands) {
+    if (!command.slice(1).every(Number.isFinite)) throw new Error('Path coordinate overflow');
+  }
   return commands;
+}
+
+/** Parse SVG paths into the existing public normalized cubic representation. */
+export function parseSvgPath(pathData) {
+  return parsePath(pathData, false);
+}
+
+/** Preserve arcs for the internal Canvas renderer. */
+export function parseSvgPathForCanvas(pathData) {
+  return parsePath(pathData, true);
 }
 
 /**
@@ -256,6 +300,23 @@ export function traceParsedPath(ctx, commands) {
         }
         cx = command[5];
         cy = command[6];
+        break;
+      case 'E':
+        if (typeof ctx.ellipse === 'function') {
+          ctx.ellipse(command[1], command[2], command[3], command[4], command[5], command[6], command[7], command[8] === 1);
+        } else {
+          ctx.save();
+          try {
+            ctx.translate(command[1], command[2]);
+            if (command[5]) ctx.rotate(command[5]);
+            ctx.scale(command[3], command[4]);
+            ctx.arc(0, 0, 1, command[6], command[7], command[8] === 1);
+          } finally {
+            ctx.restore();
+          }
+        }
+        cx = command[9];
+        cy = command[10];
         break;
       case 'Q':
         ctx.quadraticCurveTo(command[1], command[2], command[3], command[4]);

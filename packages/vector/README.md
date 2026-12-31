@@ -2,7 +2,7 @@
 
 A zero-DOM, zero-`Path2D`, zero-`ctx.clip()` 2D vector baking, cel-shading, manga hatching, anatomical anime/manga character, and cel-shaded nature toolkit for **FizzJS**.
 
-Every component compiles into the same **Layer 1 Safe-Subset JSON IR** (`group`, `path`, `ellipse`, `ink`, `cel`, `mask`, `hatch`, `screentone`) with `$token` palette indirection, and renders identically through:
+Every component compiles into the same **Layer 1 Safe-Subset JSON IR** (`group`, `path`, `ellipse`, `ink`, `cel`, `mask`, `hatch`, `screentone`) with `$token` palette indirection, and supports two output paths. Antialiasing, gradients and clipping can differ.
 - **Canvas 2D Offscreen Baker (`bakeVectorDoc`, `createVectorSprite`)**: Uses `host.createOffscreenCanvas(w, h)` and `source-atop` / `destination-in` compositing for runtime palette swaps and direct `Rig2D` attachment with zero per-frame path redraw cost.
 - **SVG Compiler (`compileVectorDocToSvg`)**: Outputs standalone SVG with optional landmark guides for build-time PNG baking and visual inspection.
 
@@ -27,15 +27,21 @@ npm install fizzjs @tinyfizz/fizzjs-vector
 
 ## Host Compatibility
 
-All six subpaths are contract-safe and work on `web`, `headless`, and `minigame` (`wx`, `tt`, `dy`, `ks`, `my`) hosts. They never access `window`, `document`, `Path2D`, `roundRect`, `ctx.clip()`, or unsupported blend modes.
+Web Canvas 2D was tested in Chrome. Headless records structure only, including radial paint intent. Mini-game runtimes and hosted cards require independent pixel and resource checks. Choose prebuilt images before initialization when static artwork is sufficient. Never switch renderers after an error.
+
+- Supply a factory for independent, writable 2D surfaces even with a borrowed target. Require working transforms, save/restore, clear and drawImage. Test source-in (dots), source-atop (cel interiors), destination-in (mask), copy (same-size rebake), and each gradient method used. Use #RGB or #RRGGBB for gradient stops with separate opacity. Unsupported operations can throw. Mode readback alone cannot verify rendering.
+- Canvas renders SVG elliptical arcs with native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. This can change edge and stroke pixels compared with the former cubic approximation. The public parseSvgPath output remains cubic; SVG retains the original path.
+- Group alpha applies once to the complete group. Zero skips drawing and one paints directly. Each active translucent group, cel, mask or tone adds a full-size scratch surface. Budget 4 × pixel width × pixel height bytes per RGBA8 surface before backend overhead. Bake on change.
+- Direct bake owns its result unless targetCanvas is supplied. The target is borrowed, resized and cleared. Use a clean unclipped surface. Failed direct writes may change it. Dispose owned results when done.
+- Only the sprite handle owns its texture. Its baked and rebake results are borrowed views with inert disposal. Treat inputs and views as read-only. Same-size updates stage and back up before copying into the original texture. Resizing swaps canvases. On failure retry with the last committed inputs. Require reliable copy and rollback. A double failure raises AggregateError and the host cannot guarantee pixel recovery. Handle disposal is terminal and idempotent.
+- Pass base to celShape, points to inkStroke and shape to hatchRegion and screentoneRegion. Supply palette entries for tokens including the default $line where used. Validation checks structure, numeric domains and path arguments before Canvas or SVG consumption. Use explicit numeric arc flags separated by whitespace or commas. Validation does not check every CSS color, bound input complexity or certify host support. Use trusted, finite documents and positive scales. For reproducible SVG IDs pass idPrefix. Use debugLandmarks for guides.
 
 ## Quick Example
 
 ```js
 import { createVectorSprite } from '@tinyfizz/fizzjs-vector';
-import { ANIME_PALETTES, createBodyRig, animeEye, animeMouth } from '@tinyfizz/fizzjs-vector/anime';
+import { ANIME_PALETTES, animeEye, animeMouth } from '@tinyfizz/fizzjs-vector/anime';
 
-const rig = createBodyRig({ preset: 'moe', headHeight: 64, weight: 0 });
 const doc = {
   viewBox: [220, 240],
   pivot: [110, 186],
@@ -49,6 +55,7 @@ const doc = {
 
 const handle = createVectorSprite(app.host, doc, { scale: 2 });
 scene.add(handle.sprite);
+handle.sprite.track(handle);
 
 // Hot-swap palette at runtime without rebuilding geometry
 handle.rebake({ paletteOverrides: ANIME_PALETTES.sakura });
@@ -57,3 +64,6 @@ handle.rebake({ paletteOverrides: ANIME_PALETTES.sakura });
 ## License
 
 Apache-2.0 © TinyFizz
+
+
+Cel children composite in order within the base fill alpha; missing or fully transparent fill hides them. Outlines and accents draw separately. SVG uses internal filter references; verify support in each consumer. For geometric clipping on a transparent base, use an explicit mask instead. Zero outline width omits affected ink strokes; a minimal-width stroke may have been visible before. SVG arc flags must be literal 0 or 1; special idPrefix values are encoded, so use generated IDs rather than old literal IDs. For rebake cleanup failures, onCleanupError receives an AggregateError with committed: true. Without a callback it is thrown; a throwing callback also results in a committed error. Do not retry as if the previous image were still active. A failed copy and rollback can leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.

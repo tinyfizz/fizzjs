@@ -791,7 +791,7 @@ export function celRock(options = {}) {
               }]
             : []),
         ],
-        accents: [
+        accents: lineWidth === 0 ? [] : [
           inkStroke({ points: crackPts, size: lineWidth * 0.85, taperStart: 0.25, taperEnd: 0.35, fill: lineColor, alpha: 0.75 }),
         ],
       }),
@@ -1066,12 +1066,12 @@ export function fluffyEar(options = {}) {
       // Lush cream fur cloud overflowing softly across the inner ear cavity
       backTuft,
       frontTuft,
-      inkStroke({
+      ...(outlineWidth === 0 ? [] : [inkStroke({
         points: tipPts,
         size: outlineWidth * 1.1,
         fill: lineColor,
         alpha: 0.58,
-      }),
+      })]),
     ],
   };
 }

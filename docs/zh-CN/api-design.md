@@ -178,6 +178,12 @@ juice.combo(count, { x, y });
 - **`fizzjs/host/headless` 扩展**：`tapNode(app, node)`、`swipeNode(app, node, dir)`、`getNodeCenterScreen(app, node)`（自动计入锚点、旋转、父级缩放与世界相机）。
 - **`fizzjs/input`**、**`fizzjs/input/2d`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**。
 
+### Vector 烘焙
+
+赛璐珞、扁平和线稿可共用同一套 VectorDoc 布局。整组绘制完成后应用一次透明度。半透明组、遮罩、cel 和网点每个活跃层级各需一个临时面。celShape 传 base，inkStroke 传 points，hatchRegion 与 screentoneRegion 传 shape。非法路径和渐变色标会在渲染前被拒绝。
+
+Chrome 验证像素，headless 验证结构。各目标需实测离屏合成、渐变和复制能力。借用的 targetCanvas 在烘焙时可能被清屏。精灵纹理由句柄独占，用完释放句柄。同尺寸重烘保留画布，要求宿主支持可靠的复制和回滚。释放后不能重烘。
+
 ## 6. 2D 角色动画
 
 `@tinyfizz/fizzjs-rig` · [2D 角色动画](./character-animation.md)
@@ -186,3 +192,9 @@ juice.combo(count, { x, y });
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
+
+
+Cel 子层按底色现有 alpha 依次合成；缺省或透明底会隐藏子层，轮廓和强调层另绘。SVG 使用内部滤镜引用，须验证目标支持；几何裁剪可使用显式 mask。零轮廓宽度会省略受影响的墨线。SVG 圆弧标志须为 0 或 1，特殊 ID 前缀会编码。重烘提交后的清理失败以 committed: true 的 AggregateError 交给 onCleanupError；未提供回调或回调抛错时会抛出已提交错误。复制及回滚均失败时像素可能无效。 在 onCleanupError 内对同一句柄重入 rebake 或 dispose 会抛错，请等外层调用结束后再操作。ES2020 声明按结构提供 errors 和 cause，运行时清理报告仍使用 AggregateError。圆弧运算溢出在分配前校验失败。
+
+
+Canvas 优先使用原生 ellipse 或经变换的 arc 绘制 SVG 椭圆弧；两者不可用时沿用旧三次曲线近似。相比旧三次曲线近似，弧边缘和描边像素可能改变；parseSvgPath 仍返回规范化三次曲线命令，SVG 保留原始路径。

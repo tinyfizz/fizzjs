@@ -139,6 +139,8 @@ Revise os scripts de `commands` antes de executar. Um valor nulo indica que falt
 { "host": "web", "features": ["canvas2d", "pointer"] }
 ```
 
+`@tinyfizz/fizzjs-vector` · `vector-baking` → `canvas2d` + `offscreen-canvas` · `vector-svg` → SVG · [Vector](./api-design.md)
+
 <!-- fizzjs:entries -->
 
 | Entrada | Ambientes compatíveis | Requisitos | Ambientes de teste |
@@ -149,12 +151,12 @@ Revise os scripts de `commands` antes de executar. Um valor nulo indica que falt
 | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | web | web-canvas | simulated |
 | `@tinyfizz/fizzjs-motion` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-rig` | web, headless, minigame | — | headless |
-| `@tinyfizz/fizzjs-vector` | web, headless, minigame | — | headless |
-| `@tinyfizz/fizzjs-vector/organic` | web, headless, minigame | — | headless |
-| `@tinyfizz/fizzjs-vector/anime` | web, headless, minigame | — | headless |
-| `@tinyfizz/fizzjs-vector/nature` | web, headless, minigame | — | headless |
-| `@tinyfizz/fizzjs-vector/props` | web, headless, minigame | — | headless |
-| `@tinyfizz/fizzjs-vector/fx` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-vector` | web, headless | — | headless |
+| `@tinyfizz/fizzjs-vector/organic` | web, headless | — | headless |
+| `@tinyfizz/fizzjs-vector/anime` | web, headless | — | headless |
+| `@tinyfizz/fizzjs-vector/nature` | web, headless | — | headless |
+| `@tinyfizz/fizzjs-vector/props` | web, headless | — | headless |
+| `@tinyfizz/fizzjs-vector/fx` | web, headless | — | headless |
 
 <!-- /fizzjs:entries -->
 

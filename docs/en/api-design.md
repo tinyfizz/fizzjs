@@ -178,6 +178,12 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 - **`fizzjs/host/headless` additions**: `tapNode(app, node)`, `swipeNode(app, node, dir)`, and `getNodeCenterScreen(app, node)` (accounts for anchor, rotation, parent transforms, and world camera).
 - **`fizzjs/input`**, **`fizzjs/input/2d`**, **`fizzjs/storage`**, **`fizzjs/dnd`**, **`fizzjs/audio-synth`**, **`fizzjs/i18n`**.
 
+### Vector baking
+
+Cel, flat and line art can share one VectorDoc layout. Group opacity applies once after drawing the group. Each active translucent group, mask, cel or tone requires a temporary surface. Supply base for celShape, points for inkStroke and shape for hatchRegion and screentoneRegion. Invalid paths and gradient stops fail before rendering.
+
+Chrome was checked for pixels and headless for structure. Verify offscreen compositing, gradients and copy on each target. A borrowed targetCanvas may be cleared during baking. Only the handle owns the sprite texture. Dispose the handle when done. Same-size rebakes keep the canvas and require reliable copy and rollback. A disposed handle rejects updates.
+
 ## 6. 2D character animation
 
 `@tinyfizz/fizzjs-rig` · [2D character animation](./character-animation.md)
@@ -186,3 +192,9 @@ Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
+
+
+Cel children are composited within the existing base fill alpha; missing or transparent fills hide them. Outlines and accents are separate. SVG uses internal filter references; verify the target. Use an explicit mask for geometric clipping. Zero outline width omits affected strokes. SVG arc flags must be 0 or 1, and special ID prefixes are encoded. After rebake commits, cleanup failures reach onCleanupError as an AggregateError with committed: true, or are thrown if no callback is supplied; a throwing callback also throws a committed error. Copy and rollback failures may leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.
+
+
+Canvas renders SVG elliptical arcs using native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. Arc edge and stroke pixels can change from the former cubic approximation; parseSvgPath continues to return normalized cubic commands, and SVG keeps the original path.

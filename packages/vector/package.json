@@ -68,8 +68,7 @@
       ".": {
         "hosts": [
           "web",
-          "headless",
-          "minigame"
+          "headless"
         ],
         "capabilities": [
           "vector-baking",
@@ -87,8 +86,7 @@
       "./organic": {
         "hosts": [
           "web",
-          "headless",
-          "minigame"
+          "headless"
         ],
         "capabilities": [
           "vector-organic",
@@ -106,8 +104,7 @@
       "./anime": {
         "hosts": [
           "web",
-          "headless",
-          "minigame"
+          "headless"
         ],
         "capabilities": [
           "vector-anime",
@@ -125,8 +122,7 @@
       "./nature": {
         "hosts": [
           "web",
-          "headless",
-          "minigame"
+          "headless"
         ],
         "capabilities": [
           "vector-nature"
@@ -143,8 +139,7 @@
       "./props": {
         "hosts": [
           "web",
-          "headless",
-          "minigame"
+          "headless"
         ],
         "capabilities": [
           "vector-props",
@@ -162,8 +157,7 @@
       "./fx": {
         "hosts": [
           "web",
-          "headless",
-          "minigame"
+          "headless"
         ],
         "capabilities": [
           "vector-fx",

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { observeCanvas, missingGlyphs, capture, checkLayout } from './browser-visual.mjs';
+import { observeCanvas, missingGlyphs, capture, checkLayout, checkTapActionLayout } from './browser-visual.mjs';
 import { driveWorkload, verifyWorkload } from './browser-workload.mjs';
+import { checkCelRotation } from './browser-vector.mjs';
 import { games } from '../skills/fizzjs/assets/templates/catalog.mjs';
 import { languages, messages } from '../skills/fizzjs/assets/templates/messages.mjs';
 
@@ -298,6 +299,36 @@ async function gallery() {
   assert.deepEqual(missing, [], 'Missing CJK glyphs: ' + missing.join(''));
 }
 
+// Validate actual button geometry independently of the 12 × 20 image sample.
+async function localActionLayout() {
+  for (const [name, width, height] of [['phone', 320, 780], ['tablet', 768, 1024], ['landscape', 844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await open('tap-game', '&perf=1');
+    for (const code of languages) {
+      await page.selectOption('#language', code);
+      await settle();
+      const texts = await page.evaluate(() => ({ boost: window.testGame.boostBtn.text, reset: window.testGame.resetBtn.text }));
+      const frame = await canvas.evaluate(capture);
+      checkTapActionLayout(name + '-' + code, frame, texts);
+    }
+    for (const [button, axis, delta] of [
+      ['boostBtn', 'x', -70], ['boostBtn', 'x', 70], ['resetBtn', 'x', -70],
+      ['resetBtn', 'x', 70], ['boostBtn', 'y', 70],
+    ]) {
+      await page.evaluate(({ button, axis, delta }) => { window.testGame[button][axis] += delta; }, { button, axis, delta });
+      await settle();
+      const texts = await page.evaluate(() => ({ boost: window.testGame.boostBtn.text, reset: window.testGame.resetBtn.text }));
+      const frame = await canvas.evaluate(capture);
+      assert.throws(() => checkTapActionLayout(name + ' shifted ' + button, frame, texts), /action columns/);
+      await page.evaluate(({ button, axis, delta }) => { window.testGame[button][axis] -= delta; }, { button, axis, delta });
+      await settle();
+      checkTapActionLayout(name + ' restored ' + button, await canvas.evaluate(capture), texts);
+    }
+    console.log('PASS', name, 'six locales and five local action shifts');
+  }
+  await page.setViewportSize(phone);
+}
+
 async function measuredRuns() {
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -310,7 +341,11 @@ async function measuredRuns() {
 try {
   const faultsOnly = process.argv.includes('--faults-only');
   assert.ok(!(faultsOnly && update), 'Cannot update a baseline in faults-only mode');
-  if (!faultsOnly) await gallery();
+  if (!faultsOnly) {
+    await checkCelRotation(browser);
+    await gallery();
+    await localActionLayout();
+  }
   await inject('blocked', 'particles', 'tap-game', /input/);
   await inject('no-bursts', 'particles', 'tap-game', /particle/);
   await inject('frozen', 'character', 'character', /motion/);

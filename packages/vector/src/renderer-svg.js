@@ -1,6 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Layer 1 Safe-Subset SVG Compiler (for build-time PNG baking and AI visual inspection).
 
+import { assertVectorDoc } from './validate.js';
 import { parseSvgPath, computeParsedBounds } from './path-parser.js';
 import { buildInkPolygon, polygonToSvgPath } from './ink-ribbon.js';
 import { computeShapeHatchSegments, buildScreentoneDots } from './hatching.js';
@@ -35,20 +36,29 @@ function round2(value) {
   return Math.round(value * 100) / 100;
 }
 
+function encodeIdPrefix(prefix) {
+  if (/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(prefix) && !prefix.startsWith('fzenc_')) return prefix;
+  let encoded = 'fzenc_';
+  for (let i = 0; i < prefix.length; i++) encoded += prefix.charCodeAt(i).toString(16).padStart(4, '0');
+  return encoded;
+}
+
 let svgDocSeq = 0;
 
 /**
  * Compile a Layer 1 VectorDoc into a standalone SVG string.
  */
 export function compileVectorDocToSvg(doc, options = {}) {
-  const viewBox = Array.isArray(doc?.viewBox) ? doc.viewBox : [220, 220];
-  const vw = Math.max(1, Number(viewBox[0]) || 220);
-  const vh = Math.max(1, Number(viewBox[1]) || 220);
-  const scale = Number.isFinite(options.scale) && options.scale > 0 ? options.scale : 2;
+  assertVectorDoc(doc, options);
+  const [vw, vh] = doc.viewBox;
+  const scale = options.scale ?? 2;
+  const width = Math.max(1, Math.round(vw * scale));
+  const height = Math.max(1, Math.round(vh * scale));
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)) throw new Error('Invalid SVG dimensions');
   const palette = { ...(doc?.palette || {}), ...(options.paletteOverrides || {}) };
   const defs = [];
   const docTag = typeof options.idPrefix === 'string' && options.idPrefix.length > 0
-    ? options.idPrefix
+    ? encodeIdPrefix(options.idPrefix)
     : `v${++svgDocSeq}`;
   let idSeq = 0;
   const nextId = (prefix) => `${docTag}_${prefix}_${++idSeq}`;
@@ -92,7 +102,7 @@ export function compileVectorDocToSvg(doc, options = {}) {
   };
 
   const renderOutlineNode = (node) => {
-    if (!node || node.visible === false || node.skipOutline) return '';
+    if (!node || node.visible === false || node.alpha === 0 || node.skipOutline) return '';
     if (node.type === 'group') {
       const transforms = [];
       if (node.x || node.y) transforms.push(`translate(${node.x || 0} ${node.y || 0})`);
@@ -203,15 +213,37 @@ export function compileVectorDocToSvg(doc, options = {}) {
     }
 
     if (node.type === 'cel') {
-      const clipId = nextId('cel');
-      defs.push(`<clipPath id="${clipId}">${shapeTag(node.base)}</clipPath>`);
-      const baseFill = shapeTag(node.base, ` fill="${compilePaint(node.fill)}"`);
-      const inner = Array.isArray(node.children) && node.children.length
-        ? `<g clip-path="url(#${clipId})">${node.children.map(renderNode).join('')}</g>`
-        : '';
+      let filterAttr = '';
+      if (node.children?.length) {
+        const bounds = shapeBounds(node.base);
+        const radius = node.base.type === 'ellipse' ? Math.hypot(node.base.rx, node.base.ry) : 0;
+        const x = radius ? node.base.cx - radius - 2 : bounds.x - 2;
+        const y = radius ? node.base.cy - radius - 2 : bounds.y - 2;
+        const width = radius ? radius * 2 + 4 : bounds.width + 4;
+        const height = radius ? radius * 2 + 4 : bounds.height + 4;
+        if (![x, y, width, height].every(Number.isFinite)) throw new Error('Invalid cel filter bounds');
+        const filterId = nextId('cel');
+        let previous = 'SourceGraphic';
+        let primitives = '';
+        for (let i = 0; i < node.children.length; i++) {
+          const childId = nextId('celchild');
+          const child = renderNode(node.children[i]);
+          defs.push(`<svg id="${childId}" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}">${child}</svg>`);
+          primitives += `<feImage href="#${childId}" x="${x}" y="${y}" width="${width}" height="${height}" result="child${i}"/>` +
+            `<feComposite in="child${i}" in2="${previous}" operator="atop" result="layer${i}"/>`;
+          previous = `layer${i}`;
+        }
+        defs.push(`<filter id="${filterId}" x="${x}" y="${y}" width="${width}" height="${height}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${primitives}</filter>`);
+        filterAttr = ` filter="url(#${filterId})"`;
+      }
+      // Rotate only the ellipse. The filter's child images use the cel's coordinate system.
+      const fill = ` fill="${compilePaint(node.fill)}"`;
+      const baseFill = filterAttr && node.base.type === 'ellipse' && node.base.rotation
+        ? `<g${filterAttr}>${shapeTag(node.base, fill)}</g>`
+        : shapeTag(node.base, fill + filterAttr);
       const outline = node.outline ? shapeTag(node.base, ` fill="none"${strokeAttrs(node.outline)}`) : '';
       const accents = Array.isArray(node.accents) ? node.accents.map(renderNode).join('') : '';
-      return `<g${opAttr}>${baseFill}${inner}${outline}${accents}</g>`;
+      return `<g${opAttr}>${baseFill}${outline}${accents}</g>`;
     }
 
     if (node.type === 'mask') {
@@ -252,7 +284,7 @@ export function compileVectorDocToSvg(doc, options = {}) {
       '</g>';
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(vw * scale)}" height="${Math.round(vh * scale)}" viewBox="0 0 ${vw} ${vh}">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vw} ${vh}">` +
     (defs.length ? `<defs>${defs.join('')}</defs>` : '') +
     body + debug + '</svg>';
 }

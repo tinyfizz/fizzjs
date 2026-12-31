@@ -22,6 +22,7 @@
     "physics-puzzle": ["pointer"]
   },
   "entryRequires": {
+    "@tinyfizz/fizzjs-vector": { "vector-baking": ["canvas2d", "offscreen-canvas"] },
     "@tinyfizz/fizzjs-rig": { "skeletal-animation": ["canvas2d"] },
     "@tinyfizz/fizzjs-motion": { "paperdoll": ["canvas2d"], "frame-animation": ["canvas2d"] },
     "@tinyfizz/fizzjs-effects": { "trails": ["canvas2d"], "particles": ["canvas2d"], "shockwave": ["canvas2d"] }

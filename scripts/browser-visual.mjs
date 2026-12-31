@@ -103,18 +103,48 @@ export function checkLayout(name, { labels, width, height, fits }) {
   }
 }
 
-export function capture(el) {
+// The tap-game HUD uses two equal Grid2D columns centered on the canvas.
+export function checkTapActionLayout(name, { labels, width }, { boost, reset }) {
+  const findSurface = (text) => {
+    const matches = labels.filter((label) => label.value === text && label.surface);
+    assert.equal(matches.length, 1, name + ' ambiguous action surface ' + text);
+    return matches[0].surface;
+  };
+  const left = findSurface(boost);
+  const right = findSurface(reset);
+  assert.ok(left.right < right.x, name + ' action columns overlap or changed order');
+  assert.equal(Math.round(left.right - left.x), Math.round(right.right - right.x), name + ' action column widths differ');
+  assert.equal(Math.round(left.y), Math.round(right.y), name + ' action columns misaligned');
+  assert.equal(Math.round(left.bottom), Math.round(right.bottom), name + ' action column heights differ');
+  assert.equal(Math.round(left.x + right.right), width, name + ' action columns are not centered');
+}
+
+export async function capture(el) {
+  const width = el.width;
+  const height = el.height;
+  const labels = window.labels;
+  const fits = document.documentElement.scrollWidth <= innerWidth && el.getBoundingClientRect().bottom <= innerHeight + 1;
   const small = document.createElement('canvas');
   small.width = 12;
   small.height = 20;
-  const ctx = small.getContext('2d');
+  const ctx = small.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(el, 0, 0, 12, 20);
+  const png = el.toDataURL();
+  const source = new Image();
+  source.src = png;
+  await source.decode();
+  const intermediate = document.createElement('canvas');
+  intermediate.width = width;
+  intermediate.height = height;
+  const intermediateCtx = intermediate.getContext('2d', { willReadFrequently: true });
+  intermediateCtx.drawImage(source, 0, 0);
+  const pixels = intermediateCtx.getImageData(0, 0, width, height);
+  intermediateCtx.putImageData(pixels, 0, 0);
+  ctx.drawImage(intermediate, 0, 0, 12, 20);
   const data = ctx.getImageData(0, 0, 12, 20).data;
-  const pixels = [];
-  for (let i = 0; i < data.length; i += 4) pixels.push(Math.round((data[i] + data[i + 1] + data[i + 2]) / 3));
+  const pixelValues = [];
+  for (let i = 0; i < data.length; i += 4) pixelValues.push(Math.round((data[i] + data[i + 1] + data[i + 2]) / 3));
   return {
-    pixels, labels: window.labels, width: el.width, height: el.height, png: el.toDataURL(),
-    fits: document.documentElement.scrollWidth <= innerWidth && el.getBoundingClientRect().bottom <= innerHeight + 1,
+    pixels: pixelValues, labels, width, height, png, fits,
   };
 }

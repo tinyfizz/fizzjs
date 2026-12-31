@@ -92,7 +92,9 @@ export function bustForm(options = {}) {
           fill: shadowColor,
           alpha: 0.52,
         },
-        inkStroke({
+      );
+      if (lineWidth !== 0) {
+        children.push(inkStroke({
           points: [
             [innerX, clavY + 3.2, 0.45],
             [(innerX + outerX) * 0.5, clavY + 1.0, 0.95],
@@ -103,8 +105,8 @@ export function bustForm(options = {}) {
           taperEnd: 0.35,
           fill: lineColor,
           alpha: 0.74,
-        }),
-      );
+        }));
+      }
     }
   }
 
@@ -186,7 +188,7 @@ export function bustForm(options = {}) {
             alpha: 0.46,
           },
         ],
-        accents: [
+        accents: lineWidth === 0 ? [] : [
           // Soft tapered lower & inner teardrop arc (never a closed harsh circle!)
           inkStroke({
             points: [
@@ -206,7 +208,7 @@ export function bustForm(options = {}) {
     }
 
     // Subtle cleavage occlusion shadow when bust size is moderate to full
-    if (size >= 0.45) {
+    if (size >= 0.45 && lineWidth !== 0) {
       children.push(inkStroke({
         points: [
           [cleavageX, cy - chestWidth * 0.04, 0.35],
@@ -319,7 +321,7 @@ export function hipPelvisForm(options = {}) {
           fill: { type: 'radial', cx: 0.5, cy: 0.5, r: 0.5, stops: [[0, blushColor, 0.18], [1, blushColor, 0]] },
         },
         // Subtle navel accent
-        inkStroke({
+        ...(lineWidth === 0 ? [] : [inkStroke({
           points: [
             [wx - 1.2, navelY - 2.2, 0.4],
             [wx, navelY + 0.5, 0.9],
@@ -330,7 +332,7 @@ export function hipPelvisForm(options = {}) {
           taperEnd: 0.35,
           fill: lineColor,
           alpha: 0.55,
-        }),
+        })]),
       ],
       accents: [
         { type: 'path', d: sideEdgesD, fill: null, stroke: { color: lineColor, width: lineWidth } },

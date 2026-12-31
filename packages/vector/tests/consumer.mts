@@ -210,3 +210,20 @@ void tool.anchors.grip;
 void box.anchors.topCenter;
 void head.anchors.eyeR;
 void lineSpec.width;
+
+function verifyRequiredInputs() {
+  // @ts-expect-error A cel needs its base.
+  celShape();
+  // @ts-expect-error A stroke needs control points.
+  inkStroke();
+  // @ts-expect-error A hatch needs a shape.
+  hatchRegion();
+  // @ts-expect-error A tone needs a shape.
+  screentoneRegion();
+}
+void verifyRequiredInputs;
+
+// Type-check the committed cleanup diagnostic without creating a runtime resource.
+import type { VectorSpriteOptions } from '@tinyfizz/fizzjs-vector';
+const cleanupOptions: VectorSpriteOptions = { onCleanupError(error) { const committed: true = error.committed; void committed; } };
+void cleanupOptions;

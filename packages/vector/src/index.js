@@ -9,9 +9,13 @@ export { compileVectorDocToSvg } from './renderer-svg.js';
 export { validateVectorDoc } from './validate.js';
 
 /** Create a contract-safe cel-shaded layer node (base fill + interior source-atop shading + outline). */
-export function celShape(options = {}) {
+export function celShape(options) {
+  if (!options?.base) throw new TypeError('celShape requires base');
   return {
     type: 'cel',
+    visible: options.visible,
+    skipOutline: options.skipOutline,
+    outlinePath: options.outlinePath,
     base: options.base,
     fill: options.fill,
     outline: options.outline ?? null,
@@ -22,9 +26,12 @@ export function celShape(options = {}) {
 }
 
 /** Create a variable-width tapered ink stroke node. */
-export function inkStroke(options = {}) {
+export function inkStroke(options) {
+  if (!options?.points) throw new TypeError('inkStroke requires points');
   return {
     type: 'ink',
+    visible: options.visible,
+    stepsPerSeg: options.stepsPerSeg,
     points: options.points || [],
     size: options.size ?? 3.5,
     taperStart: options.taperStart ?? 0.28,
@@ -49,22 +56,27 @@ export function mirrorGroup(axisX, children = []) {
 export function outlineGroup(options = {}) {
   return {
     type: 'group',
+    visible: options.visible,
+    skipOutline: options.skipOutline,
+    mirrorX: options.mirrorX,
     x: options.x,
     y: options.y,
     rotation: options.rotation,
     scaleX: options.scaleX,
     scaleY: options.scaleY,
     alpha: options.alpha,
-    outline: options.outline ?? { color: '$line', width: 1.4 },
+    outline: options.outline === undefined ? { color: '$line', width: 1.4 } : options.outline,
     children: options.children || [],
     creases: options.creases || [],
   };
 }
 
 /** Create a clipped manga parallel or cross-hatching node inside `shape`. */
-export function hatchRegion(options = {}) {
+export function hatchRegion(options) {
+  if (!options?.shape) throw new TypeError('hatchRegion requires shape');
   return {
     type: 'hatch',
+    visible: options.visible,
     shape: options.shape,
     angle: options.angle ?? -45,
     gap: options.gap ?? 4.5,
@@ -79,9 +91,11 @@ export function hatchRegion(options = {}) {
 }
 
 /** Create a manga dot-matrix screentone node clipped to `shape`. */
-export function screentoneRegion(options = {}) {
+export function screentoneRegion(options) {
+  if (!options?.shape) throw new TypeError('screentoneRegion requires shape');
   return {
     type: 'screentone',
+    visible: options.visible,
     shape: options.shape,
     spacing: options.spacing ?? 5.5,
     dotRadius: options.dotRadius,

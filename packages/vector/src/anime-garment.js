@@ -266,7 +266,7 @@ export function pleatedSkirt(options = {}) {
 
   // Pleat fold crease strokes
   const accents = [];
-  for (let i = 1; i < pleats; i++) {
+  for (let i = 1; i < pleats && lineWidth !== 0; i++) {
     accents.push(inkStroke({
       points: [
         [lerp(pleatTops[i][0], pleatBots[i][0], 0.14), lerp(pleatTops[i][1], pleatBots[i][1], 0.14), 0.42],
@@ -402,7 +402,7 @@ export function clothFold(options = {}) {
     children.push({ type: 'path', d: wedgeD, fill: shadowColor, alpha: options.alpha ?? 0.62 });
   }
 
-  children.push(inkStroke({
+  if (lineWidth !== 0) children.push(inkStroke({
     points: [
       [origin[0], origin[1], 0.35],
       [midX, midY, 1.0],

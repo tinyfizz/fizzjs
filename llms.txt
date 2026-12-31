@@ -19,7 +19,7 @@
 ## Character animation
 - [Character art schema](./schemas/character-art.schema.json) and [character check schema](./schemas/character-check.schema.json) define crop rectangles, motion, blink and viewport validation.
 - [Art preparation](./skills/fizzjs/references/character-art.md) and [live texture slots](./skills/fizzjs/references/character-slots.md) cover layered PNGs, pivots, expressions and hats. [Play](https://fizzjs.tinyfizz.com/character-slots/) or run [character acceptance](./skills/fizzjs/scripts/check-character.mjs) with `--entry` for project copies. Configure [motion and slot checks](./skills/fizzjs/assets/character-slots/character-check.json). See the [layer manifest](./skills/fizzjs/assets/character-slots/character-art.json).
-- [Procedural vector art](./skills/fizzjs/references/vector-art.md) covers `@tinyfizz/fizzjs-vector` offscreen baking, palette hot-swaps, `Render -> Inspect -> Refine`, and composition with `Rig2D` and `SpriteParticlePool`.
+- [Procedural vector art](./skills/fizzjs/references/vector-art.md) covers `@tinyfizz/fizzjs-vector`, standalone SVG, offscreen Canvas 2D requirements, handle ownership, part reuse and visual checks. Chrome pixels and headless structure are verified separately.
 - [Rig authoring](./skills/fizzjs/references/character-animation.md) includes layer naming, clip timing and verification.
 - [Rig manifest schema](./schemas/rig-manifest.schema.json) and [animation clip schema](./schemas/animation-clip.schema.json) use JSON Schema draft 7.
 - [Manifest](./skills/fizzjs/assets/character.json) and [clip](./skills/fizzjs/assets/nod.json) are validated with the [authoring CLI](./skills/fizzjs/scripts/validate-rig.mjs).

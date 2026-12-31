@@ -2,14 +2,17 @@
 // Layer 1 Safe-Subset Canvas 2D Offscreen Baker & VectorSprite integration.
 // Strictly FizzJS contract-compliant: ZERO DOM, ZERO Path2D, ZERO ctx.clip(), ZERO roundRect.
 
+import { assertVectorDoc } from './validate.js';
 import { Sprite } from 'fizzjs/2d';
-import { parseSvgPath, traceParsedPath, computeParsedBounds } from './path-parser.js';
+import { parseSvgPath, parseSvgPathForCanvas, traceParsedPath, computeParsedBounds } from './path-parser.js';
 import { buildInkPolygon, traceInkPolygon } from './ink-ribbon.js';
 import { computeShapeHatchSegments, buildScreentoneDots } from './hatching.js';
 
 function hexToRgba(color, alpha = 1) {
   if (alpha >= 1) return color;
-  if (typeof color !== 'string' || !color.startsWith('#')) return color;
+  if (!/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(color)) {
+    throw new Error('Gradient stop opacity requires an RGB hex color');
+  }
   let hex = color.slice(1);
   if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
   const r = parseInt(hex.slice(0, 2), 16);
@@ -40,7 +43,7 @@ function mulMatrix(m1, m2) {
   ];
 }
 
-function buildPaint(ctx, paint, bounds, palette) {
+function buildPaint(ctx, paint, bounds, palette, recording) {
   if (!paint) return null;
   if (typeof paint === 'string') return resolveColorToken(paint, palette);
   if (paint.type === 'linear') {
@@ -69,8 +72,11 @@ function buildPaint(ctx, paint, bounds, palette) {
       }
       return grad;
     }
-    const first = paint.stops && paint.stops[0];
-    return first ? resolveColorToken(first[1], palette) : null;
+    if (recording && Array.isArray(ctx.ops)) {
+      ctx.ops.push({ op: 'radialGradient', args: [paint, bounds] });
+      return paint;
+    }
+    throw new Error('Missing createRadialGradient');
   }
   return null;
 }
@@ -81,12 +87,22 @@ function traceEllipse(ctx, cx, cy, rx, ry, rotation) {
     ctx.ellipse(cx, cy, rx, ry, rotation || 0, 0, Math.PI * 2);
   } else {
     ctx.save();
-    ctx.translate(cx, cy);
-    if (rotation) ctx.rotate(rotation);
-    ctx.scale(rx, ry);
-    ctx.arc(0, 0, 1, 0, Math.PI * 2);
-    ctx.restore();
+    try {
+      ctx.translate(cx, cy);
+      if (rotation) ctx.rotate(rotation);
+      ctx.scale(rx, ry);
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    } finally {
+      ctx.restore();
+    }
   }
+}
+
+function canvasPathCommands(ctx, path, parsed = parseSvgPath(path)) {
+  const nativeEllipse = typeof ctx.ellipse === 'function';
+  const transformedArc = ['arc', 'save', 'restore', 'translate', 'rotate', 'scale']
+    .every((method) => typeof ctx[method] === 'function');
+  return /[Aa]/.test(path) && (nativeEllipse || transformedArc) ? parseSvgPathForCanvas(path) : parsed;
 }
 
 function traceShape(ctx, shape) {
@@ -100,7 +116,7 @@ function traceShape(ctx, shape) {
     };
   }
   const parsed = parseSvgPath(shape.d);
-  traceParsedPath(ctx, parsed);
+  traceParsedPath(ctx, canvasPathCommands(ctx, shape.d, parsed));
   return computeParsedBounds(parsed);
 }
 
@@ -118,10 +134,10 @@ function applyStroke(ctx, strokeSpec, palette) {
   ctx.stroke();
 }
 
-function drawShapeFillAndStroke(ctx, node, palette) {
+function drawShapeFillAndStroke(ctx, node, palette, recording) {
   const bounds = traceShape(ctx, node);
   if (node.fill) {
-    const paint = buildPaint(ctx, node.fill, bounds, palette);
+    const paint = buildPaint(ctx, node.fill, bounds, palette, recording);
     if (paint) {
       ctx.fillStyle = paint;
       ctx.fill();
@@ -171,20 +187,19 @@ function drawHatchNode(ctx, node, palette) {
   }
 }
 
-function drawScreentoneDots(ctx, node, bounds, palette) {
-  const dots = buildScreentoneDots(bounds, node);
-  if (dots.length === 0) return;
+function drawScreentoneDots(ctx, node, dots, palette) {
+  ctx.beginPath();
   ctx.fillStyle = resolveColorToken(node.color || node.fill || '#111111', palette);
   for (let i = 0; i < dots.length; i++) {
     const dot = dots[i];
-    ctx.beginPath();
+    ctx.moveTo(dot[0] + dot[2], dot[1]);
     ctx.arc(dot[0], dot[1], dot[2], 0, Math.PI * 2);
-    ctx.fill();
   }
+  ctx.fill();
 }
 
 function drawOutlinePass(ctx, node, strokeSpec, palette) {
-  if (!node || node.visible === false || node.skipOutline) return;
+  if (!node || node.visible === false || node.alpha === 0 || node.skipOutline) return;
   ctx.save();
   try {
     if (node.type === 'group') {
@@ -197,10 +212,13 @@ function drawOutlinePass(ctx, node, strokeSpec, palette) {
       if (node.mirrorX !== undefined) {
         for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
         ctx.save();
-        ctx.translate(node.mirrorX * 2, 0);
-        ctx.scale(-1, 1);
-        for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
-        ctx.restore();
+        try {
+          ctx.translate(node.mirrorX * 2, 0);
+          ctx.scale(-1, 1);
+          for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
+        } finally {
+          ctx.restore();
+        }
       } else {
         for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
       }
@@ -208,7 +226,7 @@ function drawOutlinePass(ctx, node, strokeSpec, palette) {
     }
     if (node.type === 'cel' && node.base) {
       if (node.outlinePath) {
-        traceParsedPath(ctx, parseSvgPath(node.outlinePath));
+        traceParsedPath(ctx, canvasPathCommands(ctx, node.outlinePath));
       } else {
         traceShape(ctx, node.base);
       }
@@ -217,7 +235,7 @@ function drawOutlinePass(ctx, node, strokeSpec, palette) {
     }
     if ((node.type === 'path' || node.type === 'ellipse') && node.fill) {
       if (node.outlinePath) {
-        traceParsedPath(ctx, parseSvgPath(node.outlinePath));
+        traceParsedPath(ctx, canvasPathCommands(ctx, node.outlinePath));
       } else {
         traceShape(ctx, node);
       }
@@ -228,15 +246,29 @@ function drawOutlinePass(ctx, node, strokeSpec, palette) {
   }
 }
 
-function drawNode(ctx, node, state, matrix) {
+function setComposite(ctx, mode) {
+  ctx.globalCompositeOperation = mode;
+  if (ctx.globalCompositeOperation !== mode) throw new Error('Unsupported composite mode ' + mode);
+}
+
+function prepare(ctx, width, height, matrix) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  setComposite(ctx, 'source-over');
+  ctx.clearRect(0, 0, width, height);
+  ctx.setTransform(...matrix);
+}
+
+function drawNode(ctx, node, state, matrix, path) {
   if (!node || node.visible === false) return;
-  const { palette, width, height, acquireScratch, releaseScratch } = state;
+  if (node.alpha === 0) return;
+  const { palette, width, height, recording, pool, allocate } = state;
 
   ctx.save();
   try {
     if (node.alpha !== undefined && node.alpha < 1) ctx.globalAlpha *= node.alpha;
 
-    if (node.type === 'group') {
+    if (node.type === 'group' && !(node.alpha < 1)) {
       let localMatrix = matrix;
       if (node.x || node.y) {
         ctx.translate(node.x || 0, node.y || 0);
@@ -274,20 +306,23 @@ function drawNode(ctx, node, state, matrix) {
             }
           }
         }
-        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, mat);
+        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, mat, `${path}.children[${i}]`);
         if (creases) {
-          for (let i = 0; i < creases.length; i++) drawNode(ctx, creases[i], state, mat);
+          for (let i = 0; i < creases.length; i++) drawNode(ctx, creases[i], state, mat, `${path}.creases[${i}]`);
         }
       };
 
       if (node.mirrorX !== undefined) {
         runGroupContent(localMatrix);
         ctx.save();
-        ctx.translate(node.mirrorX * 2, 0);
-        ctx.scale(-1, 1);
-        const mirrorMatrix = mulMatrix(localMatrix, [-1, 0, 0, 1, node.mirrorX * 2, 0]);
-        runGroupContent(mirrorMatrix);
-        ctx.restore();
+        try {
+          ctx.translate(node.mirrorX * 2, 0);
+          ctx.scale(-1, 1);
+          const mirrorMatrix = mulMatrix(localMatrix, [-1, 0, 0, 1, node.mirrorX * 2, 0]);
+          runGroupContent(mirrorMatrix);
+        } finally {
+          ctx.restore();
+        }
       } else {
         runGroupContent(localMatrix);
       }
@@ -295,7 +330,7 @@ function drawNode(ctx, node, state, matrix) {
     }
 
     if (node.type === 'path' || node.type === 'ellipse') {
-      drawShapeFillAndStroke(ctx, node, palette);
+      drawShapeFillAndStroke(ctx, node, palette, recording);
       return;
     }
 
@@ -316,7 +351,7 @@ function drawNode(ctx, node, state, matrix) {
           if (py > maxY) maxY = py;
         }
         const bounds = { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
-        ctx.fillStyle = buildPaint(ctx, node.fill || '$line', bounds, palette);
+        ctx.fillStyle = buildPaint(ctx, node.fill || '$line', bounds, palette, recording);
         ctx.fill();
       }
       return;
@@ -327,246 +362,315 @@ function drawNode(ctx, node, state, matrix) {
       return;
     }
 
-    if (node.type === 'screentone') {
-      const scratch = acquireScratch();
-      if (!scratch) {
-        const bounds = traceShape(ctx, node.shape);
-        drawScreentoneDots(ctx, node, bounds, palette);
-        return;
-      }
-      const sctx = scratch.ctx;
-      sctx.save();
-      try {
-        sctx.setTransform(1, 0, 0, 1, 0, 0);
-        sctx.globalCompositeOperation = 'source-over';
-        sctx.clearRect(0, 0, width, height);
-        sctx.setTransform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
-
+    // Each active isolation level owns a distinct, full-size surface.
+    const scratch = pool.pop() ?? allocate('scratch');
+    const sctx = scratch.ctx;
+    const drawList = (key) => {
+      const nodes = node[key] ?? [];
+      for (let i = 0; i < nodes.length; i++) drawNode(sctx, nodes[i], state, matrix, `${path}.${key}[${i}]`);
+    };
+    sctx.save();
+    try {
+      prepare(sctx, width, height, matrix);
+      if (node.type === 'group') {
+        drawNode(sctx, { ...node, alpha: 1 }, state, matrix, path);
+      } else if (node.type === 'screentone') {
         const bounds = traceShape(sctx, node.shape);
+        const dots = buildScreentoneDots(bounds, node);
+        if (!dots.length) {
+          pool.push(scratch);
+          return;
+        }
         sctx.fillStyle = '#000000';
         sctx.fill();
-        sctx.globalCompositeOperation = 'source-in';
-        drawScreentoneDots(sctx, node, bounds, palette);
-      } finally {
-        sctx.restore();
-      }
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(scratch.canvas, 0, 0);
-      ctx.restore();
-      releaseScratch(scratch);
-      return;
-    }
-
-    if (node.type === 'cel') {
-      const scratch = acquireScratch();
-      if (!scratch) {
-        // Safe fallback when host lacks createOffscreenCanvas (never calls ctx.clip())
-        const bounds = traceShape(ctx, node.base);
-        if (node.fill) {
-          ctx.fillStyle = buildPaint(ctx, node.fill, bounds, palette);
-          ctx.fill();
-        }
-        if (node.outline) {
-          traceShape(ctx, node.base);
-          applyStroke(ctx, node.outline, palette);
-        }
-        if (Array.isArray(node.accents)) {
-          for (let i = 0; i < node.accents.length; i++) drawNode(ctx, node.accents[i], state, matrix);
-        }
-        return;
-      }
-      const sctx = scratch.ctx;
-      sctx.save();
-      try {
-        sctx.setTransform(1, 0, 0, 1, 0, 0);
-        sctx.globalCompositeOperation = 'source-over';
-        sctx.clearRect(0, 0, width, height);
-        sctx.setTransform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
-
+        setComposite(sctx, 'source-in');
+        drawScreentoneDots(sctx, node, dots, palette);
+      } else if (node.type === 'cel') {
         const bounds = traceShape(sctx, node.base);
         if (node.fill) {
-          sctx.fillStyle = buildPaint(sctx, node.fill, bounds, palette);
+          sctx.fillStyle = buildPaint(sctx, node.fill, bounds, palette, recording);
           sctx.fill();
         }
-        if (Array.isArray(node.children) && node.children.length > 0) {
-          sctx.globalCompositeOperation = 'source-atop';
-          for (let i = 0; i < node.children.length; i++) drawNode(sctx, node.children[i], state, matrix);
-          sctx.globalCompositeOperation = 'source-over';
+        if (node.children?.length) {
+          setComposite(sctx, 'source-atop');
+          drawList('children');
+          setComposite(sctx, 'source-over');
         }
         if (node.outline) {
           traceShape(sctx, node.base);
           applyStroke(sctx, node.outline, palette);
         }
-        if (Array.isArray(node.accents)) {
-          for (let i = 0; i < node.accents.length; i++) drawNode(sctx, node.accents[i], state, matrix);
-        }
-      } finally {
-        sctx.restore();
-      }
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(scratch.canvas, 0, 0);
-      ctx.restore();
-      releaseScratch(scratch);
-      return;
-    }
-
-    if (node.type === 'mask') {
-      const scratch = acquireScratch();
-      if (!scratch) {
-        for (let i = 0; i < (node.children || []).length; i++) drawNode(ctx, node.children[i], state, matrix);
-        return;
-      }
-      const sctx = scratch.ctx;
-      sctx.save();
-      try {
-        sctx.setTransform(1, 0, 0, 1, 0, 0);
-        sctx.globalCompositeOperation = 'source-over';
-        sctx.clearRect(0, 0, width, height);
-        sctx.setTransform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
-
-        for (let i = 0; i < (node.children || []).length; i++) drawNode(sctx, node.children[i], state, matrix);
-
-        sctx.globalCompositeOperation = 'destination-in';
+        drawList('accents');
+      } else {
+        drawList('children');
+        setComposite(sctx, 'destination-in');
         traceShape(sctx, node.mask);
         sctx.fillStyle = '#000000';
         sctx.fill();
-      } finally {
-        sctx.restore();
       }
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(scratch.canvas, 0, 0);
-      ctx.restore();
-      releaseScratch(scratch);
+    } finally {
+      sctx.restore();
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(scratch.canvas, 0, 0);
+    pool.push(scratch);
+  } catch (cause) {
+    throw new Error(`Vector draw ${path}: ${cause?.message ?? cause}`, { cause });
   } finally {
     ctx.restore();
   }
 }
 
-/**
- * Bake a Layer 1 VectorDoc onto an offscreen canvas using `host.createOffscreenCanvas(w, h)`.
- * Uses a reusable scratch pool and disposes scratch buffers immediately after baking.
- */
-export function bakeVectorDoc(host, doc, options = {}) {
-  if (!host || typeof host.createOffscreenCanvas !== 'function') {
-    throw new Error('FizzJS Vector: bakeVectorDoc requires host.createOffscreenCanvas(width, height)');
+function release(canvas) {
+  const errors = [];
+  try { canvas.width = 0; } catch (error) { errors.push(error); }
+  try { canvas.height = 0; } catch (error) { errors.push(error); }
+  if (errors.length) throw new AggregateError(errors, 'Vector canvas release failed', { cause: errors[0] });
+}
+
+function releaseAll(canvases, errors) {
+  for (const canvas of canvases) {
+    try { release(canvas); } catch (error) { errors.push(error); }
   }
-  const scale = Number.isFinite(options.scale) && options.scale > 0 ? options.scale : 2;
-  const viewBox = Array.isArray(doc?.viewBox) ? doc.viewBox : [220, 220];
-  const designWidth = Math.max(1, Number(viewBox[0]) || 220);
-  const designHeight = Math.max(1, Number(viewBox[1]) || 220);
+}
+
+function failure(primary, errors, message) {
+  if (!errors.length) return primary;
+  return new AggregateError([primary, ...errors], message, { cause: primary });
+}
+
+
+function surface(canvas, width, height) {
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  if (canvas.width !== width || canvas.height !== height) throw new Error('Invalid canvas dimensions');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Missing 2d context');
+  return { canvas, ctx };
+}
+
+function bake(host, doc, options, live) {
+  assertVectorDoc(doc, options);
+  if (typeof host?.createOffscreenCanvas !== 'function') {
+    throw new Error('Vector bake requires host.createOffscreenCanvas(width, height)');
+  }
+  const scale = options.scale ?? 2;
+  const [designWidth, designHeight] = doc.viewBox;
   const width = Math.max(1, Math.round(designWidth * scale));
   const height = Math.max(1, Math.round(designHeight * scale));
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)) throw new Error('Invalid bake dimensions');
+  const owned = new Set();
+  const allocate = (stage) => {
+    try {
+      const canvas = host.createOffscreenCanvas(width, height);
+      if (!canvas || typeof canvas !== 'object' || canvas === live || canvas === options.targetCanvas || owned.has(canvas)) {
+        throw new Error('Missing or aliased offscreen canvas');
+      }
+      owned.add(canvas);
+      return surface(canvas, width, height);
+    } catch (cause) {
+      throw new Error(`Vector ${stage}: ${cause?.message ?? cause}`, { cause });
+    }
+  };
 
-  const targetCanvas = options.targetCanvas || host.createOffscreenCanvas(width, height);
-  if (!targetCanvas || typeof targetCanvas.getContext !== 'function') {
-    throw new Error('FizzJS Vector: host.createOffscreenCanvas returned an invalid canvas');
+  let result;
+  let failed = false;
+  let primary;
+  try {
+    const { canvas, ctx } = options.targetCanvas != null
+      ? surface(options.targetCanvas, width, height)
+      : allocate('target');
+    const palette = { ...doc.palette, ...options.paletteOverrides };
+    const recording = typeof host.simulateTap === 'function' && Array.isArray(host.ctx?.ops);
+    const state = { palette, width, height, recording, allocate, pool: [] };
+    const matrix = [scale, 0, 0, scale, 0, 0];
+    ctx.save();
+    try {
+      prepare(ctx, width, height, matrix);
+      for (let i = 0; i < doc.layers.length; i++) {
+        drawNode(ctx, doc.layers[i], state, matrix, `layers[${i}]`);
+      }
+    } finally {
+      ctx.restore();
+    }
+    const pivot = doc.pivot ?? [designWidth / 2, designHeight / 2];
+    let owner = owned.has(canvas);
+    result = {
+      canvas,
+      width,
+      height,
+      designWidth,
+      designHeight,
+      anchor: [pivot[0] / designWidth, pivot[1] / designHeight],
+      dispose() {
+        if (!owner) return;
+        owner = false;
+        release(canvas);
+      },
+    };
+    owned.delete(canvas);
+  } catch (error) {
+    failed = true;
+    primary = error;
   }
-  if (targetCanvas.width !== width) targetCanvas.width = width;
-  if (targetCanvas.height !== height) targetCanvas.height = height;
+  const errors = [];
+  releaseAll(owned, errors);
+  if (failed || errors.length) {
+    if (result && result.canvas !== options.targetCanvas) {
+      try { result.dispose(); } catch (error) { errors.push(error); }
+    }
+    if (failed) throw failure(primary, errors, 'Vector bake and cleanup failed');
+    throw new AggregateError(errors, 'Vector bake cleanup failed', { cause: errors[0] });
+  }
+  return result;
+}
 
-  const ctx = targetCanvas.getContext('2d');
-  if (!ctx) throw new Error('FizzJS Vector: failed to acquire 2d context for offscreen vector bake');
+export function bakeVectorDoc(host, doc, options = {}) {
+  return bake(host, doc, options);
+}
 
-  const pool = [];
-  const acquireScratch = () => {
-    if (pool.length > 0) return pool.pop();
-    const canvas = host.createOffscreenCanvas(width, height);
-    if (!canvas || typeof canvas.getContext !== 'function') return null;
-    const scratchCtx = canvas.getContext('2d');
-    return scratchCtx ? { canvas, ctx: scratchCtx } : null;
-  };
-  const releaseScratch = (item) => {
-    if (item) pool.push(item);
-  };
-
-  const palette = { ...(doc?.palette || {}), ...(options.paletteOverrides || {}) };
-  const baseMatrix = [scale, 0, 0, scale, 0, 0];
-
+// A single copy replaces transparent pixels too. Keep a backup for late write failures.
+function copyFrame(ctx, source) {
   ctx.save();
   try {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, width, height);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    const state = { palette, width, height, acquireScratch, releaseScratch };
-    const layers = Array.isArray(doc?.layers) ? doc.layers : [];
-    for (let i = 0; i < layers.length; i++) {
-      drawNode(ctx, layers[i], state, baseMatrix);
-    }
+    ctx.globalAlpha = 1;
+    setComposite(ctx, 'copy');
+    ctx.drawImage(source, 0, 0);
   } finally {
     ctx.restore();
-    for (let i = 0; i < pool.length; i++) {
-      pool[i].canvas.width = 0;
-      pool[i].canvas.height = 0;
-    }
-    pool.length = 0;
   }
-
-  const pivot = Array.isArray(doc?.pivot) && doc.pivot.length === 2
-    ? doc.pivot
-    : [designWidth * 0.5, designHeight * 0.5];
-
-  return {
-    canvas: targetCanvas,
-    width,
-    height,
-    designWidth,
-    designHeight,
-    anchor: [pivot[0] / designWidth, pivot[1] / designHeight],
-    dispose() {
-      targetCanvas.width = 0;
-      targetCanvas.height = 0;
-    },
-  };
 }
 
-/**
- * Bake a VectorDoc into a ready-to-attach FizzJS `Sprite` with normalized anchor from `doc.pivot`,
- * plus `.rebake(nextDocOrOverrides)` for runtime palette/expression swaps and `.dispose()`.
- */
+function commitFrame(host, live, staged) {
+  const backup = host.createOffscreenCanvas(live.width, live.height);
+  if (!backup || typeof backup !== 'object' || backup === live || backup === staged) throw new Error('Invalid backup canvas');
+  try {
+    const { ctx } = surface(backup, live.width, live.height);
+    copyFrame(ctx, live);
+    const target = live.getContext('2d');
+    if (!target) throw new Error('Missing 2d context');
+    try {
+      copyFrame(target, staged);
+    } catch (cause) {
+      try {
+        copyFrame(target, backup);
+      } catch (rollback) {
+        throw new AggregateError([cause, rollback], 'Vector rollback failed: ' + (cause?.message ?? cause), { cause });
+      }
+      throw cause;
+    }
+    return backup;
+  } catch (cause) {
+    const errors = [];
+    releaseAll([backup], errors);
+    throw failure(cause, errors, 'Vector commit and cleanup failed');
+  }
+}
+
+function borrowedView(baked) {
+  return { ...baked, anchor: [...baked.anchor], dispose() {} };
+}
+
 export function createVectorSprite(host, doc, options = {}) {
-  let currentDoc = doc;
-  let currentOverrides = options.paletteOverrides || null;
-  const scale = Number.isFinite(options.scale) && options.scale > 0 ? options.scale : 2;
-  let baked = bakeVectorDoc(host, currentDoc, { scale, paletteOverrides: currentOverrides });
-
-  const sprite = new Sprite({
-    texture: baked.canvas,
-    width: options.width ?? baked.designWidth,
-    height: options.height ?? baked.designHeight,
-    anchor: options.anchor ?? baked.anchor,
-    x: options.x || 0,
-    y: options.y || 0,
-    zIndex: options.zIndex || 0,
-    interactive: options.interactive ?? false,
-  });
-
+  const { scale, width, height, anchor } = options;
+  if (options.onCleanupError !== undefined && typeof options.onCleanupError !== 'function') {
+    throw new TypeError('onCleanupError must be a function');
+  }
+  let paletteOverrides = options.paletteOverrides;
+  let owner = bake(host, doc, { scale, paletteOverrides });
+  let view = borrowedView(owner);
+  let disposed = false;
+  let busy = false;
+  let sprite;
+  try {
+    sprite = new Sprite({
+      texture: owner.canvas,
+      width: width ?? owner.designWidth,
+      height: height ?? owner.designHeight,
+      anchor: anchor ?? owner.anchor,
+      x: options.x ?? 0,
+      y: options.y ?? 0,
+      zIndex: options.zIndex ?? 0,
+      interactive: options.interactive ?? false,
+    });
+  } catch (cause) {
+    const errors = [];
+    try { owner.dispose(); } catch (error) { errors.push(error); }
+    throw failure(cause, errors, 'Vector sprite creation and cleanup failed');
+  }
   return {
     sprite,
     get baked() {
-      return baked;
+      return view;
     },
     rebake(nextOptions = {}) {
-      if (nextOptions.doc) currentDoc = nextOptions.doc;
-      if (nextOptions.paletteOverrides !== undefined) currentOverrides = nextOptions.paletteOverrides;
-      baked = bakeVectorDoc(host, currentDoc, {
-        scale,
-        paletteOverrides: currentOverrides,
-        targetCanvas: baked.canvas,
-      });
-      sprite.texture = baked.canvas;
-      if (options.width === undefined) sprite.width = baked.designWidth;
-      if (options.height === undefined) sprite.height = baked.designHeight;
-      if (options.anchor === undefined) sprite.anchor = baked.anchor;
-      return baked;
+      if (disposed) throw new Error('Vector sprite is disposed');
+      if (busy) throw new Error('Vector rebake in progress');
+      busy = true;
+      try {
+        let staged;
+        let backup;
+        let oldOwner;
+        let committed = false;
+        let failed = false;
+        let primary;
+        let result;
+        try {
+          const { doc: nextDoc = doc, paletteOverrides: nextPalette = paletteOverrides } = nextOptions;
+          staged = bake(host, nextDoc, { scale, paletteOverrides: nextPalette }, owner.canvas);
+          if (owner.width === staged.width && owner.height === staged.height) {
+            backup = commitFrame(host, owner.canvas, staged.canvas);
+            owner = { ...staged, canvas: owner.canvas, dispose: owner.dispose };
+          } else {
+            oldOwner = owner;
+            owner = staged;
+            staged = null;
+          }
+          doc = nextDoc;
+          paletteOverrides = nextPalette;
+          sprite.texture = owner.canvas;
+          if (width === undefined) sprite.width = owner.designWidth;
+          if (height === undefined) sprite.height = owner.designHeight;
+          if (anchor === undefined) sprite.anchor = owner.anchor;
+          view = borrowedView(owner);
+          result = view;
+          committed = true;
+        } catch (error) {
+          failed = true;
+          primary = error;
+        }
+        const errors = [];
+        if (backup) releaseAll([backup], errors);
+        if (staged) {
+          try { staged.dispose(); } catch (error) { errors.push(error); }
+        }
+        if (oldOwner) {
+          try { oldOwner.dispose(); } catch (error) { errors.push(error); }
+        }
+        if (failed) throw failure(primary, errors, 'Vector rebake and cleanup failed');
+        if (errors.length) {
+          const error = new AggregateError(errors, 'Vector rebake committed with cleanup failures', { cause: errors[0] });
+          error.committed = committed;
+          if (options.onCleanupError) {
+            try { options.onCleanupError(error); } catch (cause) {
+              const reported = new AggregateError([error, cause], 'Vector cleanup error callback failed', { cause });
+              reported.committed = true;
+              throw reported;
+            }
+          } else throw error;
+        }
+        return result;
+      } finally {
+        busy = false;
+      }
     },
     dispose() {
-      baked.dispose();
+      if (disposed) return;
+      if (busy) throw new Error('Vector rebake in progress');
+      disposed = true;
       sprite.texture = null;
+      owner.dispose();
     },
   };
 }

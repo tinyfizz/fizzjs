@@ -85,6 +85,7 @@ export interface InkNode {
   visible?: boolean;
 }
 
+/** Children composite in order within the base fill alpha. A missing or transparent fill hides children; outlines and accents are separate. */
 export interface CelNode {
   type: 'cel';
   base: VectorShapeNode;
@@ -176,6 +177,7 @@ export interface ParsedBounds {
 export interface BakeOptions {
   scale?: number;
   paletteOverrides?: Record<string, string> | null;
+  /** Borrowed for exclusive writing. Disposal leaves this surface intact. */
   targetCanvas?: OffscreenCanvasLike;
 }
 
@@ -189,7 +191,16 @@ export interface BakedVector {
   dispose(): void;
 }
 
+/** Cleanup failures after a successful rebake carry committed: true. */
+export interface VectorCleanupError extends Error {
+  errors: unknown[];
+  cause?: unknown;
+  committed: true;
+}
+
 export interface VectorSpriteOptions {
+  /** Reports cleanup failures after commit. Reentrant rebake and dispose throw. If omitted, rebake throws the committed error. */
+  onCleanupError?: (error: VectorCleanupError) => void;
   scale?: number;
   paletteOverrides?: Record<string, string> | null;
   width?: number;
@@ -208,7 +219,9 @@ export interface RebakeOptions {
 
 export interface VectorSpriteHandle {
   sprite: Sprite;
+  /** Borrowed view. Only the handle may release the texture. */
   readonly baked: BakedVector;
+  /** Returns a borrowed view. A thrown cleanup error with committed: true means the new result was committed. Copy and rollback failures may leave pixels invalid. */
   rebake(nextOptions?: RebakeOptions): BakedVector;
   dispose(): void;
 }
@@ -239,6 +252,7 @@ export interface ValidationResult {
   issues: ValidationIssue[];
 }
 
+/** Normalizes arcs to cubic segments; Canvas baking uses native elliptical arcs when possible. */
 export function parseSvgPath(d: string): Array<Array<string | number>>;
 export function traceParsedPath(ctx: unknown, commands: Array<Array<string | number>>): void;
 export function computeParsedBounds(commands: Array<Array<string | number>>): ParsedBounds;
@@ -268,12 +282,12 @@ export function createVectorSprite(host: HostAdapter, doc: VectorDoc, options?: 
 export function compileVectorDocToSvg(doc: VectorDoc, options?: SvgCompileOptions): string;
 export function validateVectorDoc(doc: unknown, options?: { paletteOverrides?: Record<string, string> }): ValidationResult;
 
-export function celShape(options?: Omit<CelNode, 'type'>): CelNode;
-export function inkStroke(options?: Omit<InkNode, 'type'>): InkNode;
+export function celShape(options: Omit<CelNode, 'type'>): CelNode;
+export function inkStroke(options: Omit<InkNode, 'type'>): InkNode;
 export function mirrorGroup(axisX: number, children?: VectorNode[]): GroupNode;
 export function outlineGroup(options?: Omit<GroupNode, 'type'>): GroupNode;
-export function hatchRegion(options?: Omit<HatchNode, 'type'>): HatchNode;
-export function screentoneRegion(options?: Omit<ScreentoneNode, 'type'>): ScreentoneNode;
+export function hatchRegion(options: Omit<HatchNode, 'type'>): HatchNode;
+export function screentoneRegion(options: Omit<ScreentoneNode, 'type'>): ScreentoneNode;
 export function softGlow(options?: {
   cx?: number;
   cy?: number;

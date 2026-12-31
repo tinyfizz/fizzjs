@@ -200,8 +200,7 @@
           "entry": "@tinyfizz/fizzjs-vector",
           "hosts": [
             "web",
-            "headless",
-            "minigame"
+            "headless"
           ],
           "capabilities": [
             "vector-baking",
@@ -220,8 +219,7 @@
           "entry": "@tinyfizz/fizzjs-vector/organic",
           "hosts": [
             "web",
-            "headless",
-            "minigame"
+            "headless"
           ],
           "capabilities": [
             "vector-organic",
@@ -240,8 +238,7 @@
           "entry": "@tinyfizz/fizzjs-vector/anime",
           "hosts": [
             "web",
-            "headless",
-            "minigame"
+            "headless"
           ],
           "capabilities": [
             "vector-anime",
@@ -260,8 +257,7 @@
           "entry": "@tinyfizz/fizzjs-vector/nature",
           "hosts": [
             "web",
-            "headless",
-            "minigame"
+            "headless"
           ],
           "capabilities": [
             "vector-nature"
@@ -279,8 +275,7 @@
           "entry": "@tinyfizz/fizzjs-vector/props",
           "hosts": [
             "web",
-            "headless",
-            "minigame"
+            "headless"
           ],
           "capabilities": [
             "vector-props",
@@ -299,8 +294,7 @@
           "entry": "@tinyfizz/fizzjs-vector/fx",
           "hosts": [
             "web",
-            "headless",
-            "minigame"
+            "headless"
           ],
           "capabilities": [
             "vector-fx",

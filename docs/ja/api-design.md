@@ -158,6 +158,12 @@ juice.combo(count, { x, y });
 
 [アーキテクチャ](./architecture.md)
 
+### Vector のベイク
+
+セル塗り、フラットな絵、線画で同じ VectorDoc の配置を使えます。グループ全体を描いた後に不透明度を一度だけ適用します。半透明グループ、マスク、cel、網点には処理中の階層ごとに一時描画面が必要です。celShape には base、inkStroke には points、hatchRegion と screentoneRegion には shape を渡します。不正なパスやグラデーションの色停止点は描画前に拒否されます。
+
+Chrome で画素、headless で構造を確認しました。各環境でオフスクリーン合成、グラデーション、コピーを検証してください。借用した targetCanvas の内容はベイク時に消去される場合があります。テクスチャを所有するのはハンドルだけです。使用後に解放してください。同じサイズで再ベイクするとキャンバスが維持されるため、確実なコピーと復元が必要です。解放後は更新できません。
+
 ## 6. 2D キャラクターアニメーション
 
 `@tinyfizz/fizzjs-rig` · [2D キャラクターアニメーション](./character-animation.md)
@@ -166,3 +172,9 @@ juice.combo(count, { x, y });
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
+
+
+cel の子要素はベース塗りの既存 alpha 内で順に合成され、塗りがないか透明なら表示されません。輪郭とアクセントは別に描画します。SVG の内部フィルターは対象環境で確認し、幾何学的なクリップには明示的な mask を使います。輪郭幅 0 では対象線を省略します。SVG 円弧フラグは 0 または 1 で、特殊な ID 接頭辞はエンコードされます。rebake 確定後の後片付けエラーは committed: true の AggregateError として onCleanupError に渡され、コールバックがないか失敗した場合は送出されます。コピーと復元が共に失敗するとピクセルは無効になり得ます。 onCleanupError 中に同じハンドルの rebake や dispose を呼ぶと例外になります。呼び出し終了まで待ってください。ES2020 型は errors と cause を構造的に公開し、実行時は AggregateError を使います。円弧演算のオーバーフローは割り当て前に拒否します。
+
+
+Canvas は SVG の楕円弧を利用可能なネイティブ ellipse または変換した arc で描画し、両方がない場合は従来の三次曲線近似を維持します。従来の三次曲線近似と比べて境界や線のピクセルが変わる場合があります。parseSvgPath は引き続き正規化された三次曲線コマンドを返し、SVG は元のパスを保持します。

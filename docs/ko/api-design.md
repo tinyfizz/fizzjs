@@ -158,6 +158,12 @@ juice.combo(count, { x, y });
 
 [아키텍처](./architecture.md)
 
+### Vector 베이킹
+
+셀 채색, 플랫 디자인, 선화는 같은 VectorDoc 배치를 사용할 수 있습니다. 그룹 전체를 그린 뒤 불투명도를 한 번 적용합니다. 반투명 그룹, 마스크, cel, 망점은 활성 단계마다 임시 표면이 필요합니다. celShape에는 base, inkStroke에는 points, hatchRegion과 screentoneRegion에는 shape를 전달합니다. 잘못된 경로와 그라디언트 색상 정지점은 그리기 전에 거부됩니다.
+
+Chrome에서는 픽셀을, headless에서는 구조를 확인했습니다. 대상별로 오프스크린 합성, 그라디언트, 복사를 검증하세요. 빌린 targetCanvas는 베이킹 중에 지워질 수 있습니다. 핸들만 스프라이트 텍스처를 소유합니다. 사용 후 핸들을 해제하세요. 같은 크기로 다시 구우면 캔버스가 유지되므로 안정적인 복사와 복원이 필요합니다. 해제 후에는 갱신할 수 없습니다.
+
 ## 6. 2D 캐릭터 애니메이션
 
 `@tinyfizz/fizzjs-rig` · [2D 캐릭터 애니메이션](./character-animation.md)
@@ -166,3 +172,9 @@ juice.combo(count, { x, y });
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
+
+
+cel 자식은 기본 채우기의 기존 alpha 안에서 순서대로 합성되며 채우기가 없거나 투명하면 보이지 않습니다. 윤곽과 강조 요소는 별도로 그립니다. SVG 내부 필터는 대상에서 확인하고 기하학적 자르기에는 명시적 mask를 사용합니다. 윤곽 너비가 0이면 해당 선을 생략합니다. SVG 호 플래그는 0 또는 1이어야 하며 특수 ID 접두사는 인코딩됩니다. rebake 커밋 후 정리 실패는 committed: true인 AggregateError로 onCleanupError에 전달되며 콜백이 없거나 실패하면 예외가 발생합니다. 복사와 복원이 모두 실패하면 픽셀이 유효하지 않을 수 있습니다. onCleanupError 안에서 같은 핸들의 rebake 또는 dispose를 호출하면 예외가 발생합니다. 호출이 끝날 때까지 기다리세요. ES2020 선언은 errors와 cause를 구조적으로 제공하며 런타임은 AggregateError를 사용합니다. 원호 연산 오버플로는 할당 전에 거부됩니다.
+
+
+Canvas는 SVG 타원 호를 사용 가능한 기본 ellipse 또는 변환된 arc로 그리며 둘 다 없으면 기존 3차 곡선 근사를 유지합니다. 이전 3차 곡선 근사와 비교해 가장자리와 획 픽셀이 달라질 수 있습니다. parseSvgPath는 계속 정규화된 3차 곡선 명령을 반환하며 SVG는 원래 경로를 유지합니다.

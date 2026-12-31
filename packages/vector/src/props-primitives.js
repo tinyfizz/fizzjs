@@ -177,7 +177,7 @@ export function materialPattern(options = {}) {
         d: `M ${round2(x)} ${round2(py)} L ${round2(x + width)} ${round2(py)}`,
         fill: null,
         stroke: { color, width: 1.35 },
-        alpha: alpha * 1.15,
+        alpha: alpha >= 0 && alpha <= 1 ? Math.min(1, alpha * 1.15) : alpha * 1.15,
       });
     }
     for (let i = 0; i < planks; i++) {

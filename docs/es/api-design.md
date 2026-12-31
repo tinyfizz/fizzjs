@@ -158,6 +158,12 @@ Al reiniciar, usa `juice.particles.clearEffects()` para borrar partículas y tex
 
 [Arquitectura](./architecture.md)
 
+### Rasterización con Vector
+
+El sombreado cel, el diseño plano y el dibujo lineal pueden compartir la disposición de VectorDoc. La opacidad se aplica una vez al grupo completo. Cada grupo translúcido, máscara, cel o trama activo necesita una superficie temporal. Pasa base a celShape, points a inkStroke y shape a hatchRegion y screentoneRegion. Las rutas y paradas de degradado inválidas se rechazan antes de dibujar.
+
+Se comprobaron los píxeles en Chrome y la estructura en headless. Verifica la composición fuera de pantalla, los degradados y la copia en cada destino. El proceso puede borrar el contenido del targetCanvas prestado. El control del sprite es el único propietario de la textura. Libéralo al terminar. Al mantener el tamaño se conserva el lienzo y se requiere una copia y restauración fiables. Un control liberado rechaza nuevas operaciones.
+
 ## 6. Animación de personajes 2D
 
 `@tinyfizz/fizzjs-rig` · [Animación de personajes 2D](./character-animation.md)
@@ -166,3 +172,9 @@ Al reiniciar, usa `juice.particles.clearEffects()` para borrar partículas y tex
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
+
+
+Los hijos de cel se componen dentro del alfa existente del relleno base; sin relleno o con relleno transparente quedan invisibles. El contorno y los acentos se dibujan aparte. SVG usa filtros internos que deben verificarse en el destino; use una máscara explícita para recorte geométrico. El ancho de contorno cero omite los trazos afectados. Los indicadores de arco SVG deben ser 0 o 1 y los prefijos ID especiales se codifican. Tras confirmar el rebake, los fallos de limpieza llegan a onCleanupError como AggregateError con committed: true; sin callback o si este falla se lanza un error confirmado. Si fallan copia y reversión, los píxeles pueden quedar inválidos. En onCleanupError, rebake y dispose del mismo manejador lanzan una excepción. Espera a que termine la llamada. Los tipos ES2020 exponen errors y cause por estructura. En ejecución se usa AggregateError. El desbordamiento de arcos se rechaza antes de reservar memoria.
+
+
+Canvas dibuja arcos elípticos SVG con ellipse nativo o con un arc transformado cuando están disponibles; de lo contrario conserva la aproximación cúbica anterior. Los píxeles del borde y del trazo pueden cambiar frente a la aproximación cúbica anterior; parseSvgPath sigue devolviendo comandos cúbicos normalizados y SVG conserva la ruta original.

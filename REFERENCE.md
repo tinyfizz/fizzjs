@@ -327,7 +327,7 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 | **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
 | **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `createSimulationStep` physics phase) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
 | **2D skeletal animation and layered characters** | `@tinyfizz/fizzjs-rig` | `Rig2D` with `Bone2D` attachments | ✅ | ✅ |
-| **Procedural cel-shaded / manga vector baking & SVG** | `@tinyfizz/fizzjs-vector` (`.`, `/organic`, `/anime`, `/nature`, `/props`, `/fx`) | Offscreen Canvas 2D baker (`createVectorSprite`) + SVG compiler | ✅ | ✅ |
+| **Vector baking & SVG** | `@tinyfizz/fizzjs-vector` (`.`, `/organic`, `/anime`, `/nature`, `/props`, `/fx`) | Offscreen Canvas 2D or standalone SVG | Chrome subset | Unverified |
 | **Spine animation assets** | `@esotericsoftware/spine-canvas` | Bridge via `CustomNode2D` + `afterUpdate` | ✅ | ⚠️ Verify bundle size & zero-DOM rules |
 | **3D / WebGL shaders + FizzJS safe-area HUD** | `three` / `pixi.js` (dual-canvas + `app.update`/`render`) | Dual-canvas bridge | ✅ | ❌ Not for strict C2D-only containers |
 
@@ -375,6 +375,16 @@ poses.play('walk');
 
 ### `@tinyfizz/fizzjs-vector`
 
+Canvas renders SVG elliptical arcs with native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. This can change edge and stroke pixels compared with the former cubic approximation. The public parseSvgPath output remains cubic; SVG retains the original path.
+
+VectorDoc supports eight node types. A group applies alpha once to its complete content. A translucent group, mask, cel or tone needs one full-size scratch canvas per active level. Provide a fresh 2D surface factory and the composite modes and gradients the art uses. Web pixels were checked in Chrome. Headless checks structure. Test each mini-game runtime independently. SVG and Canvas may differ at edges.
+
+Supply celShape({ base }), inkStroke({ points }), hatchRegion({ shape }) and screentoneRegion({ shape }). Validate documents and palette overrides before use. Invalid paths, geometry or stops can throw during baking and SVG compilation. Use RGB hex colors for gradient stops with separate opacity. Assign an idPrefix for stable SVG output.
+
+Direct bake results own only self-created canvases. Treat targetCanvas as exclusively writable during bake. A sprite handle owns its canvas and lends views. Dispose the handle once done. Rebake preserves same-size canvas identity via staged copy and backup. Size changes replace the texture. Retry with the last committed inputs after failure. Require reliable copy and rollback. Disposed handles reject rebake.
+
+The selector checks `canvas2d` and `offscreen-canvas` for `vector-baking`. Standalone `vector-svg` requires neither. Verify real pixels before enabling a target. A failed rollback can leave pixels invalid.
+
 Zero-DOM, zero-`Path2D`, zero-`ctx.clip()` 2D vector IR, offscreen Canvas 2D baking (`host.createOffscreenCanvas`), and standalone SVG compiler across six subpaths:
 
 - `@tinyfizz/fizzjs-vector`: `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg`, `validateVectorDoc`, `parseSvgPath`, `buildInkPolygon`, `hachureFill`, `buildScreentoneDots`, `celShape`, `inkStroke`, `mirrorGroup`, `outlineGroup`, `hatchRegion`, `screentoneRegion`, `softGlow`, `tintedOutline`.
@@ -407,5 +417,10 @@ wheel.rebake({ paletteOverrides: PROP_PALETTES.cozyNight });
 const snow = bakeVectorDoc(app.host, createStampDoc(snowFlakeStamp({ radius: 18 }), { size: 48 }), { scale: 2 });
 const pool = new SpriteParticlePool({ max: 120, texture: snow.canvas });
 const fx = new ScreenFX2D();
+wheel.sprite.track(wheel);
+pool.track(snow);
 scene.add(wheelRig, pool, fx);
 ```
+
+
+Cel children composite in order within the base fill alpha; missing or fully transparent fill hides them. Outlines and accents draw separately. SVG uses internal filter references; verify support in each consumer. For geometric clipping on a transparent base, use an explicit mask instead. Zero outline width omits affected ink strokes; a minimal-width stroke may have been visible before. SVG arc flags must be literal 0 or 1; special idPrefix values are encoded, so use generated IDs rather than old literal IDs. For rebake cleanup failures, onCleanupError receives an AggregateError with committed: true. Without a callback it is thrown; a throwing callback also results in a committed error. Do not retry as if the previous image were still active. A failed copy and rollback can leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.

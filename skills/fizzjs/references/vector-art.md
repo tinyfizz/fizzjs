@@ -2,7 +2,11 @@
 
 Use `@tinyfizz/fizzjs-vector` when a game calls for deliberate cel-shaded, cozy vector, or monochrome manga artwork that is authored in code, hot-swapped by palette at runtime (day/night, seasons, team skins), or baked into crisp offscreen textures without external PNG pipelines.
 
-All six subpaths are contract-safe zero-DOM ESM modules (`web`, `headless`, `minigame` / Douyin Station): they never touch `window`, `document`, `Path2D`, `ctx.roundRect`, or `ctx.clip()`.
+All six entries use zero-DOM ESM. This candidate covers tested Chrome pixels and headless structure. Validate other hosts independently. Use `vector-svg` for standalone SVG generation. For `vector-baking`, provide evidence of `canvas2d` and `offscreen-canvas` before selecting the package.
+
+Use compileVectorDocToSvg(doc, { idPrefix: 'preview', debugLandmarks: { centerX: 60, eyeY: 30 } }) for inspection. Keep part dimensions and pivots stable across styles. Test source-in for tones, source-atop for cel interiors, destination-in for masks, copy for same-size rebakes and any gradients used. Choose prebuilt assets up front when dynamic changes are unnecessary. Do not fall back after allocation or paint failure. Track the handle with scene.trackMount(handle) for each new mount and detach the corresponding sprite at unmount. For node lifetime use handle.sprite.track(handle). Do not dispose a borrowed view to release the texture.
+
+Keep part pivots and sockets stable. The default `celVehicle` includes wheels. Author a separate chassis when animating individual wheels. Test light and dark backgrounds at the smallest delivery size.
 
 ## Style boundaries: PNG sprites vs. `@tinyfizz/fizzjs-vector`
 
@@ -28,7 +32,7 @@ For seeded hair, use `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6
 Procedural vector art should never be shipped blind. Follow a tight visual review loop:
 
 1. **Validate IR first**: Run `validateVectorDoc(doc)` in Node to catch malformed paths, missing palette `$token` references, or non-finite coordinates before rendering.
-2. **Render with guides**: Compile an inspection SVG via `compileVectorDocToSvg(doc, { guides: true })` (or bake in a headless browser canvas and capture a PNG screenshot).
+2. **Render with guides**: Compile an inspection SVG via `compileVectorDocToSvg(doc, { idPrefix: 'preview', debugLandmarks: { centerX: 60, eyeY: 30 } })` (or bake in a headless browser canvas and capture a PNG screenshot).
 3. **Inspect visually**: Open the rendered image and check silhouette clarity, pivot alignment, outline weight consistency, cel shadow direction, and palette contrast across every target theme (e.g., `cozyDay`, `cozyNight`, `mangaBw`).
 4. **Refine parameters**: Adjust `viewBox`, `pivot`, `outlineWidth`, `hatch`, or `$token` overrides rather than patching raw pixels, then re-render and verify.
 
@@ -57,5 +61,13 @@ rig.attach('wheel', wheel.sprite);
 const petal = bakeVectorDoc(app.host, createStampDoc(leafPetalStamp({ kind: 'sakura' }), { size: 48 }), { scale: 2 });
 const weatherPool = new SpriteParticlePool({ max: 96, texture: petal.canvas });
 const screenFx = new ScreenFX2D();
+wheel.sprite.track(wheel);
+weatherPool.track(petal);
 scene.add(rig, weatherPool, screenFx);
 ```
+
+
+Cel children composite in order within the base fill alpha; missing or fully transparent fill hides them. Outlines and accents draw separately. SVG uses internal filter references; verify support in each consumer. For geometric clipping on a transparent base, use an explicit mask instead. Zero outline width omits affected ink strokes; a minimal-width stroke may have been visible before. SVG arc flags must be literal 0 or 1; special idPrefix values are encoded, so use generated IDs rather than old literal IDs. For rebake cleanup failures, onCleanupError receives an AggregateError with committed: true. Without a callback it is thrown; a throwing callback also results in a committed error. Do not retry as if the previous image were still active. A failed copy and rollback can leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.
+
+
+Canvas renders SVG elliptical arcs with native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. This can change edge and stroke pixels compared with the former cubic approximation. The public parseSvgPath output remains cubic; SVG retains the original path.
