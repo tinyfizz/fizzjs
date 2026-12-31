@@ -184,7 +184,7 @@ Official Workspace Extensions (@tinyfizz/*)
 
 ### [WebHost safe areas](./docs/en/api-design.md)
 
-WebHost 0.9.1 accepts safe-area snapshots, resolvers and subscriptions. The Xiaohongshu WebView example requires the workspace adapter. Published host-minigame 0.2.0 lacks this entry. Check the capsule on devices.
+WebHost 0.9.1 accepts safe-area snapshots, resolvers and subscriptions. The Xiaohongshu WebView example requires host-minigame 0.3.0 and fizzjs 0.9.1 or later in the 0.9.x series. Check the capsule on devices.
 
 ### Vector 0.1.0 limitations tracked for 0.1.1
 

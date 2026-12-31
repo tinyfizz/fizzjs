@@ -100,7 +100,7 @@ export function subscribedHost(
 
 ### 小红书小工具
 
-请将工作区适配器与 WebHost 0.9.1 配套使用。已发布的 `@tinyfizz/fizzjs-host-minigame@0.2.0` 不含此入口，使用安装包时先检查导出。该宿主使用 WebView 画布，目前只做了模拟验证，需在真机检查 HUD。
+使用 `@tinyfizz/fizzjs-host-minigame@0.3.0` 搭配 `fizzjs@0.9.1` 或 0.9.x 后续版本。创建宿主时会拒绝较旧的 WebHost。该宿主使用 WebView 画布，目前只做了模拟验证，需在真机检查 HUD。
 
 可显式传入 `xhs`，否则从宿主窗口读取。适配器读取系统安全区和菜单胶囊位置。下例在无运行时数据时，顶部坐标为 88，底部为 828，胶囊左上角为 (290, 44)，大小为 88 × 32。`topInset` 设置回退值，`safeInsets.top` 可覆盖实测顶部。`capsuleAvoid: false` 仅关闭模拟胶囊。显式传入 `safeArea`（包括 `null`）会替代自动解析。
 

@@ -132,8 +132,13 @@ export function createXiaohongshuHost(options) {
       ? options.safeArea
       : (viewport) => resolveXiaohongshuSafeArea(viewport, options));
 
-  return createWebHost({
+  const host = createWebHost({
     ...options,
     safeArea: safeAreaResolver,
   });
+  if (typeof host.onSafeAreaChange !== 'function') {
+    host.dispose();
+    throw new Error('Xiaohongshu host requires fizzjs 0.9.1 or later in the 0.9.x series');
+  }
+  return host;
 }

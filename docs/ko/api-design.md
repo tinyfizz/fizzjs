@@ -100,7 +100,7 @@ export function subscribedHost(
 
 ### 샤오훙수 미니 도구
 
-작업 공간의 어댑터와 WebHost 0.9.1을 함께 사용하세요. 배포된 `@tinyfizz/fizzjs-host-minigame@0.2.0`에는 이 진입점이 없습니다. WebView 캔버스에서 시뮬레이션으로만 검증했으므로 실제 기기에서 HUD를 확인하세요.
+`@tinyfizz/fizzjs-host-minigame@0.3.0`은 `fizzjs@0.9.1` 이상의 0.9.x와 함께 사용합니다. 이전 WebHost에서는 생성 시 오류가 발생합니다. WebView는 시뮬레이션으로 검증했으므로 실제 기기에서 HUD를 확인하세요.
 
 `xhs`를 생략하면 호스트 창에서 찾습니다. 시스템 정보와 메뉴 위치가 없으면 아래 예제의 위쪽 좌표는 88, 아래쪽은 828이며 캡슐은 (290, 44)에 크기 88 × 32로 배치됩니다. `topInset`은 대체 값이고 `safeInsets.top`은 실측값도 덮어씁니다. `capsuleAvoid: false`는 대체 캡슐만 끕니다. `safeArea`를 명시하면 `null`도 자동 계산을 대체합니다.
 

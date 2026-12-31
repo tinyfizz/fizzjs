@@ -100,7 +100,7 @@ export function subscribedHost(
 
 ### 小紅書のミニツール
 
-ワークスペースのアダプターと WebHost 0.9.1 を併用します。公開版 `@tinyfizz/fizzjs-host-minigame@0.2.0` にはこのエントリーがありません。WebView のキャンバスで動作し、検証はシミュレーションのみです。実機で HUD を確認してください。
+`@tinyfizz/fizzjs-host-minigame@0.3.0` は `fizzjs@0.9.1` 以降の 0.9.x と併用します。古い WebHost では作成時にエラーになります。WebView の検証はシミュレーションのみです。実機で HUD を確認してください。
 
 `xhs` を省略するとホストのウィンドウから取得します。システム情報とメニュー位置が不明な場合、下の例では上端が 88、下端が 828、カプセルは (290, 44) に 88 × 32 で配置されます。`topInset` は代替値で、`safeInsets.top` は実測値も上書きします。`capsuleAvoid: false` は代替カプセルだけを無効にします。`null` を含め `safeArea` を指定すると自動計算を置き換えます。
 

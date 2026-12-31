@@ -5,7 +5,7 @@
 | Web | `createWebHost({ canvas })` from `fizzjs/host/web` |
 | Tests | `createHeadlessHost` from `fizzjs/host/headless` |
 | WeChat, Douyin, TikTok, Kuaishou, Alipay | `createMinigameHost` from `@tinyfizz/fizzjs-host-minigame` |
-| Xiaohongshu mini tools | `createXiaohongshuHost` from `@tinyfizz/fizzjs-host-minigame/xiaohongshu` (workspace, simulated) |
+| Xiaohongshu mini tools | `createXiaohongshuHost` from `@tinyfizz/fizzjs-host-minigame/xiaohongshu` (0.3.0, simulated) |
 | Douyin Station | `createDouyinStationHost` from `@tinyfizz/fizzjs-host-minigame/douyin-station` |
 
 For host-owned loops, call `app.update(dtMs)` then `app.render()` once per frame and pause on hide. Avoid starting a second loop with `app.start()`. For async scene imports, discard stale loads and notify readiness with `app.afterNextRender`. See [the dual-scene example](https://fizzjs.tinyfizz.com/en/getting-started.html).
@@ -47,7 +47,7 @@ export function subscribedHost(
 
 ### Xiaohongshu mini tools
 
-Use the workspace adapter with WebHost 0.9.1. The published `@tinyfizz/fizzjs-host-minigame@0.2.0` lacks this entry. Verify the export before using an installed package. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+Use `@tinyfizz/fizzjs-host-minigame@0.3.0` with `fizzjs@0.9.1` or later in the 0.9.x series. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
 
 The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
 

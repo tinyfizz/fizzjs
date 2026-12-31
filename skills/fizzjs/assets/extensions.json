@@ -40,7 +40,7 @@
     {
       "dir": "packages/host-minigame",
       "name": "@tinyfizz/fizzjs-host-minigame",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "kind": "host",
       "demo": false,
       "peers": {

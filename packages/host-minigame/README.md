@@ -13,7 +13,7 @@ npm install fizzjs @tinyfizz/fizzjs-host-minigame
 
 ## Xiaohongshu mini tools (`xiaohongshu-minitool`)
 
-Use the workspace adapter with WebHost 0.9.1. The published `@tinyfizz/fizzjs-host-minigame@0.2.0` lacks this entry. Verify the export before using an installed package. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+Use `@tinyfizz/fizzjs-host-minigame@0.3.0` with `fizzjs@0.9.1` or later in the 0.9.x series. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
 
 The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
 

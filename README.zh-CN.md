@@ -186,7 +186,7 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 
 ### [WebHost 安全区域](./docs/zh-CN/api-design.md)
 
-WebHost 0.9.1 支持安全区域快照、动态解析和订阅。小红书 WebView 示例需使用工作区适配器，已发布的 host-minigame 0.2.0 不含此入口。请在真机检查胶囊避让。
+WebHost 0.9.1 支持安全区域快照、动态解析和订阅。小红书 WebView 示例需使用 host-minigame 0.3.0 和 fizzjs 0.9.1 或 0.9.x 后续版本。请在真机检查胶囊避让。
 
 ### Vector 0.1.0 已知限制（计划在 0.1.1 处理）
 

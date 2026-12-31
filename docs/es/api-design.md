@@ -100,7 +100,7 @@ export function subscribedHost(
 
 ### Miniherramientas de Xiaohongshu
 
-Usa el adaptador del repositorio con WebHost 0.9.1. `@tinyfizz/fizzjs-host-minigame@0.2.0` publicado no incluye esta entrada. Verifica la exportación antes de usar el paquete. El lienzo WebView solo tiene pruebas simuladas. Comprueba el HUD en el dispositivo.
+Usa `@tinyfizz/fizzjs-host-minigame@0.3.0` con `fizzjs@0.9.1` o una versión posterior de la serie 0.9.x. La creación rechaza versiones anteriores de WebHost. La cobertura es simulada. Comprueba el HUD en dispositivos.
 
 El adaptador busca `xhs` en la ventana si se omite y consulta el sistema y el menú. Sin métricas, el ejemplo da bordes superior e inferior de 88 y 828 y una cápsula de 88 × 32 en (290, 44). `topInset` define el valor de reserva. `safeInsets.top` sustituye incluso la medida real. `capsuleAvoid: false` solo desactiva la cápsula de reserva. Un `safeArea` explícito, incluso `null`, sustituye el cálculo automático.
 

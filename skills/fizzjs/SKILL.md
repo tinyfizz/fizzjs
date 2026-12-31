@@ -50,7 +50,7 @@ Call `juice.particles.clearEffects()` on reset to clear particles and floating t
 
 Look up unfamiliar calls in the [quick reference](https://fizzjs.tinyfizz.com/REFERENCE.md), then check the installed subpath's declarations. Use the package export map for paths such as `fizzjs/input/2d`. Avoid guessing option names. The [AI index](https://fizzjs.tinyfizz.com/llms.txt) links to longer guides.
 
-Use `createWebHost({ canvas, safeArea, onSafeAreaChange })` with viewport CSS pixel edges. For Xiaohongshu mini tools, use `createXiaohongshuHost` from `@tinyfizz/fizzjs-host-minigame/xiaohongshu` with fizzjs 0.9.1. Check the export first (workspace only, absent in published host-minigame 0.2.0). Verify the simulated layout on devices. See [host examples](references/platform.md).
+Use `createWebHost({ canvas, safeArea, onSafeAreaChange })` with viewport CSS pixel edges. For Xiaohongshu mini tools, use `createXiaohongshuHost` from `@tinyfizz/fizzjs-host-minigame/xiaohongshu` with fizzjs 0.9.1. Use host-minigame 0.3.0 with fizzjs 0.9.1 or later in the 0.9.x series. Verify the simulated layout on devices. See [host examples](references/platform.md).
 
 ### Vector 0.1.0 limitations tracked for 0.1.1
 
