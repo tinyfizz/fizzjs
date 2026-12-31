@@ -192,6 +192,7 @@ export function createWebHost(options) {
   const audio = createWebAudio(win, options.audioMap || null, options);
 
   const resizeListeners = new Set();
+  const safeAreaListeners = new Set();
   const visibilityListeners = new Set();
   const pointerListeners = new Set();
   const keyListeners = new Set();
@@ -228,12 +229,23 @@ export function createWebHost(options) {
     };
   };
   let viewport = measure();
+  let pushedSafeArea;
   const getViewport = () => viewport;
+  const resolveSafeArea = (vp = viewport) => (
+    typeof options.safeArea === 'function'
+      ? options.safeArea(vp)
+      : (pushedSafeArea !== undefined ? pushedSafeArea : (options.safeArea ?? null))
+  );
+  const emitSafeArea = (snapshot) => {
+    if (typeof options.safeArea !== 'function') pushedSafeArea = snapshot ?? null;
+    safeAreaListeners.forEach((fn) => fn(snapshot));
+  };
   const emitResize = () => {
     const next = measure();
     if (next.width === viewport.width && next.height === viewport.height && next.dpr === viewport.dpr) return;
     viewport = next;
     resizeListeners.forEach((fn) => fn(next));
+    if (typeof options.safeArea === 'function') emitSafeArea(resolveSafeArea(next));
   };
 
   const active = new Map();
@@ -278,13 +290,18 @@ export function createWebHost(options) {
 
   function release(...failures) {
     active.forEach((_point, id) => finish(id, false));
-    for (const group of [resizeListeners, visibilityListeners, pointerListeners,
+    for (const group of [resizeListeners, safeAreaListeners, visibilityListeners, pointerListeners,
       keyListeners, blurListeners, focusListeners, muteListeners]) group.clear();
     finishTasks(cleanups.splice(0).reverse(), ...failures);
   }
 
   try {
     bindEvent(win, 'resize', emitResize);
+
+    if (typeof options.onSafeAreaChange === 'function') {
+      const offSafeArea = options.onSafeAreaChange((snapshot) => emitSafeArea(snapshot));
+      if (typeof offSafeArea === 'function') cleanups.push(offSafeArea);
+    }
 
     if (typeof win.ResizeObserver === 'function' && canvas.nodeType === 1) {
       const observer = new win.ResizeObserver(emitResize);
@@ -388,7 +405,7 @@ export function createWebHost(options) {
     },
     getViewport,
     getSafeArea() {
-      return null;
+      return resolveSafeArea();
     },
     exportImage(options = {}) {
       if (!canvas || typeof canvas.toDataURL !== 'function') return null;
@@ -397,6 +414,10 @@ export function createWebHost(options) {
     onResize(fn) {
       resizeListeners.add(fn);
       return () => resizeListeners.delete(fn);
+    },
+    onSafeAreaChange(fn) {
+      safeAreaListeners.add(fn);
+      return () => safeAreaListeners.delete(fn);
     },
     onVisibilityChange(fn) {
       visibilityListeners.add(fn);

@@ -147,6 +147,7 @@ Al reiniciar, usa `juice.particles.clearEffects()` para borrar partículas y tex
 - `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
 - `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
 - `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg` (`./organic`, `./anime`, `./nature`, `./props`, `./fx`)
+  - Para el cabello reproducible, usa `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`). La variación y la profundidad de las puntas abiertas van de 0 a 1. Los mechones adicionales se redondean y limitan a 0–12, independientemente de `wisps`. Los tres valores predeterminados son cero para conservar el dibujo. La semilla local admite números o cadenas y vale 9 por defecto.
 
 `clear()` separa los hijos. Para reiniciar solo los efectos, usa estos métodos.
 

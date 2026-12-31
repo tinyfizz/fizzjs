@@ -147,6 +147,7 @@ juice.combo(count, { x, y });
 - `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
 - `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
 - `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg`（`./organic`, `./anime`, `./nature`, `./props`, `./fx`）
+  - 再現可能な髪には `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`) を使います。毛束の変化と毛先の分岐の深さは 0〜1、追加の後れ毛は四捨五入して 0〜12 本に制限され、`wisps` とは独立です。既存の描画を保つため、3 項目の初期値は 0 です。ローカルシードは数値または文字列で、初期値は 9 です。
 
 `clear()` は子を取り外します。効果だけをリセットするには次のメソッドを使います。
 

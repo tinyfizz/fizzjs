@@ -1,6 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Anime hair clumps (seamless openRoot), fan-perspective pleated skirts, and fabric tension folds.
 
+import { createRng } from 'fizzjs/core';
 import { celShape, inkStroke, hatchRegion, softGlow } from './index.js';
 import { taperBlade } from './organic.js';
 
@@ -448,7 +449,7 @@ function smoothCurveThrough(pts, openStart = false) {
   return d;
 }
 
-function buildCurvedRibbon(p0, p1, p2, p3, widthRoot, widthMid, steps = 10, peakT = 0.44) {
+function buildCurvedRibbon(p0, p1, p2, p3, widthRoot, widthMid, steps = 10, peakT = 0.44, smoothTip = false) {
   const left = [];
   const right = [];
   const center = [];
@@ -472,6 +473,11 @@ function buildCurvedRibbon(p0, p1, p2, p3, widthRoot, widthMid, steps = 10, peak
     left.push([pt[0] + nx * halfW, pt[1] + ny * halfW]);
     right.push([pt[0] - nx * halfW, pt[1] - ny * halfW]);
   }
+  // Include the shared tip on both sides to avoid crossing narrow strands near the end.
+  if (smoothTip) {
+    const fillD = `${smoothCurveThrough(left, true)} ${smoothCurveThrough(right.reverse())} Z`;
+    return { fillD, center };
+  }
   const tip = center[center.length - 1];
   const leftTrim = left.slice(0, -1);
   const rightRev = right.slice(0, -1).reverse();
@@ -482,6 +488,27 @@ function buildCurvedRibbon(p0, p1, p2, p3, widthRoot, widthMid, steps = 10, peak
     `${smoothCurveThrough([...leftTrim.slice(1), [tip[0], tip[1]]], true)} ` +
     `${smoothCurveThrough(rightRev.slice(0, -1), false)}`;
   return { fillD, strokeD, center };
+}
+
+function hairDetail(options, name) {
+  const amount = (value) => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+  const variation = amount(options.variation);
+  const splitTips = amount(options.splitTips);
+  const flyaways = Number.isFinite(options.flyaways) ? Math.max(0, Math.min(12, Math.round(options.flyaways))) : 0;
+  const rng = createRng(options.seed ?? 9).fork(name);
+  return { variation, splitTips, flyaways, rng };
+}
+
+// Split each quadratic at the ink start so the open contour follows the fill exactly.
+function fringeEdge(root, control, tip, t) {
+  const mix = (a, b) => a.map((v, i) => lerp(v, b[i], t));
+  const upper = mix(root, control);
+  const lower = mix(control, tip);
+  return [upper, mix(upper, lower), lower];
+}
+
+function pair(x, y) {
+  return `${round2(x)} ${round2(y)}`;
 }
 
 /**
@@ -506,11 +533,29 @@ export function hairBangs(options = {}) {
   const sideLength = Number.isFinite(options.sideLength) ? options.sideLength : height * 0.68;
   const partX = Number.isFinite(options.partX) ? Math.max(-0.4, Math.min(0.4, options.partX)) : 0;
 
+  const { variation, splitTips, flyaways, rng } = hairDetail(options, 'bangs');
   const hw = width * 0.5;
   const topY = -height * 0.94;
   const botY = height * 0.06;
   const crownY = (xNorm) => topY * (1 - xNorm * xNorm * 0.24);
   const children = [];
+
+  // Fine temple strands sit behind both the main fringe and the cheek locks.
+  const loose = rng.fork('temples');
+  for (let i = 0; i < flyaways; i++) {
+    const side = i % 2 ? 1 : -1;
+    const reach = side * hw * loose.range(1.09, 1.28);
+    const end = botY + (sideLocks ? sideLength : height * 0.25) * loose.range(0.3, 1.1);
+    children.push(inkStroke({
+      points: [
+        [side * hw * 0.62, topY * 0.84, 0.1],
+        [reach, topY * loose.range(0.35, 0.62), 1],
+        [reach * 0.96, botY, 0.65],
+        [side * hw * loose.range(0.86, 1.16), end, 0.04],
+      ],
+      fill: lineColor, size: width * 0.007, alpha: 0.62,
+    }));
+  }
 
   // Helper: overlapping crown-to-brow lock whose upper half stays cohesive and lower half
   // separates cleanly into soft beveled hime tips or delicately tapered feather points.
@@ -524,6 +569,39 @@ export function hairBangs(options = {}) {
     const midY = lerp((rLy + rRy) * 0.5, (yTipL + yTipR) * 0.5, 0.56);
     const ctrlLx = lerp(rLx, tLx, 0.46) + curveL;
     const ctrlRx = lerp(rRx, tRx, 0.46) + curveR;
+    if (variation || splitTips) {
+      const span = tRx - tLx;
+      const drift = span * variation * rng.range(-0.23, 0.23);
+      const lift = height * variation * rng.range(-0.025, 0.15) + height * variation * Math.max(0, xTipR) * 0.09;
+      const slope = height * variation * rng.range(-0.06, 0.06);
+      const left = tLx + drift + span * variation * 0.08;
+      const right = tRx + drift - span * variation * 0.08;
+      const yl = yTipL - lift + slope;
+      const yr = yTipR - lift - slope;
+      const sweep = hw * variation * ((xTipL - partX) * 0.14 + rng.range(-0.08, 0.08));
+      const [ul, start, cl] = fringeEdge([rLx, rLy], [ctrlLx + sweep, midY], [left, yl], rng.range(0.24, 0.54));
+      const [ur, end, cr] = fringeEdge([rRx, rRy], [ctrlRx + sweep, midY], [right, yr], rng.range(0.22, 0.48));
+      const notch = rng.range(0.22, 0.78);
+      const x = lerp(left, right, notch);
+      const y = lerp(yl, yr, notch);
+      const depth = Math.min(height * 0.26, span * 1.65) * splitTips * rng.range(0.36, 1);
+      const hem = splitTips && Math.abs(xTipL + xTipR) > 0.6 && Math.abs(xTipL + xTipR) < 1.4
+        ? `Q ${pair(x - span * 0.08, y)} ${pair(x - drift * 0.45, y - depth)} Q ${pair(x + span * 0.06, y)} ${pair(right, yr)}`
+        : `Q ${pair(x, y + height * 0.025)} ${pair(right, yr)}`;
+      const edge = `Q ${pair(...cl)} ${pair(left, yl)} ${hem} Q ${pair(...cr)} ${pair(...end)}`;
+      children.push({
+        type: 'path', fill, alpha,
+        d: `M ${pair(rLx, rLy)} Q ${pair(...ul)} ${pair(...start)} ${edge} Q ${pair(...ur)} ${pair(rRx, rRy)} Z`,
+      });
+      if (outlineWidth > 0) {
+        children.push({
+          type: 'path', d: `M ${pair(...start)} ${edge}`, fill: null,
+          stroke: { color: lineColor, width: outlineWidth * 0.86, lineCap: 'round', lineJoin: 'round' },
+          alpha,
+        });
+      }
+      return;
+    }
     const tipMidX = (tLx + tRx) * 0.5;
     const tipMidY = (yTipL + yTipR) * 0.5 + (Math.abs(tRx - tLx) > 4 ? 1.4 : 2.2);
 
@@ -643,6 +721,18 @@ export function hairBangs(options = {}) {
   for (let i = 0; i < wispSpecs.length; i++) {
     const [wxNorm, bend, extraY] = wispSpecs[i];
     const wx = hw * wxNorm;
+    if (variation) {
+      const x = wx + bend * variation;
+      children.push(inkStroke({
+        points: [
+          [wx, crownY(wxNorm) * 0.68, 0.05],
+          [x, -height * 0.3, 1],
+          [wx - bend * variation, botY + extraY - height * variation * rng.range(0.06, 0.18), 0.04],
+        ],
+        fill: lineColor, size: width * 0.008, alpha: 0.62,
+      }));
+      continue;
+    }
     children.push(hairClump({
       root: [round2(wx), round2(crownY(wxNorm) + 18)],
       tip: [round2(wx + (bend > 0 ? -1.5 : 1.5)), round2(botY + extraY)],
@@ -662,6 +752,18 @@ export function hairBangs(options = {}) {
   const grooveTargets = [-0.62, -0.28, 0.04, 0.34, 0.64];
   for (let i = 0; i < grooveTargets.length; i++) {
     const tx = hw * grooveTargets[i];
+    if (variation) {
+      const dx = tx - partOriginX;
+      children.push(inkStroke({
+        points: [
+          [partOriginX + dx * 0.12, partOriginY, 0.04],
+          [partOriginX + dx * 0.72, partOriginY + height * 0.115, 1],
+          [tx, -height * rng.range(0.36, 0.58), 0.04],
+        ],
+        size: width * 0.011, fill: lineColor, alpha: 0.34,
+      }));
+      continue;
+    }
     const ty = -height * 0.44 + Math.abs(grooveTargets[i]) * 8;
     children.push({
       type: 'path',
@@ -765,6 +867,8 @@ export function hairFlow(options = {}) {
   const ny = dx / len;
   const dir = bend >= 0 ? 1 : -1;
 
+  const { variation, splitTips, flyaways, rng } = hairDetail(options, 'flow');
+
   // Sleek anime cascade curve: hugs the shoulder smoothly near p1, sweeps gracefully at mid-length,
   // and curls inward/downward at the tapered tips without ballooning above the root!
   const makeRibbonPts = (offsetRatio, lenMul, bendMul, curlMul) => {
@@ -783,14 +887,28 @@ export function hairFlow(options = {}) {
       lerp(sx, ex, 0.72) + nx * (b * (0.68 - c * 0.88) + offset * 0.62),
       lerp(sy, ey, 0.72) + ny * (b * (0.68 - c * 0.88) + offset * 0.62),
     ];
+    // Sweep the middle outward while keeping the root and curled end anchored.
+    const arc = variation * (b * 0.8 + offset * 0.34);
+    p2[0] += nx * arc;
+    p2[1] += ny * arc;
     return [[sx, sy], p1, p2, [ex, ey]];
   };
 
   const resultChildren = [];
+  const loose = rng.fork('flyaways');
+  for (let i = 0; i < flyaways; i++) {
+    const side = i % 2 ? 1 : -1;
+    const points = makeRibbonPts(side * loose.range(0.75, 1.24), loose.range(0.73, 1.08), loose.range(0.7, 1.35), loose.range(0.8, 1.6));
+    const strand = buildCurvedRibbon(...points, 0, width * loose.range(0.008, 0.019), 22, 0.44, true);
+    resultChildren.push({ type: 'path', d: strand.fillD, fill: lineColor, alpha: 0.65 });
+  }
+
+  const smoothTip = variation > 0;
+  const forks = rng.fork('tips');
 
   // 1. Sleek shaded backdrop hair sheet (fills gaps between locks without puffing out at shoulders)
   const [bp0, bp1, bp2, bp3] = makeRibbonPts(0, 0.86, 0.78, 0.65);
-  const backRibbon = buildCurvedRibbon(bp0, bp1, bp2, bp3, width * 0.38, width * 0.64, 12, 0.48);
+  const backRibbon = buildCurvedRibbon(bp0, bp1, bp2, bp3, width * 0.38, width * 0.64, 12, 0.48, smoothTip);
   resultChildren.push(celShape({
     base: { type: 'path', d: backRibbon.fillD },
     fill,
@@ -804,13 +922,30 @@ export function hairFlow(options = {}) {
   for (let i = 0; i < lobes; i++) {
     const t = lobes === 1 ? 0.5 : i / (lobes - 1);
     const offsetRatio = t - 0.5;
-    const lenMul = 0.84 + Math.sin((t * 0.85 + 0.12) * Math.PI) * 0.22 + (i % 2 === 0 ? 0.04 : -0.02);
-    const bendMul = 0.78 + t * 0.38;
-    const curlMul = 0.88 + (1 - Math.abs(offsetRatio) * 0.45) * 0.3;
+    const spread = variation * rng.range(-1, 1);
+    const lenMul = 0.84 + Math.sin((t * 0.85 + 0.12) * Math.PI) * 0.22 + (i % 2 === 0 ? 0.04 : -0.02) + spread * 0.1;
+    const bendMul = 0.78 + t * 0.38 + spread * 0.24;
+    const curlMul = 0.88 + (1 - Math.abs(offsetRatio) * 0.45) * 0.3 + variation * rng.range(-0.4, 0.4);
     const [p0, p1, p2, p3] = makeRibbonPts(offsetRatio, lenMul, bendMul, curlMul);
     const wRoot = width * (0.22 - Math.abs(offsetRatio) * 0.05);
     const wMid = width * (0.36 - Math.abs(offsetRatio) * 0.08);
-    const ribbon = buildCurvedRibbon(p0, p1, p2, p3, wRoot, wMid, 12, 0.46);
+    const ribbon = buildCurvedRibbon(p0, p1, p2, p3, wRoot, wMid, 12, 0.46, smoothTip);
+
+    if (splitTips) {
+      // Branch along the local normal so angled and mirrored tails curl with their parent.
+      const side = i % 2 ? 1 : -1;
+      const offset = side * width * splitTips * forks.range(0.09, 0.2);
+      const branch = [6, 8, 10, 11].map((index, j) => {
+        const [x, y, normalX, normalY] = ribbon.center[index];
+        const distance = offset * [0, 0.42, 1.24, 1][j];
+        return [x + normalX * distance, y + normalY * distance];
+      });
+      const fork = buildCurvedRibbon(...branch, 0, wMid * 0.24 * splitTips, 12, 0.44, true);
+      resultChildren.push({
+        type: 'path', d: fork.fillD, fill,
+        stroke: outlineWidth > 0 ? { color: lineColor, width: outlineWidth * 0.64 * splitTips, lineJoin: 'round' } : undefined,
+      });
+    }
 
     const innerNodes = [];
     const strandPts = ribbon.center.slice(2, -1).map((c) => [c[0] + c[2] * c[4] * 0.14, c[1] + c[3] * c[4] * 0.14]);
@@ -855,7 +990,7 @@ export function hairFlow(options = {}) {
     for (let i = 0; i < wispConfigs.length; i++) {
       const [offR, lMul, bMul, cMul] = wispConfigs[i];
       const [wp0, wp1, wp2, wp3] = makeRibbonPts(offR, lMul, bMul, cMul);
-      const wRibbon = buildCurvedRibbon(wp0, wp1, wp2, wp3, width * 0.07, width * 0.12, 12, 0.45);
+      const wRibbon = buildCurvedRibbon(wp0, wp1, wp2, wp3, width * 0.07, width * 0.12, 12, 0.45, smoothTip);
       resultChildren.push(celShape({
         base: { type: 'path', d: wRibbon.fillD },
         fill,

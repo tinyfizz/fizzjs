@@ -17,6 +17,8 @@ Every component compiles into the same **Layer 1 Safe-Subset JSON IR** (`group`,
 | `@tinyfizz/fizzjs-vector/props` | Layer 1.5 hard-surface primitives (`celBox`, `bevelPanel`, `celCylinder`, `materialPattern`, `PROP_PALETTES`) and Layer 2 man-made assemblies (`celRoof`, `celBuilding`, `celWheel`, `celVehicle`, `celContainer`, `celTool`, `celFurniture`). |
 | `@tinyfizz/fizzjs-vector/fx` | Layer 1.5 `jaggedPath` plus Layer 2 weather, atmosphere, and particle stamp factories (`WEATHER_PALETTES`, `celSunMoon`, `celRainbow`, `celFogBand`, `celLightning`, `windRibbon`, `rainDropStamp`, `snowFlakeStamp`, `leafPetalStamp`, `flameStamp`, `smokePuffStamp`, `splashStamp`, `magicCircle`, `createStampDoc`) designed to bake once and feed `@tinyfizz/fizzjs-effects` `SpriteParticlePool`. |
 
+For seeded hair, use `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`). Variation and split depth range from 0 to 1. Extra strands round to 0–12 independently of `wisps`. All three default to zero to preserve existing art. The local seed accepts numbers or strings and defaults to 9.
+
 ## Install
 
 ```bash

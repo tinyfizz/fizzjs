@@ -1,6 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
-import type { CanvasLike, HostAdapter, HostAudioAdapter } from '../core/index.js';
+import type { CanvasLike, HostAdapter, HostAudioAdapter, SafeAreaSnapshot, Viewport } from '../core/index.js';
 
 export interface WebHostOptions {
   canvas: CanvasLike;
@@ -12,6 +12,10 @@ export interface WebHostOptions {
   audioMap?: Record<string, string>;
   maxSfxCache?: number;
   maxConcurrentAudio?: number;
+  /** Optional safe-area snapshot or resolver for embedded WebView containers. */
+  safeArea?: SafeAreaSnapshot | ((viewport: Viewport) => SafeAreaSnapshot | null) | null;
+  /** Optional external subscription for safe-area updates. */
+  onSafeAreaChange?: (callback: (snapshot: SafeAreaSnapshot | null) => void) => (() => void) | void;
 }
 
 export interface WebHost extends HostAdapter {

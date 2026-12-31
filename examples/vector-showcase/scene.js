@@ -20,7 +20,8 @@ import {
   animeLimb,
   animeMouth,
   animeNose,
-  hairClump,
+  hairBangs,
+  hairFlow,
   pleatedSkirt,
 } from '@tinyfizz/fizzjs-vector/anime';
 import {
@@ -222,8 +223,11 @@ function buildCharacterDocs() {
     pivot: [100, 232],
     palette: ANIME_PALETTES.midnight,
     layers: [
-      hairClump({ root: [74, 56], tip: [50, 178], bend: -18, widthRoot: 28, widthMid: 24, fill: '$hairBack', outlineColor: '$line', outlineWidth: 2.2 }),
-      hairClump({ root: [126, 56], tip: [150, 178], bend: 18, widthRoot: 28, widthMid: 24, fill: '$hairBack', outlineColor: '$line', outlineWidth: 2.2 }),
+      ...[-1, 1].map((side) => hairFlow({
+        root: [100 + side * 26, 56], tip: [100 + side * 48, 174],
+        bend: -side * 24, width: 38, lobes: 3, outlineWidth: 1.2,
+        variation: 0.8, splitTips: 0.85, flyaways: 3, seed: `tail-${side}`,
+      })),
       {
         type: 'cel',
         base: { type: 'ellipse', cx: 100, cy: 64, rx: 38, ry: 38 },
@@ -319,11 +323,11 @@ function buildCharacterDocs() {
     pivot: [80, 34],
     palette: ANIME_PALETTES.midnight,
     layers: [
-      hairClump({ root: [50, 28], tip: [44, 86], bend: -8, widthRoot: 14, widthMid: 11, fill: '$hair', outlineColor: '$line', outlineWidth: 2 }),
-      hairClump({ root: [110, 28], tip: [116, 86], bend: 8, widthRoot: 14, widthMid: 11, fill: '$hair', outlineColor: '$line', outlineWidth: 2 }),
-      hairClump({ root: [78, 18], tip: [64, 44], bend: -6, widthRoot: 16, widthMid: 12, fill: '$hair', outlineColor: '$line', outlineWidth: 2 }),
-      hairClump({ root: [82, 18], tip: [96, 44], bend: 6, widthRoot: 16, widthMid: 12, fill: '$hair', outlineColor: '$line', outlineWidth: 2 }),
-      hairClump({ root: [80, 16], tip: [80, 40], bend: 2, widthRoot: 12, widthMid: 9, fill: '$hairHi', outlineColor: '$line', outlineWidth: 1.6 }),
+      hairBangs({
+        cx: 80, cy: 38, width: 66, height: 26, sideLength: 42,
+        partX: -0.12, outlineWidth: 1.15, translucency: 0.96,
+        variation: 0.9, splitTips: 0.65, flyaways: 4, seed: 'fringe',
+      }),
     ],
   };
 

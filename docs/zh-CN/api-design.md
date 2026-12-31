@@ -174,6 +174,7 @@ juice.combo(count, { x, y });
 - **`@tinyfizz/fizzjs-effects`**：`createHitStop(app)`（多实例仲裁顿帧）、`Trail2D`、`ScreenFX2D`、`createOffscreenMask(host, w, h)`、`SpriteParticlePool`（`burst` / `splash` / `steam` / `sparkle`）、`Shockwave2D`、`LiquidSurface2D`、`LightBurst2D` 与 `SpeedLines2D`。
   - `LiquidSurface2D` 的液体明暗效果随波动的液面变化。重置特效时，分别调用 `SpriteParticlePool` 的 `clearParticles()`、`Shockwave2D` 的 `clearRings()`、`LightBurst2D` 的 `clearPulse()` 和 `SpeedLines2D` 的 `clearLines()`。继承的 `clear()` 用于移除子节点。
 - **`@tinyfizz/fizzjs-vector`**：零 DOM、零 `Path2D`、零 `ctx.clip()` 的 2D 矢量离屏烘焙（`bakeVectorDoc`、`createVectorSprite`）与 SVG 编译器（`compileVectorDocToSvg`），提供 `./organic`、`./anime`、`./nature`、`./props`、`./fx` 五个领域子路径，支持运行时调色板热切换、挂载到 `Rig2D` 骨骼以及通过 `createStampDoc` 烘焙粒子图章喂给 `SpriteParticlePool`。
+  - 用 `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`) 生成可复现的发型。发束变化和分叉深度取 0–1，额外碎发数四舍五入并限制在 0–12，与 `wisps` 独立。三项默认均为零，保留旧画面。局部种子支持数字或字符串，默认为 9。
 - **`fizzjs/host/headless` 扩展**：`tapNode(app, node)`、`swipeNode(app, node, dir)`、`getNodeCenterScreen(app, node)`（自动计入锚点、旋转、父级缩放与世界相机）。
 - **`fizzjs/input`**、**`fizzjs/input/2d`**、**`fizzjs/storage`**、**`fizzjs/dnd`**、**`fizzjs/audio-synth`**、**`fizzjs/i18n`**。
 

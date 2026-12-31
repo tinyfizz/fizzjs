@@ -1,22 +1,28 @@
-# AGENTS.md — FizzJS Engineering Guide & Positioning Law
+# AGENTS.md — FizzJS Engineering Guide
 
-This file defines the sharpened positioning, non-negotiable architectural pillars, extension contracts, coding standards, and verification gates for human contributors and AI agents working on **FizzJS**.
+These rules define the current implementation baseline for FizzJS contributors and coding agents.
+
+## Architecture review and evolution
+
+During an explicitly requested architecture review, evaluate existing rules, package boundaries, budgets and extension policies. For each proposed change identify its original purpose, concrete evidence, alternatives, migration and compatibility costs, affected code, checks and CI. Distinguish proposals from approved decisions. Existing implementation and release rules remain in force until a change is explicitly approved.
+
+Use the [HQ index](../tinyfizz-hq/README.md) for strategy and research when available. Historical experiments, commercial priorities, game templates and channel-specific requirements apply within their documented scope. They do not define the SDK's supported genres or authorize publishing.
 
 ---
 
 ## 1. Sharpened Positioning & Ecosystem Wedge
 
-**FizzJS** is an **ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine** (Apache-2.0) built specifically for **AI-assisted game creation** and **multi-channel restricted instant-game runtimes**:
-- **Web H5 & Single-File HTML Cards** (Douyin AI Workshop, itch.io, CrazyGames, Poki, YouTube Playables, Yandex, Telegram Mini Apps, Discord Activities)
+**FizzJS** is an **ultra-light, modular, contract-safe, zero-DOM, AI-native 2D game engine and development ecosystem** (Apache-2.0). Support diverse 2D genres through opt-in capabilities. Optimize the default stack for AI-assisted creation, casual games and constrained instant-game runtimes.
+- **Web H5 and single-file HTML** are delivery formats. Treat hosted card projects, including Douyin Interest Card projects, as distinct targets with their own build and validation requirements.
 - **Restricted Zero-DOM Containers** (Douyin Station `dy`, WeChat/Douyin/Kuaishou/Alipay Minigames `wx`/`tt`/`ks`/`my`)
 
 ### Target Audience Priority
 1. **P0 — AI Coding Agents & AI-Driven Game Creators** (Claude, Cursor, Antigravity, ChatGPT): Need concise, declarative JS APIs, safe-area layout containers (no fragile absolute-pixel math), built-in game feel (`fizzjs/juice`), scoped automatic cleanup, and deterministic Node.js headless testing.
-2. **P1 — Multi-Platform Casual Game Teams**: Need a single zero-DOM Canvas 2D codebase that clears strict minigame static/container probes with 0 errors and supports fast reskinning via `ThemeConfig`.
+2. **P1 — Multi-Platform 2D Game Teams**: Need a single zero-DOM Canvas 2D codebase that clears strict minigame static/container probes with 0 errors and supports fast reskinning via `ThemeConfig`.
 
 ### Anti-Positioning (What FizzJS Deliberately Does NOT Try to Be)
-- **Not a Figma-grade infinite-canvas editor or million-shape vector renderer** (use LeaferJS for that).
-- **Not a WebGL-mandatory or 200 KB+ 2D/3D all-in-one engine** (use LittleJS, KAPLAY, PixiJS, or Three.js directly for those).
+- Keep the focus on game creation. General-purpose infinite-canvas editing and million-shape vector rendering are outside the default stack.
+- Keep WebGL and large rendering or simulation stacks optional. Budget the default SDK, selected extensions, actual game code, assets and channel artifact separately. Development tool size is independent of runtime budgets.
 - **Not a monetization, ad-network, or social-SDK wrapper** (ads/IAA/IAP, cloud saves, sharing, i18n dictionaries, and channel compliance switches belong in the consuming application's platform layer, e.g., `@tinyfizz/platform`).
 
 ---
@@ -24,7 +30,7 @@ This file defines the sharpened positioning, non-negotiable architectural pillar
 ## 2. Five Non-Negotiable Architecture Pillars
 
 1. **Contract-Safe Zero-DOM Core (`HostAdapter`)**:
-   Clock, frame scheduling, image creation, optional audio, viewport metrics, safe area, visibility, mute changes, and pointer events MUST enter via `HostAdapter`. `src/core`, `src/2d`, and `src/juice` MUST NEVER touch browser DOM/BOM or restricted Canvas 2D APIs.
+   Clock, frame scheduling, image creation, optional audio, viewport metrics, safe area, visibility, mute changes, and pointer events MUST enter via `HostAdapter`. `src/core`, `src/2d`, and `src/juice` MUST NEVER touch browser DOM/BOM or restricted Canvas 2D APIs. This applies to shared runtime services. Optional `fizzjs/audio-synth` may use its existing file-scoped Web Audio exception. Prefer explicit context injection and preserve borrowed contexts. Offline audio generation belongs in isolated tooling.
 2. **World vs. Fixed HUD Separation (`Scene2D` + `scene.hud`)**:
    World nodes live on `Scene2D` and follow `camera.zoom` / `offset` / `shake`. Fixed UI/HUD nodes live on `scene.hud`, render above world without camera transform, and receive hit-testing first in design coordinates.
 3. **Safe-Area-First Declarative Layout (`SafeBox2D`, `Stack2D`, `Grid2D`)**:
@@ -34,9 +40,9 @@ This file defines the sharpened positioning, non-negotiable architectural pillar
    - Position children respecting each child's `anchor` (so `anchor: 'center'` buttons animate symmetrically with `juice.pop` inside layouts);
    - Re-layout automatically on `app` `resize` and `safeAreaChange` events.
 4. **Scoped Automatic Lifecycle & Determinism**:
-   Never use raw `setTimeout`/`setInterval` or global mutable tween/timer lists. Use `scene.tweens` and `scene.timers` (`scene.after` / `scene.every`), which auto-clear on `onUnmount()`/`dispose()`. Support deterministic `createRng(seed)`, optional `fixedStepMs`, `app.timeScale`, and `fizzjs/host/headless` for zero-browser automated tests.
+   In gameplay, scene logic and shared runtime modules, never use raw `setTimeout`/`setInterval` or global mutable tween/timer lists. Use `scene.tweens` and `scene.timers` (`scene.after` / `scene.every`), which auto-clear on `onUnmount()`/`dispose()`. Support deterministic `createRng(seed)`, optional `fixedStepMs`, `app.timeScale`, and `fizzjs/host/headless` for zero-browser automated tests. Host frame scheduling may use documented file-scoped fallbacks. Tool and test timeouts must stay outside the simulation.
 5. **Strict Package Footprint & Tree-Shaking**:
-   Zero external runtime dependencies. Subpath exports (`fizzjs/core`, `fizzjs/2d`, `fizzjs/juice`, `fizzjs/host/*`) enforced by `scripts/check-contracts.mjs`.
+   Keep the SDK and native/host extensions free of external runtime dependencies. Use public subpaths and enforce import boundaries via `scripts/check-contracts.mjs`. Only explicit bridges may declare bounded third-party runtime peers. Games may select direct libraries. Isolate tool and experiment dependencies from published runtime graphs.
 
 ---
 
@@ -50,7 +56,8 @@ fizzjs/
 ├── skills/fizzjs/SKILL.md      # Official AI Agent skill for building FizzJS games
 ├── docs/
 │   ├── en/                     # Canonical English documentation
-│   └── zh-CN/                  # Simplified Chinese mirror
+│   ├── zh-CN/                  # Simplified Chinese
+│   └── es/ ja/ ko/ pt-BR/      # Other localized documentation
 ├── src/
 │   ├── core/                   # App, EventBus, Rng, Ease, TimerManager, TweenManager, SafeLayout, AssetLoader, Scope
 │   ├── 2d/                     # Scene2D (world+hud), Node2D, Layout (SafeBox2D/Stack2D/Grid2D), Rect2D, Circle2D, Button2D, ProgressBar2D, Text2D, Sprite, NineSlice, CustomNode2D, Camera2D
@@ -63,10 +70,16 @@ fizzjs/
 │   ├── rig/                    # @tinyfizz/fizzjs-rig (Rig2D, Bone2D, PosePlayer)
 │   ├── motion/                 # @tinyfizz/fizzjs-motion (SpringManager, squashStretch, Paperdoll2D)
 │   ├── effects/                # @tinyfizz/fizzjs-effects (HitStop, Trail2D, ScreenFX2D, OffscreenMask)
+│   ├── vector/                 # @tinyfizz/fizzjs-vector (VectorDoc, baking and art generators)
 │   └── host-minigame/          # @tinyfizz/fizzjs-host-minigame (wx/tt/TTMinis/ks/my + ./douyin-station)
+├── bridges/<slug>/             # Reserved for isolated third-party bridges when present
 ├── scripts/
 │   ├── link-local.mjs          # Offline local workspace linker
 │   ├── check-contracts.mjs     # Recursive zero-DOM scan, import graph, .d.ts & gzip budget gate
+│   ├── check-production-size.mjs # Minified import budgets
+│   ├── catalog.mjs             # Extension catalog and documentation tables
+│   ├── browser-visual.mjs      # Browser layout checks
+│   ├── character-visual.mjs    # Character preview and baseline checks
 │   ├── verify-tarballs.mjs     # All-workspace npm pack isolated consumer verification
 │   └── build-site.mjs          # Six-language docs site builder
 ├── examples/                   # Runnable multi-host demos
@@ -112,7 +125,7 @@ fizzjs/
   - New 2D display nodes MUST extend `Node2D`, rely only on public/protected extension hooks (`_measure`, `_layout`, `_update`, `_drawSelf`, `_setLayoutSize`, `destroyed`), respect `anchor` & `hitPadding`, and avoid per-frame allocations.
   - New layout containers MUST extend `LayoutNode`, collapse invisible children, stay hit-transparent by default, and respect child `margin` / `anchor`.
   - New host adapters MUST implement `HostAdapter` without leaking host globals or commercial/ad SDK fields into `core` or `2d`.
-  - Official optional packages live under `packages/*` (`@tinyfizz/fizzjs-*`), use only public `fizzjs/*` paths to access the SDK, and MUST NEVER increase core bundle size when unused.
+  - Official native and host extension packages live under `packages/*` (`@tinyfizz/fizzjs-*`), use only public `fizzjs/*` paths to access the SDK, and MUST NEVER increase core bundle size when unused. Bridges follow the isolated delivery contract above. Keep dependency-heavy developer tools outside runtime extension discovery.
 
 ---
 
@@ -127,22 +140,24 @@ Code inside `src/core`, `src/2d`, and `src/juice` **MUST NEVER**:
 6. Use unsupported advanced `globalCompositeOperation` blend modes (stick to `source-over` and `lighter`).
 7. Allocate offscreen hit-test canvases (all hit testing MUST be pure math).
 
+The core compositing allowlist above applies to the three named directories. Extension checks still apply across the runtime catalog. Optional offscreen paths (e.g. Effects or Vector using `source-in`, `source-atop` or `destination-in`) must document their capabilities and verify actual output on claimed targets. Select compatible prebuilt resources before initialization where appropriate, or report unsupported capabilities explicitly. A static scan alone cannot establish pixel correctness.
+
 ---
 
 ## 6. Bundle Budgets & Mandatory Verification Checklist
 
 ### Tiered Gzip Budgets (Enforced by `scripts/check-contracts.mjs` on unminified source)
-- `fizzjs/core`: **≤ 9 KB** gzip
-- `fizzjs/core` + `fizzjs/2d`: **≤ 26 KB** gzip
-- Full `core` + `2d` + `juice` + `host/web`: **≤ 35 KB** gzip
-- `fizzjs/input` (pure keyboard/gamepad, zero 2D dep): **≤ 2 KB** gzip
+- `fizzjs/core`: **≤ 9 KiB** gzip
+- `fizzjs/core` + `fizzjs/2d`: **≤ 26 KiB** gzip
+- Full `core` + `2d` + `juice` + `host/web`: **≤ 35 KiB** gzip
+- `fizzjs/input` (pure keyboard/gamepad, zero 2D dep): **≤ 2 KiB** gzip
 
 ### Production import budgets
 
 `npm run check:size` measures minified ESM with gzip. Core and simulation-only each have a 7 KiB limit, input 2 KiB, core plus 2D 22 KiB, and the base stack with Juice and WebHost 28 KiB. Check the actual application separately including its renderer, target host and assets.
 
 ### Required Checks Before Finishing Any Change
-1. Run `node scripts/link-local.mjs` and `node scripts/check-contracts.mjs` (`npm run check`) — confirm 0 contract violations and all gzip budgets pass.
+1. Run `node scripts/link-local.mjs` and `npm run check` (includes `node scripts/check-contracts.mjs`, catalog verification and contract tests). Confirm zero violations and passing source gzip budgets.
 2. Run `npm run test:all` (root + workspace package tests) — confirm 100% pass.
 3. Run `node scripts/verify-tarballs.mjs` (`npm run verify:pack`) — confirm all packed workspace and root tarballs pass isolated consumer verification.
 4. Keep `src/**/*.d.ts`, `packages/*/src/*.d.ts`, `REFERENCE.md`, `skills/fizzjs/SKILL.md`, and `docs/` in sync.

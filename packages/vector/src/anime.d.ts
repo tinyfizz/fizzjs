@@ -387,7 +387,18 @@ export function hairClump(options?: {
   alpha?: number;
 }): CelNode;
 
-export function hairBangs(options?: {
+interface HairDetailOptions {
+  /** Lock length and curvature variation, clamped to 0–1. Default 0. */
+  variation?: number;
+  /** Fork depth on selected tips, clamped to 0–1. Default 0. */
+  splitTips?: number;
+  /** Extra background strands, rounded and clamped to 0–12. Default 0. */
+  flyaways?: number;
+  /** Local presentation seed. Defaults to 9. */
+  seed?: number | string;
+}
+
+export function hairBangs(options?: HairDetailOptions & {
   cx?: number;
   cy?: number;
   width?: number;
@@ -405,7 +416,7 @@ export function hairBangs(options?: {
   partX?: number;
 }): GroupNode;
 
-export function hairFlow(options?: {
+export function hairFlow(options?: HairDetailOptions & {
   root?: Point2;
   tip?: Point2;
   bend?: number;

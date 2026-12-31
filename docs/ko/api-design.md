@@ -147,6 +147,7 @@ juice.combo(count, { x, y });
 - `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
 - `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
 - `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg` (`./organic`, `./anime`, `./nature`, `./props`, `./fx`)
+  - 같은 머리 모양을 재현하려면 `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`) 를 사용하세요. 모발 변화와 갈라지는 깊이는 0–1이며 추가 잔머리 수는 반올림하여 0–12로 제한합니다. `wisps`와 독립적이며 기존 그림을 유지하기 위해 세 값 모두 기본값은 0입니다. 로컬 시드는 숫자 또는 문자열이며 기본값은 9입니다.
 
 `clear()`는 자식 노드를 분리합니다. 효과만 초기화하려면 다음 메서드를 사용하세요.
 

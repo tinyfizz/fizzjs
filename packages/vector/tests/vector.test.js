@@ -1,5 +1,6 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createHeadlessHost } from 'fizzjs/host/headless';
 import { Rig2D } from '@tinyfizz/fizzjs-rig';
@@ -560,5 +561,43 @@ test('Artistic upgrades: softGlow, tintedOutline, S-curve rig contrapposto, comp
   const svg = compileVectorDocToSvg(doc);
   assert.ok(svg.includes('<radialGradient'));
   assert.ok(svg.includes('stroke-width="2.4"'), 'outlineGroup must emit 2x outer silhouette stroke pass in SVG');
+  baked.dispose();
+});
+
+test('legacy fringe styles and long hair retain their pre-Pass 9 geometry', () => {
+  const layers = [hairBangs(), hairBangs({ style: 'side' }), hairBangs({ style: 'parted' }), hairFlow(), hairFlow({ wisps: false })];
+  const hash = createHash('sha256').update(JSON.stringify(layers)).digest('hex');
+  assert.equal(hash, 'f804b614f7d077bf17c11f0627336ef9e0a48877b3b5fb0116f6305e4c3d360f');
+});
+
+test('hair detail is bounded, deterministic and isolated from extra strand counts', () => {
+  const detail = { variation: 1, splitTips: 1, seed: 'silk' };
+  for (const build of [hairBangs, hairFlow]) {
+    assert.deepEqual(build({ variation: -1, splitTips: NaN, flyaways: Infinity, seed: 42 }), build());
+    const base = build(detail);
+    assert.notDeepEqual(base, build({ ...detail, seed: 42 }));
+    assert.notDeepEqual(base, build({ ...detail, splitTips: 0 }));
+    assert.deepEqual(build({ ...detail, flyaways: 3.6 }).children.slice(4), base.children);
+    assert.deepEqual(build({ ...detail, flyaways: 100, variation: 2, splitTips: 2 }), build({ ...detail, flyaways: 12 }));
+    assert.deepEqual(build(detail), base);
+  }
+});
+
+test('detailed bangs and angled tails bake and export with finite coordinates', () => {
+  const detail = { variation: 0.8, splitTips: 0.7, flyaways: 4, seed: 31 };
+  const doc = {
+    viewBox: [320, 320],
+    palette: ANIME_PALETTES.midnight,
+    layers: [
+      ...['hime', 'side', 'parted'].map((style) => hairBangs({ ...detail, cx: 160, cy: 110, style })),
+      ...[-1, 1].map((side) => hairFlow({
+        ...detail, root: [160, 90], tip: [160 + side * 92, 280], bend: -side * 35, wisps: false,
+      })),
+    ],
+  };
+  assert.deepEqual(validateVectorDoc(doc).issues, []);
+  assert.doesNotMatch(compileVectorDocToSvg(doc), /NaN|Infinity|undefined/);
+  const baked = bakeVectorDoc(createHeadlessHost({ width: 320, height: 320 }), doc, { scale: 4 });
+  assert.equal(baked.width, 1280);
   baked.dispose();
 });

@@ -50,7 +50,7 @@ FizzJS 提供动画运行时。若制作流程依赖可视化绑骨或时间轴�
 | --- | --- | --- | --- |
 | `fizzjs/core` | 9 | 33.37 | 8.96 |
 | `fizzjs/core` + `fizzjs/2d` | 26 | 113.81 | 25.93 |
-| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 139.74 | 32.45 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 140.63 | 32.63 |
 | `fizzjs/input` | 2 | 5.37 | 1.70 |
 
 <!-- /fizzjs:budgets -->

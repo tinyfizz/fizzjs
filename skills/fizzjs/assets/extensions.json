@@ -93,6 +93,27 @@
           "verification": [
             "simulated"
           ]
+        },
+        {
+          "entry": "@tinyfizz/fizzjs-host-minigame/xiaohongshu",
+          "hosts": [
+            "web"
+          ],
+          "capabilities": [
+            "xiaohongshu-minitool"
+          ],
+          "phase": "host",
+          "requires": [
+            "web-canvas"
+          ],
+          "owns": [
+            "host"
+          ],
+          "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "simulated"
+          ]
         }
       ]
     },

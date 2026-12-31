@@ -80,7 +80,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `fizzjs/core` | 9 | 33.37 | 8.96 |
 | `fizzjs/core` + `fizzjs/2d` | 26 | 113.81 | 25.93 |
-| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 139.74 | 32.45 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 140.63 | 32.63 |
 | `fizzjs/input` | 2 | 5.37 | 1.70 |
 
 <!-- /fizzjs:budgets -->
@@ -146,6 +146,7 @@ npm run check:size
 | `@tinyfizz/fizzjs-effects` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-host-minigame` | wx, tt, ks, my, ttminis | minigame-api | simulated |
 | `@tinyfizz/fizzjs-host-minigame/douyin-station` | douyin-station | station-api | simulated |
+| `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | web | web-canvas | simulated |
 | `@tinyfizz/fizzjs-motion` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-rig` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-vector` | web, headless, minigame | — | headless |

@@ -36,6 +36,10 @@
     "./douyin-station": {
       "types": "./src/douyin-station.d.ts",
       "import": "./src/douyin-station.js"
+    },
+    "./xiaohongshu": {
+      "types": "./src/xiaohongshu.d.ts",
+      "import": "./src/xiaohongshu.js"
     }
   },
   "files": [
@@ -83,6 +87,26 @@
         "phase": "host",
         "requires": [
           "station-api"
+        ],
+        "owns": [
+          "host"
+        ],
+        "timeUnit": "ms",
+        "disposal": "owner",
+        "verification": [
+          "simulated"
+        ]
+      },
+      "./xiaohongshu": {
+        "hosts": [
+          "web"
+        ],
+        "capabilities": [
+          "xiaohongshu-minitool"
+        ],
+        "phase": "host",
+        "requires": [
+          "web-canvas"
         ],
         "owns": [
           "host"

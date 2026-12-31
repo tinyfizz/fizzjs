@@ -21,6 +21,8 @@ All six subpaths are contract-safe zero-DOM ESM modules (`web`, `headless`, `min
 | `@tinyfizz/fizzjs-vector/props` | Layer 1.5/2 Props | `PROP_PALETTES`, `celBox`, `bevelPanel`, `celCylinder`, `materialPattern`, `celRoof`, `celBuilding`, `celWheel`, `celVehicle`, `celContainer`, `celTool`, `celFurniture` |
 | `@tinyfizz/fizzjs-vector/fx` | Layer 1.5/2 Weather & Stamps | `WEATHER_PALETTES`, `jaggedPath`, `celSunMoon`, `celRainbow`, `celFogBand`, `celLightning`, `windRibbon`, `rainDropStamp`, `snowFlakeStamp`, `leafPetalStamp`, `flameStamp`, `smokePuffStamp`, `splashStamp`, `magicCircle`, `createStampDoc` |
 
+For seeded hair, use `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`). Variation and split depth range from 0 to 1. Extra strands round to 0–12 independently of `wisps`. All three default to zero to preserve existing art. The local seed accepts numbers or strings and defaults to 9.
+
 ## `Render → Inspect → Refine` workflow
 
 Procedural vector art should never be shipped blind. Follow a tight visual review loop:
