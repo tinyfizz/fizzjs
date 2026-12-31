@@ -2,7 +2,7 @@
 
 A single-file API, coordinate, layout, and contract reference for developers and AI agents.
 
-Target `fizzjs@0.9.0` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
+Target `fizzjs@0.9.1` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
 
 [Choose a game template](./skills/fizzjs/references/templates.md) · [Run gameplay acceptance](./skills/fizzjs/references/testing.md) · [Repair a failure](./skills/fizzjs/references/troubleshooting.md)
 
@@ -289,12 +289,64 @@ fsm.transition('playing');
 ---
 
 ## 5. `fizzjs/host/*` & `@tinyfizz/fizzjs-host-minigame`
-- `createWebHost({ canvas, audioMap?, maxSfxCache?, maxConcurrentAudio? })` from `'fizzjs/host/web'` (standard W3C browser host covering Web, itch.io, Poki, CrazyGames, YouTube Playables, Facebook Instant Games, Telegram, Discord, and Aippy)
+- `createWebHost({ canvas, safeArea?, onSafeAreaChange?, audioMap?, maxSfxCache?, maxConcurrentAudio? })` from `'fizzjs/host/web'` (standard W3C browser host covering Web, itch.io, Poki, CrazyGames, YouTube Playables, Facebook Instant Games, Telegram, Discord, and Aippy)
 - `createHeadlessHost({ width, height, dpr, safeArea })` + `tapNode(app, node)` + `swipeNode(app, node, dir, dist?)` + `getNodeCenterScreen(app, node)` from `'fizzjs/host/headless'`
   - Test helpers: `host.advanceFrame(dtMs)`, `host.setViewport(w, h, dpr)`, `host.setSafeArea(snapshot)`, `host.setVisible(bool)`, `host.setMuted(bool)`, `host.simulatePointer(type, x, y)`, `host.simulateTap(x, y)`, `host.simulateKey(type, code, key?)`, `host.setGamepad(state)`.
 - **Official Minigame & Station Hosts (`@tinyfizz/fizzjs-host-minigame`)**:
   - `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop?, maxSfxCache?, maxConcurrentAudio? })` from `'@tinyfizz/fizzjs-host-minigame'` (unified zero-DOM adapter for `wx` / `tt` / `TTMinis.game` / `ks` / `my`, includes `exportImage()`)
   - `createDouyinStationHost({ dy?, canvas?, audioMap?, maxSfxCache?, maxConcurrentAudio? })` + `createStationBridgeHost(stationApp, opts)` from `'@tinyfizz/fizzjs-host-minigame/douyin-station'` (both support `exportImage()`)
+
+### WebHost safe areas
+
+With `fizzjs@0.9.1`, choose one host per canvas and pass it to `createApp({ host })`. Use viewport CSS pixels for `SafeAreaSnapshot`. Both `safeArea` and each rectangle in `avoidAreas` use edge coordinates. Do not multiply by DPR or pass inset widths as right and bottom.
+
+```ts
+import { createWebHost } from 'fizzjs/host/web';
+import type * as Core from 'fizzjs/core';
+
+export function embeddedHost(canvas: Core.CanvasLike) {
+  return createWebHost({
+    canvas,
+    safeArea: ({ width, height }) => ({
+      safeArea: { left: 0, top: Math.min(44, height), right: width, bottom: height },
+      avoidAreas: [],
+    }),
+  });
+}
+
+export function subscribedHost(
+  canvas: Core.CanvasLike,
+  initial: Core.SafeAreaSnapshot | null,
+  subscribe: (push: (value: Core.SafeAreaSnapshot | null) => void) => () => void,
+) {
+  return createWebHost({ canvas, safeArea: initial, onSafeAreaChange: subscribe });
+}
+```
+
+`safeArea` accepts a snapshot, `null` (the default) or a resolver. `getSafeArea()` reads the resolver on demand. A viewport size or DPR change also recomputes it after resize listeners run. For external updates, `onSafeAreaChange` receives a push function. Return an unsubscribe function for `app.dispose()`. Push a fresh snapshot when the viewport changes, or `null` to clear it. With a resolver, pushes notify listeners but subsequent reads still call the resolver.
+
+### Xiaohongshu mini tools
+
+Use the workspace adapter with WebHost 0.9.1. The published `@tinyfizz/fizzjs-host-minigame@0.2.0` lacks this entry. Verify the export before using an installed package. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+
+The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
+
+```ts
+import type * as Core from 'fizzjs/core';
+import {
+  createXiaohongshuHost,
+  resolveXiaohongshuSafeArea,
+} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
+
+export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
+  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
+}
+
+export const preview = resolveXiaohongshuSafeArea(
+  { width: 390, height: 844 },
+  { xhs: null, safeInsets: { bottom: 16 } },
+);
+```
 
 ---
 
@@ -386,6 +438,15 @@ Direct bake results own only self-created canvases. Treat targetCanvas as exclus
 The selector checks `canvas2d` and `offscreen-canvas` for `vector-baking`. Standalone `vector-svg` requires neither. Verify real pixels before enabling a target. A failed rollback can leave pixels invalid.
 
 Zero-DOM, zero-`Path2D`, zero-`ctx.clip()` 2D vector IR, offscreen Canvas 2D baking (`host.createOffscreenCanvas`), and standalone SVG compiler across six subpaths:
+
+### Vector 0.1.0 limitations tracked for 0.1.1
+
+- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
+- A positive radius below `1e-6` can become a line on Canvas.
+- If drawing or copying and `restore` both fail, the second error can hide the first.
+- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+
+### Vector exports
 
 - `@tinyfizz/fizzjs-vector`: `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg`, `validateVectorDoc`, `parseSvgPath`, `buildInkPolygon`, `hachureFill`, `buildScreentoneDots`, `celShape`, `inkStroke`, `mirrorGroup`, `outlineGroup`, `hatchRegion`, `screentoneRegion`, `softGlow`, `tintedOutline`.
 - `@tinyfizz/fizzjs-vector/organic`: `deriveHueShiftedRamp`, `solveTwoBoneIK`, `evalWidthProfile`, `pointsToSmoothPath`, `spineEnvelope`, `taperBlade`, `fluffContour`, `radialCluster`.

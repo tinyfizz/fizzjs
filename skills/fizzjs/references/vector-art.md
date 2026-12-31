@@ -71,3 +71,10 @@ Cel children composite in order within the base fill alpha; missing or fully tra
 
 
 Canvas renders SVG elliptical arcs with native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. This can change edge and stroke pixels compared with the former cubic approximation. The public parseSvgPath output remains cubic; SVG retains the original path.
+
+### Vector 0.1.0 limitations tracked for 0.1.1
+
+- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
+- A positive radius below `1e-6` can become a line on Canvas.
+- If drawing or copying and `restore` both fail, the second error can hide the first.
+- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.

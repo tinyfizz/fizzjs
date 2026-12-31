@@ -67,6 +67,59 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })` / `createStationBridgeHost(stationApp, options)`
+- `@tinyfizz/fizzjs-host-minigame/xiaohongshu` → `createXiaohongshuHost({ canvas, xhs })`
+
+### WebHost 安全区域
+
+使用 `fizzjs@0.9.1` 时，每个画布只选一个宿主，传给 `createApp({ host })`。`SafeAreaSnapshot` 使用视口 CSS 像素。`safeArea` 和 `avoidAreas` 中的矩形都填写四条边的坐标。不要乘以 DPR，也不要把右侧和底部的留白宽度直接当作边界坐标。
+
+```ts
+import { createWebHost } from 'fizzjs/host/web';
+import type * as Core from 'fizzjs/core';
+
+export function embeddedHost(canvas: Core.CanvasLike) {
+  return createWebHost({
+    canvas,
+    safeArea: ({ width, height }) => ({
+      safeArea: { left: 0, top: Math.min(44, height), right: width, bottom: height },
+      avoidAreas: [],
+    }),
+  });
+}
+
+export function subscribedHost(
+  canvas: Core.CanvasLike,
+  initial: Core.SafeAreaSnapshot | null,
+  subscribe: (push: (value: Core.SafeAreaSnapshot | null) => void) => () => void,
+) {
+  return createWebHost({ canvas, safeArea: initial, onSafeAreaChange: subscribe });
+}
+```
+
+`safeArea` 接受快照、`null`（默认）或解析函数。`getSafeArea()` 会按需调用解析函数。视口尺寸或 DPR 改变时，宿主先通知 resize 监听器，再重新计算安全区域。若由容器推送更新，`onSafeAreaChange` 接收推送函数，请返回取消订阅函数，供 `app.dispose()` 调用。视口变化时推送新快照，传 `null` 清除。若同时配置解析函数，推送会通知监听器，后续读取仍以解析函数为准。
+
+### 小红书小工具
+
+请将工作区适配器与 WebHost 0.9.1 配套使用。已发布的 `@tinyfizz/fizzjs-host-minigame@0.2.0` 不含此入口，使用安装包时先检查导出。该宿主使用 WebView 画布，目前只做了模拟验证，需在真机检查 HUD。
+
+可显式传入 `xhs`，否则从宿主窗口读取。适配器读取系统安全区和菜单胶囊位置。下例在无运行时数据时，顶部坐标为 88，底部为 828，胶囊左上角为 (290, 44)，大小为 88 × 32。`topInset` 设置回退值，`safeInsets.top` 可覆盖实测顶部。`capsuleAvoid: false` 仅关闭模拟胶囊。显式传入 `safeArea`（包括 `null`）会替代自动解析。
+
+```ts
+import type * as Core from 'fizzjs/core';
+import {
+  createXiaohongshuHost,
+  resolveXiaohongshuSafeArea,
+} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
+
+export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
+  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
+}
+
+export const preview = resolveXiaohongshuSafeArea(
+  { width: 390, height: 844 },
+  { xhs: null, safeInsets: { bottom: 16 } },
+);
+```
 
 ---
 
@@ -160,7 +213,7 @@ juice.combo(count, { x, y });
 
 ---
 
-## 5. 全品类按需子路径与官方扩展包（`v0.9.0`）
+## 5. 全品类按需子路径与官方扩展包（`v0.9.1`）
 
 按游戏品类按需引入（全部零 DOM、零 `ctx.clip()`）：
 
@@ -184,6 +237,17 @@ juice.combo(count, { x, y });
 
 Chrome 验证像素，headless 验证结构。各目标需实测离屏合成、渐变和复制能力。借用的 targetCanvas 在烘焙时可能被清屏。精灵纹理由句柄独占，用完释放句柄。同尺寸重烘保留画布，要求宿主支持可靠的复制和回滚。释放后不能重烘。
 
+Cel 子层按底色现有 alpha 依次合成；缺省或透明底会隐藏子层，轮廓和强调层另绘。SVG 使用内部滤镜引用，须验证目标支持；几何裁剪可使用显式 mask。零轮廓宽度会省略受影响的墨线。SVG 圆弧标志须为 0 或 1，特殊 ID 前缀会编码。重烘提交后的清理失败以 committed: true 的 AggregateError 交给 onCleanupError；未提供回调或回调抛错时会抛出已提交错误。复制及回滚均失败时像素可能无效。 在 onCleanupError 内对同一句柄重入 rebake 或 dispose 会抛错，请等外层调用结束后再操作。ES2020 声明按结构提供 errors 和 cause，运行时清理报告仍使用 AggregateError。圆弧运算溢出在分配前校验失败。
+
+Canvas 优先使用原生 ellipse 或经变换的 arc 绘制 SVG 椭圆弧；两者不可用时沿用旧三次曲线近似。相比旧三次曲线近似，弧边缘和描边像素可能改变；parseSvgPath 仍返回规范化三次曲线命令，SVG 保留原始路径。
+
+### Vector 0.1.0 已知限制（计划在 0.1.1 处理）
+
+- 路径只使用标准 SVG 空白。U+00A0 等分隔符可能通过校验，但 SVG 会漏绘路径。
+- 半径为正且小于 `1e-6` 的圆弧在 Canvas 上可能退化为直线。
+- 绘制或复制与 `restore` 同时失败时，后一个异常可能覆盖主因。
+- 对旋转的非圆椭圆使用 `screentoneRegion` 时，两种后端都可能漏绘长轴两端的网点。旋转 90° 时可交换两个半径并去掉旋转。
+
 ## 6. 2D 角色动画
 
 `@tinyfizz/fizzjs-rig` · [2D 角色动画](./character-animation.md)
@@ -192,9 +256,3 @@ Chrome 验证像素，headless 验证结构。各目标需实测离屏合成、�
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
-
-
-Cel 子层按底色现有 alpha 依次合成；缺省或透明底会隐藏子层，轮廓和强调层另绘。SVG 使用内部滤镜引用，须验证目标支持；几何裁剪可使用显式 mask。零轮廓宽度会省略受影响的墨线。SVG 圆弧标志须为 0 或 1，特殊 ID 前缀会编码。重烘提交后的清理失败以 committed: true 的 AggregateError 交给 onCleanupError；未提供回调或回调抛错时会抛出已提交错误。复制及回滚均失败时像素可能无效。 在 onCleanupError 内对同一句柄重入 rebake 或 dispose 会抛错，请等外层调用结束后再操作。ES2020 声明按结构提供 errors 和 cause，运行时清理报告仍使用 AggregateError。圆弧运算溢出在分配前校验失败。
-
-
-Canvas 优先使用原生 ellipse 或经变换的 arc 绘制 SVG 椭圆弧；两者不可用时沿用旧三次曲线近似。相比旧三次曲线近似，弧边缘和描边像素可能改变；parseSvgPath 仍返回规范化三次曲线命令，SVG 保留原始路径。

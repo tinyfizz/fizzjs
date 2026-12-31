@@ -12,6 +12,7 @@ Maturity tiers: **Planned** → **Experimental** → **Verified** → **Stable**
 | :--- | :--- | :---: | :--- |
 | **Headless Node.js** | `fizzjs/host/headless` | **Verified** | Deterministic `node --test` unit, layout, safe-area, and gameplay regression suite |
 | **Web H5 / Modern Browsers** | `fizzjs/host/web` | **Experimental** | Portrait/landscape DPR 1x–2x rendering, pointer/touch normalization |
+| Xiaohongshu mini tools (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | Simulated | [WebHost 0.9.1](./api-design.md) · Test capsule avoidance and rotation on devices |
 | **Douyin Station (`dy`)** | `@tinyfizz/fizzjs-host-minigame/douyin-station` | **Experimental** | `dy.watchSafeArea()` + `SafeBox2D` centeredBand; target 0 errors on `douyin-interact-bridge-cli check` |
 | **WeChat / Douyin / TikTok / Kuaishou / Alipay Minigames** | `@tinyfizz/fizzjs-host-minigame` | **Experimental** | Unified zero-DOM adapter (`wx`/`tt`/`TTMinis.game`/`ks`/`my`) + `HostAudioAdapter` + capsule safe-area inset |
 | **Single-File HTML Cards / Global H5 Portals** | `fizzjs/host/web` | **Planned** | Single-HTML inlining + itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord |

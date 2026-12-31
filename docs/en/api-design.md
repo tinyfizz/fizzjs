@@ -67,6 +67,59 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })` / `createStationBridgeHost(stationApp, options)`
+- `@tinyfizz/fizzjs-host-minigame/xiaohongshu` → `createXiaohongshuHost({ canvas, xhs })`
+
+### WebHost safe areas
+
+With `fizzjs@0.9.1`, choose one host per canvas and pass it to `createApp({ host })`. Use viewport CSS pixels for `SafeAreaSnapshot`. Both `safeArea` and each rectangle in `avoidAreas` use edge coordinates. Do not multiply by DPR or pass inset widths as right and bottom.
+
+```ts
+import { createWebHost } from 'fizzjs/host/web';
+import type * as Core from 'fizzjs/core';
+
+export function embeddedHost(canvas: Core.CanvasLike) {
+  return createWebHost({
+    canvas,
+    safeArea: ({ width, height }) => ({
+      safeArea: { left: 0, top: Math.min(44, height), right: width, bottom: height },
+      avoidAreas: [],
+    }),
+  });
+}
+
+export function subscribedHost(
+  canvas: Core.CanvasLike,
+  initial: Core.SafeAreaSnapshot | null,
+  subscribe: (push: (value: Core.SafeAreaSnapshot | null) => void) => () => void,
+) {
+  return createWebHost({ canvas, safeArea: initial, onSafeAreaChange: subscribe });
+}
+```
+
+`safeArea` accepts a snapshot, `null` (the default) or a resolver. `getSafeArea()` reads the resolver on demand. A viewport size or DPR change also recomputes it after resize listeners run. For external updates, `onSafeAreaChange` receives a push function. Return an unsubscribe function for `app.dispose()`. Push a fresh snapshot when the viewport changes, or `null` to clear it. With a resolver, pushes notify listeners but subsequent reads still call the resolver.
+
+### Xiaohongshu mini tools
+
+Use the workspace adapter with WebHost 0.9.1. The published `@tinyfizz/fizzjs-host-minigame@0.2.0` lacks this entry. Verify the export before using an installed package. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+
+The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
+
+```ts
+import type * as Core from 'fizzjs/core';
+import {
+  createXiaohongshuHost,
+  resolveXiaohongshuSafeArea,
+} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
+
+export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
+  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
+}
+
+export const preview = resolveXiaohongshuSafeArea(
+  { width: 390, height: 844 },
+  { xhs: null, safeInsets: { bottom: 16 } },
+);
+```
 
 ---
 
@@ -160,7 +213,7 @@ Call `juice.particles.clearEffects()` on reset to clear particles and floating t
 
 ---
 
-## 5. On-Demand Subpaths & Official Extensions (`v0.9.0`)
+## 5. On-Demand Subpaths & Official Extensions (`v0.9.1`)
 
 Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 
@@ -184,6 +237,17 @@ Cel, flat and line art can share one VectorDoc layout. Group opacity applies onc
 
 Chrome was checked for pixels and headless for structure. Verify offscreen compositing, gradients and copy on each target. A borrowed targetCanvas may be cleared during baking. Only the handle owns the sprite texture. Dispose the handle when done. Same-size rebakes keep the canvas and require reliable copy and rollback. A disposed handle rejects updates.
 
+Cel children are composited within the existing base fill alpha; missing or transparent fills hide them. Outlines and accents are separate. SVG uses internal filter references; verify the target. Use an explicit mask for geometric clipping. Zero outline width omits affected strokes. SVG arc flags must be 0 or 1, and special ID prefixes are encoded. After rebake commits, cleanup failures reach onCleanupError as an AggregateError with committed: true, or are thrown if no callback is supplied; a throwing callback also throws a committed error. Copy and rollback failures may leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.
+
+Canvas renders SVG elliptical arcs using native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. Arc edge and stroke pixels can change from the former cubic approximation; parseSvgPath continues to return normalized cubic commands, and SVG keeps the original path.
+
+### Vector 0.1.0 limitations tracked for 0.1.1
+
+- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
+- A positive radius below `1e-6` can become a line on Canvas.
+- If drawing or copying and `restore` both fail, the second error can hide the first.
+- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+
 ## 6. 2D character animation
 
 `@tinyfizz/fizzjs-rig` · [2D character animation](./character-animation.md)
@@ -192,9 +256,3 @@ Chrome was checked for pixels and headless for structure. Verify offscreen compo
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
-
-
-Cel children are composited within the existing base fill alpha; missing or transparent fills hide them. Outlines and accents are separate. SVG uses internal filter references; verify the target. Use an explicit mask for geometric clipping. Zero outline width omits affected strokes. SVG arc flags must be 0 or 1, and special ID prefixes are encoded. After rebake commits, cleanup failures reach onCleanupError as an AggregateError with committed: true, or are thrown if no callback is supplied; a throwing callback also throws a committed error. Copy and rollback failures may leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.
-
-
-Canvas renders SVG elliptical arcs using native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. Arc edge and stroke pixels can change from the former cubic approximation; parseSvgPath continues to return normalized cubic commands, and SVG keeps the original path.

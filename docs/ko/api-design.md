@@ -65,8 +65,63 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+- `@tinyfizz/fizzjs-host-minigame/xiaohongshu` → `createXiaohongshuHost({ canvas, xhs })`
 
 [구성 선택과 리플레이](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
+
+### WebHost 안전 영역
+
+`fizzjs@0.9.1`에서는 캔버스당 호스트 하나를 골라 `createApp({ host })`에 전달합니다. `SafeAreaSnapshot`의 `safeArea`와 `avoidAreas`의 각 사각형에는 뷰포트 CSS 픽셀 단위로 네 변의 좌표를 입력합니다. DPR을 곱하거나 오른쪽과 아래쪽 좌표에 여백 크기를 넣지 마세요.
+
+```ts
+import { createWebHost } from 'fizzjs/host/web';
+import type * as Core from 'fizzjs/core';
+
+export function embeddedHost(canvas: Core.CanvasLike) {
+  return createWebHost({
+    canvas,
+    safeArea: ({ width, height }) => ({
+      safeArea: { left: 0, top: Math.min(44, height), right: width, bottom: height },
+      avoidAreas: [],
+    }),
+  });
+}
+
+export function subscribedHost(
+  canvas: Core.CanvasLike,
+  initial: Core.SafeAreaSnapshot | null,
+  subscribe: (push: (value: Core.SafeAreaSnapshot | null) => void) => () => void,
+) {
+  return createWebHost({ canvas, safeArea: initial, onSafeAreaChange: subscribe });
+}
+```
+
+`safeArea`는 스냅샷, `null`(기본값) 또는 함수를 받습니다. `getSafeArea()`는 읽을 때마다 함수를 호출합니다. 크기나 DPR이 바뀌면 resize 알림 후에도 다시 계산합니다. 외부에서 갱신하려면 `onSafeAreaChange`가 받는 알림 함수에 새 스냅샷을 전달하고 `app.dispose()`가 호출할 구독 해제 함수를 반환하세요. `null`을 보내면 값이 지워집니다. 계산 함수도 지정하면 알림 이후에도 이 함수로 값을 읽습니다.
+
+### 샤오훙수 미니 도구
+
+작업 공간의 어댑터와 WebHost 0.9.1을 함께 사용하세요. 배포된 `@tinyfizz/fizzjs-host-minigame@0.2.0`에는 이 진입점이 없습니다. WebView 캔버스에서 시뮬레이션으로만 검증했으므로 실제 기기에서 HUD를 확인하세요.
+
+`xhs`를 생략하면 호스트 창에서 찾습니다. 시스템 정보와 메뉴 위치가 없으면 아래 예제의 위쪽 좌표는 88, 아래쪽은 828이며 캡슐은 (290, 44)에 크기 88 × 32로 배치됩니다. `topInset`은 대체 값이고 `safeInsets.top`은 실측값도 덮어씁니다. `capsuleAvoid: false`는 대체 캡슐만 끕니다. `safeArea`를 명시하면 `null`도 자동 계산을 대체합니다.
+
+```ts
+import type * as Core from 'fizzjs/core';
+import {
+  createXiaohongshuHost,
+  resolveXiaohongshuSafeArea,
+} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
+
+export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
+  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
+}
+
+export const preview = resolveXiaohongshuSafeArea(
+  { width: 390, height: 844 },
+  { xhs: null, safeInsets: { bottom: 16 } },
+);
+```
+
+---
 
 ## 2. fizzjs/core
 
@@ -164,6 +219,17 @@ juice.combo(count, { x, y });
 
 Chrome에서는 픽셀을, headless에서는 구조를 확인했습니다. 대상별로 오프스크린 합성, 그라디언트, 복사를 검증하세요. 빌린 targetCanvas는 베이킹 중에 지워질 수 있습니다. 핸들만 스프라이트 텍스처를 소유합니다. 사용 후 핸들을 해제하세요. 같은 크기로 다시 구우면 캔버스가 유지되므로 안정적인 복사와 복원이 필요합니다. 해제 후에는 갱신할 수 없습니다.
 
+cel 자식은 기본 채우기의 기존 alpha 안에서 순서대로 합성되며 채우기가 없거나 투명하면 보이지 않습니다. 윤곽과 강조 요소는 별도로 그립니다. SVG 내부 필터는 대상에서 확인하고 기하학적 자르기에는 명시적 mask를 사용합니다. 윤곽 너비가 0이면 해당 선을 생략합니다. SVG 호 플래그는 0 또는 1이어야 하며 특수 ID 접두사는 인코딩됩니다. rebake 커밋 후 정리 실패는 committed: true인 AggregateError로 onCleanupError에 전달되며 콜백이 없거나 실패하면 예외가 발생합니다. 복사와 복원이 모두 실패하면 픽셀이 유효하지 않을 수 있습니다. onCleanupError 안에서 같은 핸들의 rebake 또는 dispose를 호출하면 예외가 발생합니다. 호출이 끝날 때까지 기다리세요. ES2020 선언은 errors와 cause를 구조적으로 제공하며 런타임은 AggregateError를 사용합니다. 원호 연산 오버플로는 할당 전에 거부됩니다.
+
+Canvas는 SVG 타원 호를 사용 가능한 기본 ellipse 또는 변환된 arc로 그리며 둘 다 없으면 기존 3차 곡선 근사를 유지합니다. 이전 3차 곡선 근사와 비교해 가장자리와 획 픽셀이 달라질 수 있습니다. parseSvgPath는 계속 정규화된 3차 곡선 명령을 반환하며 SVG는 원래 경로를 유지합니다.
+
+### Vector 0.1.0의 알려진 제한 사항(0.1.1에서 처리 예정)
+
+- 경로에는 SVG 표준 공백을 사용하세요. U+00A0 등은 검증을 통과해도 SVG에서 경로가 사라질 수 있습니다.
+- 반지름이 양수이고 `1e-6` 미만인 호는 Canvas에서 직선으로 표시될 수 있습니다.
+- 그리기나 복사와 `restore`가 모두 실패하면 첫 오류가 가려질 수 있습니다.
+- 회전한 타원에서는 두 백엔드 모두 `screentoneRegion`의 양 끝 점이 누락될 수 있습니다. 90°라면 두 반지름을 바꾸고 회전을 생략하세요.
+
 ## 6. 2D 캐릭터 애니메이션
 
 `@tinyfizz/fizzjs-rig` · [2D 캐릭터 애니메이션](./character-animation.md)
@@ -172,9 +238,3 @@ Chrome에서는 픽셀을, headless에서는 구조를 확인했습니다. 대�
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
-
-
-cel 자식은 기본 채우기의 기존 alpha 안에서 순서대로 합성되며 채우기가 없거나 투명하면 보이지 않습니다. 윤곽과 강조 요소는 별도로 그립니다. SVG 내부 필터는 대상에서 확인하고 기하학적 자르기에는 명시적 mask를 사용합니다. 윤곽 너비가 0이면 해당 선을 생략합니다. SVG 호 플래그는 0 또는 1이어야 하며 특수 ID 접두사는 인코딩됩니다. rebake 커밋 후 정리 실패는 committed: true인 AggregateError로 onCleanupError에 전달되며 콜백이 없거나 실패하면 예외가 발생합니다. 복사와 복원이 모두 실패하면 픽셀이 유효하지 않을 수 있습니다. onCleanupError 안에서 같은 핸들의 rebake 또는 dispose를 호출하면 예외가 발생합니다. 호출이 끝날 때까지 기다리세요. ES2020 선언은 errors와 cause를 구조적으로 제공하며 런타임은 AggregateError를 사용합니다. 원호 연산 오버플로는 할당 전에 거부됩니다.
-
-
-Canvas는 SVG 타원 호를 사용 가능한 기본 ellipse 또는 변환된 arc로 그리며 둘 다 없으면 기존 3차 곡선 근사를 유지합니다. 이전 3차 곡선 근사와 비교해 가장자리와 획 픽셀이 달라질 수 있습니다. parseSvgPath는 계속 정규화된 3차 곡선 명령을 반환하며 SVG는 원래 경로를 유지합니다.

@@ -2,7 +2,7 @@
 
 **FizzJS** is a `≤ 35 KiB` gzip, AI-ready Canvas 2D engine for instant web and mobile WebView casual games. Build fast-loading games in JavaScript with safe-area HUDs, deterministic Node.js tests, optional skeletal animation, and zero-DOM portability to minigame hosts.
 
-> **Status**: `v0.9.0` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 5-package tarball + TypeScript consumer verification.
+> **Status**: `v0.9.1` — 3-tier engine architecture (`fizzjs` core + `@tinyfizz/fizzjs-*` official extensions + app platform layer) with automated zero-DOM contract checks, tiered gzip budget gates, headless Node.js regression tests, and isolated 6-package tarball + TypeScript consumer verification.
 
 [简体中文文档](../zh-CN/index.md) · [Quick Reference (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [Changelog (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 

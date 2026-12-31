@@ -17,11 +17,13 @@ Give each app its own host, scene and clock. Assign one writer per input channel
 
 ## Standalone installation
 
-Target `fizzjs@0.9.0` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
+Target `fizzjs@0.9.1` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
 
 Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` from the consumer project to install into `.agents/skills/fizzjs` (for Codex, Gemini CLI, Antigravity, and Cursor), or pass `--target .claude/skills/fizzjs` for Claude Code. Install per project rather than globally so games on different SDK versions stay isolated. The [installer](scripts/install.mjs) records the SDK version in `.fizzjs-version` and refuses to overwrite an existing skill unless `--update` is passed after upgrading `fizzjs`; run `--check` to detect version drift. Project-local placement lets the examples resolve the project's SDK, and installed `node_modules/fizzjs` `.d.ts` declarations remain the runtime source of truth. Rig and motion are optional except for their templates. The bundled schemas work offline. Install `ajv@8` and `typescript@^5.6` as project dev dependencies for the two authoring checks. Include `@types/node@22` for type-checking Node-based acceptance scripts.
 
 Use the [API checker](scripts/check-api.mjs) on the edited game file with `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs --json`. Annotate the app parameter as `import('fizzjs/core').FizzApp` in JSDoc. Rig, API and game checks support `--json` and exit nonzero on failure.
+
+Use a dedicated FizzJS directory. Before `--update`, verify ownership and back up local edits. The installer can delete the whole target if it contains a `SKILL.md` from another skill.
 
 ## Interaction and reset
 
@@ -47,6 +49,15 @@ Call `juice.particles.clearEffects()` on reset to clear particles and floating t
 - Broken input, layout, game state or animation — [Common errors and fixes](references/troubleshooting.md). Capture the failing seed, viewport and action before editing.
 
 Look up unfamiliar calls in the [quick reference](https://fizzjs.tinyfizz.com/REFERENCE.md), then check the installed subpath's declarations. Use the package export map for paths such as `fizzjs/input/2d`. Avoid guessing option names. The [AI index](https://fizzjs.tinyfizz.com/llms.txt) links to longer guides.
+
+Use `createWebHost({ canvas, safeArea, onSafeAreaChange })` with viewport CSS pixel edges. For Xiaohongshu mini tools, use `createXiaohongshuHost` from `@tinyfizz/fizzjs-host-minigame/xiaohongshu` with fizzjs 0.9.1. Check the export first (workspace only, absent in published host-minigame 0.2.0). Verify the simulated layout on devices. See [host examples](references/platform.md).
+
+### Vector 0.1.0 limitations tracked for 0.1.1
+
+- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
+- A positive radius below `1e-6` can become a line on Canvas.
+- If drawing or copying and `restore` both fail, the second error can hide the first.
+- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
 
 ## Extension selection
 

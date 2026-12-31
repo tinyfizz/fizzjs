@@ -65,8 +65,63 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+- `@tinyfizz/fizzjs-host-minigame/xiaohongshu` → `createXiaohongshuHost({ canvas, xhs })`
 
 [構成の選択とリプレイ](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
+
+### WebHost のセーフエリア
+
+`fizzjs@0.9.1` ではキャンバスごとにホストを一つ選び、`createApp({ host })` に渡します。`SafeAreaSnapshot` の `safeArea` と `avoidAreas` の各矩形には、ビューポートの CSS ピクセルで四辺の座標を指定します。DPR を掛けたり、右端や下端に余白の幅を指定したりしないでください。
+
+```ts
+import { createWebHost } from 'fizzjs/host/web';
+import type * as Core from 'fizzjs/core';
+
+export function embeddedHost(canvas: Core.CanvasLike) {
+  return createWebHost({
+    canvas,
+    safeArea: ({ width, height }) => ({
+      safeArea: { left: 0, top: Math.min(44, height), right: width, bottom: height },
+      avoidAreas: [],
+    }),
+  });
+}
+
+export function subscribedHost(
+  canvas: Core.CanvasLike,
+  initial: Core.SafeAreaSnapshot | null,
+  subscribe: (push: (value: Core.SafeAreaSnapshot | null) => void) => () => void,
+) {
+  return createWebHost({ canvas, safeArea: initial, onSafeAreaChange: subscribe });
+}
+```
+
+`safeArea` はスナップショット、`null`（既定値）、または関数を受け取ります。`getSafeArea()` はその都度関数を呼びます。サイズや DPR が変わると resize の通知後にも再計算します。外部更新には `onSafeAreaChange` が受け取る通知関数を使い、`app.dispose()` 用に購読解除関数を返します。サイズ変更時は新しい値を送り、解除には `null` を送ります。計算用の関数も指定した場合、通知後も読み取りにはその関数が使われます。
+
+### 小紅書のミニツール
+
+ワークスペースのアダプターと WebHost 0.9.1 を併用します。公開版 `@tinyfizz/fizzjs-host-minigame@0.2.0` にはこのエントリーがありません。WebView のキャンバスで動作し、検証はシミュレーションのみです。実機で HUD を確認してください。
+
+`xhs` を省略するとホストのウィンドウから取得します。システム情報とメニュー位置が不明な場合、下の例では上端が 88、下端が 828、カプセルは (290, 44) に 88 × 32 で配置されます。`topInset` は代替値で、`safeInsets.top` は実測値も上書きします。`capsuleAvoid: false` は代替カプセルだけを無効にします。`null` を含め `safeArea` を指定すると自動計算を置き換えます。
+
+```ts
+import type * as Core from 'fizzjs/core';
+import {
+  createXiaohongshuHost,
+  resolveXiaohongshuSafeArea,
+} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
+
+export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
+  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
+}
+
+export const preview = resolveXiaohongshuSafeArea(
+  { width: 390, height: 844 },
+  { xhs: null, safeInsets: { bottom: 16 } },
+);
+```
+
+---
 
 ## 2. fizzjs/core
 
@@ -164,6 +219,17 @@ juice.combo(count, { x, y });
 
 Chrome で画素、headless で構造を確認しました。各環境でオフスクリーン合成、グラデーション、コピーを検証してください。借用した targetCanvas の内容はベイク時に消去される場合があります。テクスチャを所有するのはハンドルだけです。使用後に解放してください。同じサイズで再ベイクするとキャンバスが維持されるため、確実なコピーと復元が必要です。解放後は更新できません。
 
+cel の子要素はベース塗りの既存 alpha 内で順に合成され、塗りがないか透明なら表示されません。輪郭とアクセントは別に描画します。SVG の内部フィルターは対象環境で確認し、幾何学的なクリップには明示的な mask を使います。輪郭幅 0 では対象線を省略します。SVG 円弧フラグは 0 または 1 で、特殊な ID 接頭辞はエンコードされます。rebake 確定後の後片付けエラーは committed: true の AggregateError として onCleanupError に渡され、コールバックがないか失敗した場合は送出されます。コピーと復元が共に失敗するとピクセルは無効になり得ます。 onCleanupError 中に同じハンドルの rebake や dispose を呼ぶと例外になります。呼び出し終了まで待ってください。ES2020 型は errors と cause を構造的に公開し、実行時は AggregateError を使います。円弧演算のオーバーフローは割り当て前に拒否します。
+
+Canvas は SVG の楕円弧を利用可能なネイティブ ellipse または変換した arc で描画し、両方がない場合は従来の三次曲線近似を維持します。従来の三次曲線近似と比べて境界や線のピクセルが変わる場合があります。parseSvgPath は引き続き正規化された三次曲線コマンドを返し、SVG は元のパスを保持します。
+
+### Vector 0.1.0 の既知の制限（0.1.1 で対応予定）
+
+- パスには SVG 標準の空白を使ってください。U+00A0 などは検証を通っても SVG でパスが消える場合があります。
+- 半径が正で `1e-6` 未満の弧は Canvas で直線になる場合があります。
+- 描画やコピーと `restore` が両方失敗すると、最初の例外が隠れる場合があります。
+- 回転した楕円では両方の出力で `screentoneRegion` の両端の点が欠けることがあります。90° なら半径を入れ替え、回転を省きます。
+
 ## 6. 2D キャラクターアニメーション
 
 `@tinyfizz/fizzjs-rig` · [2D キャラクターアニメーション](./character-animation.md)
@@ -172,9 +238,3 @@ Chrome で画素、headless で構造を確認しました。各環境でオフ�
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
-
-
-cel の子要素はベース塗りの既存 alpha 内で順に合成され、塗りがないか透明なら表示されません。輪郭とアクセントは別に描画します。SVG の内部フィルターは対象環境で確認し、幾何学的なクリップには明示的な mask を使います。輪郭幅 0 では対象線を省略します。SVG 円弧フラグは 0 または 1 で、特殊な ID 接頭辞はエンコードされます。rebake 確定後の後片付けエラーは committed: true の AggregateError として onCleanupError に渡され、コールバックがないか失敗した場合は送出されます。コピーと復元が共に失敗するとピクセルは無効になり得ます。 onCleanupError 中に同じハンドルの rebake や dispose を呼ぶと例外になります。呼び出し終了まで待ってください。ES2020 型は errors と cause を構造的に公開し、実行時は AggregateError を使います。円弧演算のオーバーフローは割り当て前に拒否します。
-
-
-Canvas は SVG の楕円弧を利用可能なネイティブ ellipse または変換した arc で描画し、両方がない場合は従来の三次曲線近似を維持します。従来の三次曲線近似と比べて境界や線のピクセルが変わる場合があります。parseSvgPath は引き続き正規化された三次曲線コマンドを返し、SVG は元のパスを保持します。

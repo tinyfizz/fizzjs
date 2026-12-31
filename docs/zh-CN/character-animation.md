@@ -1,6 +1,6 @@
 # 2D 角色动画
 
-> 角色验收使用 `fizzjs@0.9.0` 和 `@tinyfizz/fizzjs-rig@0.2.0`，通过 `PosePlayer.clipTimeMs` 读取播放时间。升级时请合并重复的弹簧配置，每根骨骼最多保留一个弹簧，否则会抛出错误。
+> 角色验收使用 `fizzjs@0.9.1` 和 `@tinyfizz/fizzjs-rig@0.2.0`，通过 `PosePlayer.clipTimeMs` 读取播放时间。升级时请合并重复的弹簧配置，每根骨骼最多保留一个弹簧，否则会抛出错误。
 
 [给小熊猫换表情和帽子](https://fizzjs.tinyfizz.com/character-slots/?lang=zh-CN) · [查看场景源码](../../skills/fizzjs/assets/character-slots/scene.mjs) · [美术资源清单](../../skills/fizzjs/assets/character-slots/character-art.json)
 

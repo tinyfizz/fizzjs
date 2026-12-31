@@ -4,7 +4,7 @@ All notable changes to `@tinyfizz/fizzjs-vector` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2026-12-29
+## [0.1.0] - 2026-12-31
 
 ### Added
 - Layer 1 safe-subset core (`@tinyfizz/fizzjs-vector`): zero-`Path2D` SVG path parser/tracer, Catmull-Rom variable-width G-pen ink ribbons, scanline concave/holed polygon hatching (`hachureFill`), deterministic manga screentone dots (`buildScreentoneDots`), zero-`ctx.clip()` Canvas 2D offscreen baker (`bakeVectorDoc`, `createVectorSprite`), standalone SVG compiler (`compileVectorDocToSvg`), and structural/token validator (`validateVectorDoc`).
@@ -14,3 +14,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Layer 1.5/2 hard-surface props (`@tinyfizz/fizzjs-vector/props`): `PROP_PALETTES`, `celBox`, `bevelPanel` (zero-`roundRect`), `celCylinder`, `materialPattern`, `celRoof`, `celBuilding`, `celWheel`, `celVehicle`, `celContainer`, `celTool`, and `celFurniture`.
 - Layer 1.5/2 weather & FX stamps (`@tinyfizz/fizzjs-vector/fx`): `WEATHER_PALETTES`, `jaggedPath`, `celSunMoon`, `celRainbow`, `celFogBand`, `celLightning`, `windRibbon`, `rainDropStamp`, `snowFlakeStamp`, `leafPetalStamp`, `flameStamp`, `smokePuffStamp`, `splashStamp`, `magicCircle`, and `createStampDoc`.
 - Full TypeScript declarations, headless unit tests, and strict consumer verification.
+- Seeded hair variation, split tips and flyaways. Zero outline widths omit strokes.
+- Cel layers respect base fill alpha and keep child coordinates under ellipse rotation. SVG arc flags are strict and special ID prefixes are encoded.
+- Cleanup failures after a successful rebake report `committed: true`. Defer further handle operations until `onCleanupError` returns.
+
+### Vector 0.1.0 limitations tracked for 0.1.1
+
+- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
+- A positive radius below `1e-6` can become a line on Canvas.
+- If drawing or copying and `restore` both fail, the second error can hide the first.
+- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.

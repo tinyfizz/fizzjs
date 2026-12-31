@@ -65,8 +65,63 @@ export interface HostAdapter {
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
 - `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
+- `@tinyfizz/fizzjs-host-minigame/xiaohongshu` → `createXiaohongshuHost({ canvas, xhs })`
 
 [Selección y repetición](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
+
+### Área segura de WebHost
+
+Con `fizzjs@0.9.1`, elige un solo adaptador por lienzo y pásalo a `createApp({ host })`. En `SafeAreaSnapshot`, usa píxeles CSS de la ventana para `safeArea` y cada rectángulo de `avoidAreas`. Indica las coordenadas de los bordes, sin multiplicar por el DPR ni usar márgenes como límites.
+
+```ts
+import { createWebHost } from 'fizzjs/host/web';
+import type * as Core from 'fizzjs/core';
+
+export function embeddedHost(canvas: Core.CanvasLike) {
+  return createWebHost({
+    canvas,
+    safeArea: ({ width, height }) => ({
+      safeArea: { left: 0, top: Math.min(44, height), right: width, bottom: height },
+      avoidAreas: [],
+    }),
+  });
+}
+
+export function subscribedHost(
+  canvas: Core.CanvasLike,
+  initial: Core.SafeAreaSnapshot | null,
+  subscribe: (push: (value: Core.SafeAreaSnapshot | null) => void) => () => void,
+) {
+  return createWebHost({ canvas, safeArea: initial, onSafeAreaChange: subscribe });
+}
+```
+
+`safeArea` acepta una instantánea, `null` por defecto o una función. `getSafeArea()` evalúa la función al leer. Si cambia el tamaño o el DPR, se vuelve a evaluar después de notificar el cambio de tamaño. Para recibir datos externos, `onSafeAreaChange` recibe una función de envío y debe devolver la de cancelación para `app.dispose()`. Envía datos nuevos al cambiar el tamaño o `null` para borrarlos. Si también hay una función de cálculo, las notificaciones no sustituyen su resultado en lecturas posteriores.
+
+### Miniherramientas de Xiaohongshu
+
+Usa el adaptador del repositorio con WebHost 0.9.1. `@tinyfizz/fizzjs-host-minigame@0.2.0` publicado no incluye esta entrada. Verifica la exportación antes de usar el paquete. El lienzo WebView solo tiene pruebas simuladas. Comprueba el HUD en el dispositivo.
+
+El adaptador busca `xhs` en la ventana si se omite y consulta el sistema y el menú. Sin métricas, el ejemplo da bordes superior e inferior de 88 y 828 y una cápsula de 88 × 32 en (290, 44). `topInset` define el valor de reserva. `safeInsets.top` sustituye incluso la medida real. `capsuleAvoid: false` solo desactiva la cápsula de reserva. Un `safeArea` explícito, incluso `null`, sustituye el cálculo automático.
+
+```ts
+import type * as Core from 'fizzjs/core';
+import {
+  createXiaohongshuHost,
+  resolveXiaohongshuSafeArea,
+} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
+
+export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
+  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
+}
+
+export const preview = resolveXiaohongshuSafeArea(
+  { width: 390, height: 844 },
+  { xhs: null, safeInsets: { bottom: 16 } },
+);
+```
+
+---
 
 ## 2. fizzjs/core
 
@@ -164,6 +219,17 @@ El sombreado cel, el diseño plano y el dibujo lineal pueden compartir la dispos
 
 Se comprobaron los píxeles en Chrome y la estructura en headless. Verifica la composición fuera de pantalla, los degradados y la copia en cada destino. El proceso puede borrar el contenido del targetCanvas prestado. El control del sprite es el único propietario de la textura. Libéralo al terminar. Al mantener el tamaño se conserva el lienzo y se requiere una copia y restauración fiables. Un control liberado rechaza nuevas operaciones.
 
+Los hijos de cel se componen dentro del alfa existente del relleno base; sin relleno o con relleno transparente quedan invisibles. El contorno y los acentos se dibujan aparte. SVG usa filtros internos que deben verificarse en el destino; use una máscara explícita para recorte geométrico. El ancho de contorno cero omite los trazos afectados. Los indicadores de arco SVG deben ser 0 o 1 y los prefijos ID especiales se codifican. Tras confirmar el rebake, los fallos de limpieza llegan a onCleanupError como AggregateError con committed: true; sin callback o si este falla se lanza un error confirmado. Si fallan copia y reversión, los píxeles pueden quedar inválidos. En onCleanupError, rebake y dispose del mismo manejador lanzan una excepción. Espera a que termine la llamada. Los tipos ES2020 exponen errors y cause por estructura. En ejecución se usa AggregateError. El desbordamiento de arcos se rechaza antes de reservar memoria.
+
+Canvas dibuja arcos elípticos SVG con ellipse nativo o con un arc transformado cuando están disponibles; de lo contrario conserva la aproximación cúbica anterior. Los píxeles del borde y del trazo pueden cambiar frente a la aproximación cúbica anterior; parseSvgPath sigue devolviendo comandos cúbicos normalizados y SVG conserva la ruta original.
+
+### Límites de Vector 0.1.0 previstos para 0.1.1
+
+- Usa espacios válidos de SVG. U+00A0 puede superar la validación y hacer que SVG omita el trazado.
+- Canvas puede convertir en línea un arco de radio positivo inferior a `1e-6`.
+- Si fallan el dibujo o la copia y también `restore`, el segundo error puede ocultar el primero.
+- En ambos motores, `screentoneRegion` puede perder puntos en los extremos de una elipse girada. Para 90°, intercambia los radios y omite el giro.
+
 ## 6. Animación de personajes 2D
 
 `@tinyfizz/fizzjs-rig` · [Animación de personajes 2D](./character-animation.md)
@@ -172,9 +238,3 @@ Se comprobaron los píxeles en Chrome y la estructura en headless. Verifica la c
 
 - `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
 - `SpringFollow` · `LookAt2D` · `BlinkController`
-
-
-Los hijos de cel se componen dentro del alfa existente del relleno base; sin relleno o con relleno transparente quedan invisibles. El contorno y los acentos se dibujan aparte. SVG usa filtros internos que deben verificarse en el destino; use una máscara explícita para recorte geométrico. El ancho de contorno cero omite los trazos afectados. Los indicadores de arco SVG deben ser 0 o 1 y los prefijos ID especiales se codifican. Tras confirmar el rebake, los fallos de limpieza llegan a onCleanupError como AggregateError con committed: true; sin callback o si este falla se lanza un error confirmado. Si fallan copia y reversión, los píxeles pueden quedar inválidos. En onCleanupError, rebake y dispose del mismo manejador lanzan una excepción. Espera a que termine la llamada. Los tipos ES2020 exponen errors y cause por estructura. En ejecución se usa AggregateError. El desbordamiento de arcos se rechaza antes de reservar memoria.
-
-
-Canvas dibuja arcos elípticos SVG con ellipse nativo o con un arc transformado cuando están disponibles; de lo contrario conserva la aproximación cúbica anterior. Los píxeles del borde y del trazo pueden cambiar frente a la aproximación cúbica anterior; parseSvgPath sigue devolviendo comandos cúbicos normalizados y SVG conserva la ruta original.

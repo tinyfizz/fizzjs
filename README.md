@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.0-blue.svg" alt="Version: v0.9.0" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.1-blue.svg" alt="Version: v0.9.1" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20source-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
@@ -176,10 +176,22 @@ Official Workspace Extensions (@tinyfizz/*)
 ├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, createRigFromManifest, SpringFollow, LookAt2D, BlinkController
 ├── @tinyfizz/fizzjs-motion              # SpringManager (analytical), squashStretch, createMicroMotion, SpriteAnimator, Paperdoll2D
 ├── @tinyfizz/fizzjs-effects             # createHitStop, Trail2D, ScreenFX2D, createOffscreenMask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D
-└── @tinyfizz/fizzjs-host-minigame       # WeChat/Douyin/TikTok/Kuaishou/Alipay Minigame & ./douyin-station HostAdapters
+├── @tinyfizz/fizzjs-vector              # VectorDoc, Canvas 2D, SVG
+└── @tinyfizz/fizzjs-host-minigame       # WeChat/Douyin/TikTok/Kuaishou/Alipay Minigame & ./douyin-station, ./xiaohongshu HostAdapters
 ```
 
 ---
+
+### [WebHost safe areas](./docs/en/api-design.md)
+
+WebHost 0.9.1 accepts safe-area snapshots, resolvers and subscriptions. The Xiaohongshu WebView example requires the workspace adapter. Published host-minigame 0.2.0 lacks this entry. Check the capsule on devices.
+
+### Vector 0.1.0 limitations tracked for 0.1.1
+
+- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
+- A positive radius below `1e-6` can become a line on Canvas.
+- If drawing or copying and `restore` both fail, the second error can hide the first.
+- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
 
 ## Documentation & AI Resources
 

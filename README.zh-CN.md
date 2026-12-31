@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.0-blue.svg" alt="Version: v0.9.0" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.1-blue.svg" alt="Version: v0.9.1" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20源码-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
@@ -178,10 +178,22 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 ├── @tinyfizz/fizzjs-rig                 # Rig2D, Bone2D, PosePlayer, createRigFromManifest, SpringFollow, LookAt2D, BlinkController
 ├── @tinyfizz/fizzjs-motion              # 解析解弹簧 SpringManager、squashStretch、微动画、序列帧与 Paperdoll2D 换装
 ├── @tinyfizz/fizzjs-effects             # createHitStop、Trail2D、ScreenFX2D、createOffscreenMask、SpriteParticlePool、Shockwave2D、LiquidSurface2D、LightBurst2D、SpeedLines2D
-└── @tinyfizz/fizzjs-host-minigame       # 微信/抖音/TikTok/快手/支付宝小游戏与 ./douyin-station 抖音小站宿主
+├── @tinyfizz/fizzjs-vector              # VectorDoc, Canvas 2D, SVG
+└── @tinyfizz/fizzjs-host-minigame       # 微信/抖音/TikTok/快手/支付宝小游戏与 ./douyin-station, ./xiaohongshu 抖音小站宿主
 ```
 
 ---
+
+### [WebHost 安全区域](./docs/zh-CN/api-design.md)
+
+WebHost 0.9.1 支持安全区域快照、动态解析和订阅。小红书 WebView 示例需使用工作区适配器，已发布的 host-minigame 0.2.0 不含此入口。请在真机检查胶囊避让。
+
+### Vector 0.1.0 已知限制（计划在 0.1.1 处理）
+
+- 路径只使用标准 SVG 空白。U+00A0 等分隔符可能通过校验，但 SVG 会漏绘路径。
+- 半径为正且小于 `1e-6` 的圆弧在 Canvas 上可能退化为直线。
+- 绘制或复制与 `restore` 同时失败时，后一个异常可能覆盖主因。
+- 对旋转的非圆椭圆使用 `screentoneRegion` 时，两种后端都可能漏绘长轴两端的网点。旋转 90° 时可交换两个半径并去掉旋转。
 
 ## 文档与 AI 资源
 

@@ -1,6 +1,6 @@
 # 2D 캐릭터 애니메이션
 
-> 캐릭터 검증에는 `fizzjs@0.9.0`과 `@tinyfizz/fizzjs-rig@0.2.0`을 사용합니다. 검증 도구는 `PosePlayer.clipTimeMs`로 재생 시간을 읽습니다. 업그레이드할 때 뼈대 하나에 스프링을 하나만 설정하세요. 대상이 중복되면 오류가 발생합니다.
+> 캐릭터 검증에는 `fizzjs@0.9.1`과 `@tinyfizz/fizzjs-rig@0.2.0`을 사용합니다. 검증 도구는 `PosePlayer.clipTimeMs`로 재생 시간을 읽습니다. 업그레이드할 때 뼈대 하나에 스프링을 하나만 설정하세요. 대상이 중복되면 오류가 발생합니다.
 
 [레서판다의 표정과 모자 바꾸기](https://fizzjs.tinyfizz.com/character-slots/?lang=ko) · [장면 소스](../../skills/fizzjs/assets/character-slots/scene.mjs) · [아트 리소스 목록](../../skills/fizzjs/assets/character-slots/character-art.json)
 

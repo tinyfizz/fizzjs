@@ -1,6 +1,6 @@
 # Author a FizzJS character
 
-Use `fizzjs@0.9.0` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+Use `fizzjs@0.9.1` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
 
 Use `@tinyfizz/fizzjs-motion` for frame animation (`SpriteAnimator`), clothing slots (`Paperdoll2D`) and spring tweens. Use `@tinyfizz/fizzjs-rig` for articulated characters and pose blending. For hit stop, trails and screen flashes, use `@tinyfizz/fizzjs-effects`. Install only the packages you use.
 

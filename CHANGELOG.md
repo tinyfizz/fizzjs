@@ -5,6 +5,16 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-31
+
+### Added
+- `createWebHost` accepts a `safeArea` snapshot, resolver or `null` and an `onSafeAreaChange` subscription. Supply viewport CSS pixel edges. Resolvers run again on size or DPR changes.
+- Six-language examples cover embedded WebHost layout and the workspace Xiaohongshu adapter. The latter requires a separate host package with the `./xiaohongshu` export.
+
+### Changed
+- Updated the AI skill, API reference and package catalog for optional Vector 0.1.0. Its known limitations are tracked for 0.1.1.
+- The skill installer supports `--check` and an explicit `--target`. Use a dedicated directory. `--update` can remove unrelated files in a target containing `SKILL.md`.
+
 ## [0.9.0] - 2026-12-29
 
 ### Changed
