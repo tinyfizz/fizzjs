@@ -170,3 +170,9 @@ The core compositing allowlist above applies to the three named directories. Ext
 1. **NEVER tag, push a release tag, or run `npm run release` / `npm publish` without an explicit release instruction from the user.**
 2. **Updating version numbers (`package.json`) or `CHANGELOG.md` is NOT permission to publish.** Even if the user discusses a version number or asks to update `CHANGELOG.md` / bump `package.json`, you MUST NOT tag or publish unless the user explicitly says to release/publish.
 3. **Mandatory Code Review before any release:** Before requesting or executing a release, perform a thorough line-by-line review of the full diff (edge cases, `.d.ts` sync, host contracts, and real interactive regression tests), report any findings to the user, and wait for explicit release approval.
+
+### Publishing official extensions
+
+For an approved release, publish the SDK first if npm lacks the version in the root manifest. Pushing the matching `vX.Y.Z` tag triggers the SDK job in [Publish to npm](.github/workflows/publish.yml). Wait until npm lists that version. For stable extensions, confirm that `fizzjs@latest` resolves to it.
+
+Run **Publish to npm** manually from `main` or the matching SDK tag. Choose one approved package per run. The workflow checks the version and runs `npm run verify` before publishing stable extensions directly to `latest` and prereleases to `beta`. When the SDK peer range changes, publish the updated extensions promptly to limit the time when default installs can conflict. Check the resulting tags and test a fresh install with strict peer dependencies.

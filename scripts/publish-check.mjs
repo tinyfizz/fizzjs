@@ -16,12 +16,12 @@ export function publishChoices(source, dirs) {
   return choices;
 }
 
-export function publishTag(pkg, published, staged) {
+export function publishTag(pkg, published) {
   assert.ok(!Object.hasOwn(published.versions, pkg.version), pkg.name + '@' + pkg.version + ' already exists');
   if (pkg.version.includes('-')) return 'beta';
   const latest = published['dist-tags'].latest;
   if (stableVersion(latest)) assert.ok(compareVersions(pkg.version, latest) > 0, 'Refusing an older stable version');
-  return staged ? 'candidate' : 'latest';
+  return 'latest';
 }
 
 async function metadata(name) {
@@ -39,7 +39,7 @@ async function preflight() {
   const read = (file) => fs.readFileSync(file, 'utf8');
   const choices = publishChoices(read('.github/workflows/publish.yml'), workspaceDirs(root));
   const sdk = JSON.parse(read('package.json'));
-  const { GITHUB_EVENT_NAME, GITHUB_REF, WORKSPACE, STAGE } = process.env;
+  const { GITHUB_EVENT_NAME, GITHUB_REF, WORKSPACE } = process.env;
   const manual = GITHUB_EVENT_NAME === 'workflow_dispatch';
   if (manual) {
     assert.ok(choices.includes(WORKSPACE), 'Unlisted workspace');
@@ -51,10 +51,10 @@ async function preflight() {
   const npmVersion = execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim();
   assert.ok(stableVersion(npmVersion) && compareVersions(npmVersion, '11.5.1') >= 0, 'Upgrade npm for OIDC');
   const pkg = manual ? JSON.parse(read(WORKSPACE + '/package.json')) : sdk;
-  const tag = publishTag(pkg, await metadata(pkg.name), manual && STAGE === 'true');
-  if (manual && tag !== 'candidate') {
+  const tag = publishTag(pkg, await metadata(pkg.name));
+  if (manual) {
     const registry = await metadata(sdk.name);
-    assert.ok(Object.hasOwn(registry.versions, sdk.version), 'Publish the matching SDK first or stage a stable extension');
+    assert.ok(Object.hasOwn(registry.versions, sdk.version), 'Publish the matching SDK first');
     if (tag === 'latest') assert.equal(registry['dist-tags'].latest, sdk.version, 'Unexpected latest SDK');
   }
   console.log(pkg.name + '@' + pkg.version + ' -> ' + tag);

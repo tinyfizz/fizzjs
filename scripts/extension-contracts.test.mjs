@@ -288,6 +288,7 @@ test('publish choices match every official workspace and exclude isolated bridge
   const workflow = fs.readFileSync('.github/workflows/publish.yml', 'utf8');
   const dirs = workspaceDirs(process.cwd());
   const choices = publishChoices(workflow, dirs);
+  assert.doesNotMatch(workflow, /\b(?:stage|STAGE|candidate)\b/);
   assert.ok(choices.includes('packages/vector'));
   assert.throws(() => publishChoices(workflow, [...dirs, 'packages/unreviewed']), /allowlist/);
   assert.throws(() => publishChoices(workflow.replace('packages/vector', '../unknown'), dirs), /allowlist/);
@@ -295,15 +296,14 @@ test('publish choices match every official workspace and exclude isolated bridge
   assert.equal(workflow.match(/run: node scripts\/publish-check.mjs/g)?.length, 2);
 });
 
-test('publish preflight protects existing versions and separates stable, staged and preview tags', async () => {
+test('publish preflight sends stable versions to latest and previews to beta without overwriting releases', async () => {
   const { publishTag } = await import('./publish-check.mjs');
   const registry = { versions: { '1.0.0': {} }, 'dist-tags': { latest: '1.0.0' } };
-  const tag = (version, staged) => publishTag({ name: 'example', version }, registry, staged);
+  const tag = (version) => publishTag({ name: 'example', version }, registry);
   assert.throws(() => tag('1.0.0'), /already exists/);
   assert.throws(() => tag('0.9.0'), /older stable/);
   assert.equal(tag('1.0.1'), 'latest');
-  assert.equal(tag('1.0.1', true), 'candidate');
-  assert.equal(tag('1.0.1-beta.1', true), 'beta');
+  assert.equal(tag('1.0.1-beta.1'), 'beta');
 });
 
 test('release metadata, installation guidance and localized status match the candidate', async () => {

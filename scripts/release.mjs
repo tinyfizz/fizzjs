@@ -20,6 +20,10 @@ By default, this script tests, bumps package.json, tags vX.Y.Z, and pushes to
 origin/main so GitHub Actions (.github/workflows/publish.yml) publishes to npm
 via OIDC Trusted Publishing and creates the GitHub Release.
 
+This script publishes the SDK only. Once the matching SDK is visible on npm,
+run the Publish to npm workflow manually for each extension with a new version.
+Stable extensions publish directly to latest and prereleases to beta.
+
 Options:
   --dry-run         Validate and print commands without mutating git or publishing
   --local-publish   Publish directly from this machine instead of GitHub Actions

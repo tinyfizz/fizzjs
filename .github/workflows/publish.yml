@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: 'Package to publish (workspace directory under packages/)'
+        description: 'Official extension to publish (stable: latest, prerelease: beta)'
         required: true
         type: choice
         options:
@@ -16,10 +16,6 @@ on:
           - packages/rig
           - packages/host-minigame
           - packages/vector
-      stage:
-        description: 'Stage a stable workspace under candidate for a coordinated upgrade'
-        type: boolean
-        default: false
 
 concurrency:
   group: npm-${{ inputs.package || 'fizzjs' }}
@@ -45,9 +41,6 @@ jobs:
 
       - name: Check release ref, OIDC client, registry and dist-tag
         id: preflight
-        env:
-          WORKSPACE: ${{ inputs.package }}
-          STAGE: ${{ inputs.stage }}
         run: node scripts/publish-check.mjs
 
       - name: Run full contract, test, and tarball verification
@@ -89,7 +82,6 @@ jobs:
         id: preflight
         env:
           WORKSPACE: ${{ inputs.package }}
-          STAGE: ${{ inputs.stage }}
         run: node scripts/publish-check.mjs
 
       - name: Run full contract, test, and tarball verification
