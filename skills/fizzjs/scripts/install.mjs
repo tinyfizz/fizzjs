@@ -132,11 +132,22 @@ function install(target, update, version) {
   const parent = dirname(target);
   mkdirSync(parent, { recursive: true });
   const lock = resolve(parent, '.' + basename(target) + '.install-lock');
-  mkdirSync(lock);
+  try {
+    mkdirSync(lock);
+  } catch (error) {
+    if (error?.code === 'EEXIST') {
+      throw new Error(
+        `Installer lock already exists at ${lock}. Confirm no other install.mjs process is running, inspect any ${resolve(parent, '.fizzjs-*/previous')} backup directories, and remove the stale lock directory before retrying.`,
+      );
+    }
+    throw error;
+  }
+  let updated = false;
   try {
     const existing = stat(target);
     if (existing && !update) throw new Error('Refusing to overwrite ' + target);
     if (existing) installedVersion(target);
+    updated = Boolean(existing);
     const temp = mkdtempSync(resolve(parent, '.fizzjs-'));
     const staged = resolve(temp, 'new');
     const backup = resolve(temp, 'previous');
@@ -163,6 +174,7 @@ function install(target, update, version) {
       console.warn('Check installer lock at ' + lock, error);
     }
   }
+  return updated;
 }
 
 const version = readSourceVersion();
@@ -174,6 +186,6 @@ if (check) {
   }
   console.log(`FizzJS skill at ${target} matches fizzjs@${version}.`);
 } else {
-  install(target, update, version);
-  console.log(`${update ? 'Updated' : 'Installed'} FizzJS skill (fizzjs@${version}) in ${target}`);
+  const updated = install(target, update, version);
+  console.log(`${updated ? 'Updated' : 'Installed'} FizzJS skill (fizzjs@${version}) in ${target}`);
 }

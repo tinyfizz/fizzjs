@@ -1,6 +1,6 @@
 # Animação de personagens 2D
 
-> Para validar personagens, use `fizzjs@0.9.1` e `@tinyfizz/fizzjs-rig@0.2.0`. Os testes leem o tempo de reprodução com `PosePlayer.clipTimeMs`. Ao atualizar, mantenha no máximo uma mola por osso. Alvos duplicados geram um erro.
+> Para validar personagens, use `fizzjs@0.10.0` e `@tinyfizz/fizzjs-rig@0.3.0`. Os testes leem o tempo de reprodução com `PosePlayer.clipTimeMs`. Ao atualizar, mantenha no máximo uma mola por osso. Alvos duplicados geram um erro.
 
 [Troque a expressão e o chapéu do panda-vermelho](https://fizzjs.tinyfizz.com/character-slots/?lang=pt-BR) · [Código da cena](../../skills/fizzjs/assets/character-slots/scene.mjs) · [Lista de recursos](../../skills/fizzjs/assets/character-slots/character-art.json)
 
@@ -60,7 +60,7 @@ Toque no personagem para fazê-lo pular e veja como ele pisca sozinho.
 Cole o exemplo em um arquivo de entrada vazio do Vite. Três círculos formam o personagem sem usar imagens.
 
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-rig
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-rig@0.3.0
 ```
 
 ```js

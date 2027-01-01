@@ -38,7 +38,8 @@ const routes = packages.flatMap((pkg) => pkg.entries.map((entry) => ({
   ...entry, version: pkg.version, peers: pkg.peers, kind: pkg.kind,
 })));
 const supports = (route) => route.hosts.includes(host) ||
-  (targets[host] === 'minigame-host' && route.hosts.includes('minigame'));
+  (targets[host] === 'minigame-host' && route.hosts.includes('minigame')) ||
+  (targets[host] === 'xiaohongshu-minitool' && route.hosts.includes('web'));
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const lookup = (map, key) => Object.hasOwn(map, key) ? map[key] : [];
 const unique = (...lists) => [...new Set(lists.flat().filter(Boolean))];
@@ -307,6 +308,9 @@ try {
 }
 const needsReview = status === 'blocked' || status === 'review';
 const imports = status === 'verified' ? [...new Set(plan.map((item) => item.entry))] : [];
+const suggestedImports = status === 'verified' || status === 'review'
+  ? [...new Set(plan.map((item) => item.entry).filter(Boolean))]
+  : [];
 const unknowns = Object.keys(verification).filter((key) => verification[key] === 'unknown');
 const alternatives = status === 'keep-engine' ? [] : plan.flatMap(({ capability, use }) => {
   if (capability === 'webgl-renderer' || capability === 'vector-renderer') {
@@ -316,5 +320,5 @@ const alternatives = status === 'keep-engine' ? [] : plan.flatMap(({ capability,
   return [];
 });
 if (!alternatives.length && plan.length) alternatives.push('Keep an existing compatible implementation with explicit provider evidence.');
-console.log(JSON.stringify({ host, status, needsReview, plan, imports, reasons, commands, verification,
+console.log(JSON.stringify({ host, status, needsReview, plan, imports, suggestedImports, reasons, commands, verification,
   dependencies: Object.fromEntries(dependencies), planId, artifactId, size, unknowns, alternatives: unique(alternatives) }, null, 2));

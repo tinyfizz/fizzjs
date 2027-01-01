@@ -138,7 +138,7 @@ export function createXiaohongshuHost(options) {
   });
   if (typeof host.onSafeAreaChange !== 'function') {
     host.dispose();
-    throw new Error('Xiaohongshu host requires fizzjs 0.9.1 or later in the 0.9.x series');
+    throw new Error('Xiaohongshu host requires fizzjs >=0.10.0 <0.11.0 with WebHost safe areas');
   }
   return host;
 }

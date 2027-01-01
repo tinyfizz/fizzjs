@@ -109,6 +109,9 @@ function checkNode(node, palette, pathLabel, issues) {
         (spec.width !== undefined && !Number.isFinite(spec.width)))) invalid(key);
   }
   if (node.stepsPerSeg !== undefined && (!Number.isSafeInteger(node.stepsPerSeg) || node.stepsPerSeg < 1)) invalid('stepsPerSeg');
+  if (node.type === 'ink' && (node.points?.length - 1) * Math.max(2, node.stepsPerSeg ?? 10) > 65536) {
+    invalid('stepsPerSeg');
+  }
   if (node.fade != null && !['top-to-bottom', 'bottom-to-top'].includes(node.fade)) invalid('fade');
   if (node.outlinePath != null) checkPath(node.outlinePath, pathLabel + '.outlinePath', issues);
   if (node.fill != null && typeof node.fill !== 'string' && typeof node.fill !== 'object') invalid('fill');

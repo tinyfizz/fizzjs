@@ -2,10 +2,11 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sdkPeerRange } from '../skills/fizzjs/scripts/package-spec.mjs';
+import { locales } from './site-locales.mjs';
 import { catalogJson, extensionCatalog } from './workspaces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -99,7 +100,26 @@ export function prepareCandidate(root, version, execute, { dryRun = false } = {}
       throw new Error('Update and verify extension peer bounds before changing SDK compatibility lines');
     }
   }
-  const changed = [...candidateFiles, ...updates.map(({ dir }) => dir + '/package.json')];
+  // Change only current status markers. Keep migration examples and historical versions intact.
+  const docs = new Map();
+  function revise(file, transform) {
+    const full = path.join(root, file);
+    if (!existsSync(full)) return;
+    const source = readFileSync(full, 'utf8');
+    const result = transform(source);
+    if (result !== source) docs.set(file, result);
+  }
+  for (const file of ['README.md', 'README.zh-CN.md']) {
+    revise(file, (text) => text.replace(/Version-v[^/"]+-blue\.svg/, 'Version-v' + version + '-blue.svg')
+      .replace(/alt="Version: v[^"]+"/, 'alt="Version: v' + version + '"'));
+  }
+  for (const lang of Object.keys(locales)) {
+    revise('docs/' + lang + '/index.md', (text) => text.replace(/`v[0-9][^\n`]*`/, '`v' + version + '`'));
+  }
+  for (const { dir, peers } of updates) {
+    revise(dir + '/README.md', (text) => text.replace('Requires `fizzjs ' + peers.fizzjs + '`.', 'Requires `fizzjs ' + range + '`.'));
+  }
+  const changed = [...candidateFiles, ...updates.map(({ dir }) => dir + '/package.json'), ...docs.keys()];
   if (dryRun) {
     // Verify the unchanged checkout after validating the proposed peer updates.
     execute('npm', ['run', 'verify']);
@@ -121,6 +141,7 @@ export function prepareCandidate(root, version, execute, { dryRun = false } = {}
       }
       save(files[1], lock);
     }
+    for (const [file, text] of docs) writeFileSync(path.join(root, file), text);
     writeFileSync(files[2], catalogJson(version, extensionCatalog(root)));
     execute('npm', ['run', 'verify']);
     return changed;

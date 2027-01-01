@@ -15,6 +15,7 @@ export interface HeadlessHost extends HostAdapter {
   setViewport(width: number, height: number, dpr?: number): void;
   setSafeArea(snapshot: SafeAreaSnapshot | null): void;
   setVisible(visible: boolean): void;
+  /** Simulate a host interruption. Use audio.setMuted for direct user preferences. */
   setMuted(muted: boolean): void;
   simulatePointer(type: 'down' | 'move' | 'up' | 'cancel', clientX: number, clientY: number, id?: number): void;
   simulateTap(clientX: number, clientY: number, id?: number): void;

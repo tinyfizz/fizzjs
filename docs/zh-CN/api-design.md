@@ -63,6 +63,8 @@ export interface HostAdapter {
 }
 ```
 
+正常播放时用 `host.audio.setMuted()` 设置用户静音偏好。宿主应在应用系统中断前通知 `onMuteChange`。页面可见且中断结束后，应用会恢复之前保存的偏好。
+
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
@@ -71,7 +73,7 @@ export interface HostAdapter {
 
 ### WebHost 安全区域
 
-使用 `fizzjs@0.9.1` 时，每个画布只选一个宿主，传给 `createApp({ host })`。`SafeAreaSnapshot` 使用视口 CSS 像素。`safeArea` 和 `avoidAreas` 中的矩形都填写四条边的坐标。不要乘以 DPR，也不要把右侧和底部的留白宽度直接当作边界坐标。
+使用 `fizzjs@0.10.0` 时，每个画布只选一个宿主，传给 `createApp({ host })`。`SafeAreaSnapshot` 使用视口 CSS 像素。`safeArea` 和 `avoidAreas` 中的矩形都填写四条边的坐标。不要乘以 DPR，也不要把右侧和底部的留白宽度直接当作边界坐标。
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -100,7 +102,7 @@ export function subscribedHost(
 
 ### 小红书小工具
 
-使用 `@tinyfizz/fizzjs-host-minigame@0.3.0` 搭配 `fizzjs@0.9.1` 或 0.9.x 后续版本。创建宿主时会拒绝较旧的 WebHost。该宿主使用 WebView 画布，目前只做了模拟验证，需在真机检查 HUD。
+使用 `@tinyfizz/fizzjs-host-minigame@0.4.0` 搭配 `fizzjs@0.10.0`。创建宿主时会拒绝较旧的 WebHost。该宿主使用 WebView 画布，目前只做了模拟验证，需在真机检查 HUD。
 
 可显式传入 `xhs`，否则从宿主窗口读取。适配器读取系统安全区和菜单胶囊位置。下例在无运行时数据时，顶部坐标为 88，底部为 828，胶囊左上角为 (290, 44)，大小为 88 × 32。`topInset` 设置回退值，`safeInsets.top` 可覆盖实测顶部。`capsuleAvoid: false` 仅关闭模拟胶囊。显式传入 `safeArea`（包括 `null`）会替代自动解析。
 
@@ -213,7 +215,7 @@ juice.combo(count, { x, y });
 
 ---
 
-## 5. 全品类按需子路径与官方扩展包（`v0.9.1`）
+## 5. 全品类按需子路径与官方扩展包（`v0.10.0`）
 
 按游戏品类按需引入（全部零 DOM、零 `ctx.clip()`）：
 
@@ -241,12 +243,13 @@ Cel 子层按底色现有 alpha 依次合成；缺省或透明底会隐藏子层
 
 Canvas 优先使用原生 ellipse 或经变换的 arc 绘制 SVG 椭圆弧；两者不可用时沿用旧三次曲线近似。相比旧三次曲线近似，弧边缘和描边像素可能改变；parseSvgPath 仍返回规范化三次曲线命令，SVG 保留原始路径。
 
-### Vector 0.1.0 已知限制（计划在 0.1.1 处理）
+### Vector 0.2.0 与 `fizzjs/geometry`（`fizzjs@0.10.0`）
 
-- 路径只使用标准 SVG 空白。U+00A0 等分隔符可能通过校验，但 SVG 会漏绘路径。
-- 半径为正且小于 `1e-6` 的圆弧在 Canvas 上可能退化为直线。
-- 绘制或复制与 `restore` 同时失败时，后一个异常可能覆盖主因。
-- 对旋转的非圆椭圆使用 `screentoneRegion` 时，两种后端都可能漏绘长轴两端的网点。旋转 90° 时可交换两个半径并去掉旋转。
+请使用有限坐标。长度非有限或输出超过 65,536 个点时，`resamplePolyline` 会抛出 `RangeError`。曲线细分深度最多为 16。
+
+
+- `fizzjs/geometry` 提供零 DOM、零依赖的纯数学 2D 几何子路径（未用时生产增量 `+0 B`）：二维向量、仿射变换、精确旋转包围盒（`transformRectBounds`、`transformEllipseBounds`）、y 向下多边形环/孔绕序与 `pointInRegion`、线段相交、贝塞尔求值/展平及保尖角折线拆段。
+- `@tinyfizz/fizzjs-vector@0.2.0` 直接消费 `fizzjs/geometry`，并彻底关闭原 0.1.0 全部四项限制：严格校验标准 SVG 空白符（拒绝 `U+00A0`）、按 SVG F.6.6 安全缩放极小正弧半径（`< 1e-6`）、绘制/复制与 `restore()` 双失败时通过 `AggregateError` 保留主异常、以及双后端精确旋转椭圆 `screentoneRegion` 包围盒。
 
 ## 6. 2D 角色动画
 

@@ -2,6 +2,8 @@
 
 FizzJS ships an official AI Skill inside the `fizzjs` npm package (`skills/fizzjs/`) together with `llms.txt`, `REFERENCE.md`, starter templates, and headless verification scripts. Coding agents can read the exact layout, zero-DOM, and lifecycle contracts for your installed SDK version and verify gameplay automatically in Node.js.
 
+The Skill runs independently. [FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) is optional. Use it only if already installed. Upgrade the SDK and any installed official extensions together.
+
 For an interactive browser showcase of engine features, open the [Live Demo](../demo/).
 
 ---
@@ -33,11 +35,11 @@ When you maintain older games on an earlier `fizzjs` release while building new 
 2. **Sync the skill whenever you upgrade `fizzjs`.** The installer writes `.fizzjs-version` inside the skill folder. After bumping `fizzjs` in one project, refresh that project's skill:
 
 ```sh
-npm install fizzjs@latest
+npm install fizzjs@0.10.0
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
-From 0.9.1, `--update` requires the FizzJS owner and version markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags. Updates verify a staged copy and print the backup path. Recover local edits from that backup. Use real directory paths without symbolic links.
+From 0.9.1, `--update` requires the FizzJS owner and version markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags. Updates verify a staged copy and print the backup path. Recover local edits from that backup. Use real directory paths without symbolic links. Add `.fizzjs-*` (for example `.agents/skills/.fizzjs-*`) to `.gitignore` so local update backup directories are not committed.
 
 3. **Guard against version drift in CI or `package.json`.** Add a check or sync hook so developers and agents immediately notice if `node_modules/fizzjs` and `.agents/skills/fizzjs` diverge:
 

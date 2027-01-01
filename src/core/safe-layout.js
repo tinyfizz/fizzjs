@@ -4,6 +4,10 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
+function contains(rect, x, y) {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
 function copyRect(r) {
   return {
     left: Number(r.left) || 0,
@@ -136,15 +140,13 @@ export class SafeLayout {
 
   centeredBand(y, height, padding = 12) {
     const safe = this.getSafeRect();
-    const avoids = this.getAvoidRects();
     const cx = this.designWidth * 0.5;
     const bandBottom = y + height;
 
     let leftLimit = safe.left + padding;
     let rightLimit = safe.right - padding;
 
-    for (let i = 0; i < avoids.length; i++) {
-      const a = avoids[i];
+    for (const a of this.getAvoidRects()) {
       if (a.bottom <= y || a.top >= bandBottom) continue;
       if (a.right <= cx) {
         leftLimit = Math.max(leftLimit, a.right + padding);
@@ -175,26 +177,9 @@ export class SafeLayout {
 
   isPointInteractive(designX, designY) {
     if (!this._snapshot) return true;
-    const safe = this.getSafeRect();
-    if (
-      designX < safe.left ||
-      designX > safe.right ||
-      designY < safe.top ||
-      designY > safe.bottom
-    ) {
-      return false;
-    }
-    const avoids = this.getAvoidRects();
-    for (let i = 0; i < avoids.length; i++) {
-      const a = avoids[i];
-      if (
-        designX >= a.left &&
-        designX <= a.right &&
-        designY >= a.top &&
-        designY <= a.bottom
-      ) {
-        return false;
-      }
+    if (!contains(this.getSafeRect(), designX, designY)) return false;
+    for (const rect of this.getAvoidRects()) {
+      if (contains(rect, designX, designY)) return false;
     }
     return true;
   }

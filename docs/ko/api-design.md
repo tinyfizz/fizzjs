@@ -61,6 +61,8 @@ export interface HostAdapter {
 }
 ```
 
+재생 중에는 `host.audio.setMuted()`으로 사용자의 음소거 설정을 변경합니다. 시스템 오디오 중단을 적용하기 전에 `onMuteChange`에 알리세요. 화면이 보이고 중단이 끝나면 앱이 저장한 설정을 복원합니다.
+
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
@@ -71,7 +73,7 @@ export interface HostAdapter {
 
 ### WebHost 안전 영역
 
-`fizzjs@0.9.1`에서는 캔버스당 호스트 하나를 골라 `createApp({ host })`에 전달합니다. `SafeAreaSnapshot`의 `safeArea`와 `avoidAreas`의 각 사각형에는 뷰포트 CSS 픽셀 단위로 네 변의 좌표를 입력합니다. DPR을 곱하거나 오른쪽과 아래쪽 좌표에 여백 크기를 넣지 마세요.
+`fizzjs@0.10.0`에서는 캔버스당 호스트 하나를 골라 `createApp({ host })`에 전달합니다. `SafeAreaSnapshot`의 `safeArea`와 `avoidAreas`의 각 사각형에는 뷰포트 CSS 픽셀 단위로 네 변의 좌표를 입력합니다. DPR을 곱하거나 오른쪽과 아래쪽 좌표에 여백 크기를 넣지 마세요.
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -100,7 +102,7 @@ export function subscribedHost(
 
 ### 샤오훙수 미니 도구
 
-`@tinyfizz/fizzjs-host-minigame@0.3.0`은 `fizzjs@0.9.1` 이상의 0.9.x와 함께 사용합니다. 이전 WebHost에서는 생성 시 오류가 발생합니다. WebView는 시뮬레이션으로 검증했으므로 실제 기기에서 HUD를 확인하세요.
+`@tinyfizz/fizzjs-host-minigame@0.4.0`은 `fizzjs@0.10.0`과 함께 사용합니다. 이전 WebHost에서는 생성 시 오류가 발생합니다. WebView는 시뮬레이션으로 검증했으므로 실제 기기에서 HUD를 확인하세요.
 
 `xhs`를 생략하면 호스트 창에서 찾습니다. 시스템 정보와 메뉴 위치가 없으면 아래 예제의 위쪽 좌표는 88, 아래쪽은 828이며 캡슐은 (290, 44)에 크기 88 × 32로 배치됩니다. `topInset`은 대체 값이고 `safeInsets.top`은 실측값도 덮어씁니다. `capsuleAvoid: false`는 대체 캡슐만 끕니다. `safeArea`를 명시하면 `null`도 자동 계산을 대체합니다.
 
@@ -223,12 +225,13 @@ cel 자식은 기본 채우기의 기존 alpha 안에서 순서대로 합성되�
 
 Canvas는 SVG 타원 호를 사용 가능한 기본 ellipse 또는 변환된 arc로 그리며 둘 다 없으면 기존 3차 곡선 근사를 유지합니다. 이전 3차 곡선 근사와 비교해 가장자리와 획 픽셀이 달라질 수 있습니다. parseSvgPath는 계속 정규화된 3차 곡선 명령을 반환하며 SVG는 원래 경로를 유지합니다.
 
-### Vector 0.1.0의 알려진 제한 사항(0.1.1에서 처리 예정)
+### Vector 0.2.0 및 `fizzjs/geometry`(`fizzjs@0.10.0`)
 
-- 경로에는 SVG 표준 공백을 사용하세요. U+00A0 등은 검증을 통과해도 SVG에서 경로가 사라질 수 있습니다.
-- 반지름이 양수이고 `1e-6` 미만인 호는 Canvas에서 직선으로 표시될 수 있습니다.
-- 그리기나 복사와 `restore`가 모두 실패하면 첫 오류가 가려질 수 있습니다.
-- 회전한 타원에서는 두 백엔드 모두 `screentoneRegion`의 양 끝 점이 누락될 수 있습니다. 90°라면 두 반지름을 바꾸고 회전을 생략하세요.
+유한한 좌표를 사용하세요. 길이가 유한하지 않거나 출력이 65,536점을 초과하면 `resamplePolyline`이 `RangeError`를 던집니다. 곡선 분할 깊이는 최대 16입니다.
+
+
+- `fizzjs/geometry`는 제로 DOM·무의존성 순수 2D 기하 서브패스(미사용 시 `+0 B`)로, 2D 벡터, 아핀 변환, 정확한 회전 경계(`transformRectBounds`, `transformEllipseBounds`), 구멍 포함 다각형 `pointInRegion`, 선분 교차, 베지에 평가·평탄화, 모서리 보존 분할을 제공합니다.
+- `@tinyfizz/fizzjs-vector@0.2.0`은 `fizzjs/geometry`를 사용하며 0.1.0의 4가지 제한을 모두 해결했습니다(표준 SVG 공백 엄격 검증, `< 1e-6` 양수 호 반지름의 SVG F.6.6 스케일링, `restore()` 동시 실패 시 `AggregateError`로 주 오류 보존, 회전 타원 `screentoneRegion` 정확 경계 계산).
 
 ## 6. 2D 캐릭터 애니메이션
 

@@ -2,6 +2,8 @@
 
 O FizzJS inclui uma Skill oficial de IA dentro do pacote npm `fizzjs` (`skills/fizzjs/`), junto com `llms.txt`, `REFERENCE.md`, modelos iniciais e scripts de verificação headless em Node.js. Assim, agentes de programação seguem as regras exatas da versão instalada do SDK e validam a jogabilidade automaticamente.
 
+A Skill funciona de forma independente. Use [FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) somente se já estiver instalado. Atualize o SDK junto com as extensões oficiais instaladas.
+
 Para explorar os recursos do motor no navegador, abra a [Demonstração](../demo/).
 
 ---
@@ -31,11 +33,11 @@ Ao manter jogos antigos em uma versão anterior do `fizzjs` enquanto cria novos 
 2. **Sincronize a skill ao atualizar o `fizzjs`.** O instalador grava `.fizzjs-version` dentro da skill. Depois de atualizar o pacote, execute `--update`:
 
 ```sh
-npm install fizzjs@latest
+npm install fizzjs@0.10.0
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
-A partir da versão 0.9.1, `--update` verifica os marcadores de propriedade e versão do FizzJS e o nome da habilidade. Mova instalações sem marcadores (inclusive 0.9.0) e execute o instalador sem argumentos. A atualização verifica uma cópia temporária e mostra o caminho do backup para recuperar alterações locais. Use caminhos sem links simbólicos.
+A partir da versão 0.9.1, `--update` verifica os marcadores de propriedade e versão do FizzJS e o nome da habilidade. Mova instalações sem marcadores (inclusive 0.9.0) e execute o instalador sem argumentos. A atualização verifica uma cópia temporária e mostra o caminho do backup para recuperar alterações locais. Use caminhos sem links simbólicos. Adicione `.fizzjs-*` (por exemplo, `.agents/skills/.fizzjs-*`) ao `.gitignore` para evitar versionar diretórios locais de backup.
 
 3. **Verifique divergências de versão no CI ou localmente:**
 

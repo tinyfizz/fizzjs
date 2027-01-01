@@ -1,6 +1,7 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Layer 1 Safe-Subset SVG Compiler (for build-time PNG baking and AI visual inspection).
 
+import { transformEllipseBounds } from 'fizzjs/geometry';
 import { assertVectorDoc } from './validate.js';
 import { parseSvgPath, computeParsedBounds } from './path-parser.js';
 import { buildInkPolygon, polygonToSvgPath } from './ink-ribbon.js';
@@ -27,7 +28,7 @@ function shapeTag(shape, attrs = '') {
 
 function shapeBounds(shape) {
   if (shape.type === 'ellipse') {
-    return { x: shape.cx - shape.rx, y: shape.cy - shape.ry, width: shape.rx * 2, height: shape.ry * 2 };
+    return transformEllipseBounds(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation || 0);
   }
   return computeParsedBounds(parseSvgPath(shape.d));
 }
@@ -216,11 +217,10 @@ export function compileVectorDocToSvg(doc, options = {}) {
       let filterAttr = '';
       if (node.children?.length) {
         const bounds = shapeBounds(node.base);
-        const radius = node.base.type === 'ellipse' ? Math.hypot(node.base.rx, node.base.ry) : 0;
-        const x = radius ? node.base.cx - radius - 2 : bounds.x - 2;
-        const y = radius ? node.base.cy - radius - 2 : bounds.y - 2;
-        const width = radius ? radius * 2 + 4 : bounds.width + 4;
-        const height = radius ? radius * 2 + 4 : bounds.height + 4;
+        const x = bounds.x - 2;
+        const y = bounds.y - 2;
+        const width = bounds.width + 4;
+        const height = bounds.height + 4;
         if (![x, y, width, height].every(Number.isFinite)) throw new Error('Invalid cel filter bounds');
         const filterId = nextId('cel');
         let previous = 'SourceGraphic';

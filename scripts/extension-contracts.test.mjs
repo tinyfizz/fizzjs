@@ -36,6 +36,9 @@ test('extensions compose public subpaths and local files including type-only imp
 for (const [label, code, file] of [
   ['private subpath', "export * from 'fizzjs/src/core/app.js';"],
   ['aggregate entry', "import 'fizzjs';"],
+  ['development CLI', "import 'fizzdev';"],
+  ['development infrastructure', "import 'apcore';"],
+  ['development kit', "import 'apcore-kit';"],
   ['undeclared peer', "import '@tinyfizz/fizzjs-rig';"],
   ['relative escape', "import '../../../src/core/index.js';"],
   ['private type', "type T = import('fizzjs/private').T;", 'index.d.ts'],
@@ -54,6 +57,10 @@ for (const [label, code, file] of [
 test('root layers cannot pull in optional packages or new toolkits', () => {
   for (const [file, spec] of [
     ['core/a.js', '../new-tool/index.js'],
+    ['geometry/a.js', '../core/index.js'],
+    ['geometry/a.js', '../2d/index.js'],
+    ['geometry/a.js', '../juice/index.js'],
+    ['geometry/a.js', '../host/web.js'],
     ['2d/a.js', '../juice/index.js'],
     ['index.js', './physics/index.js'],
     ['input/index.js', './controls.js'],
@@ -274,4 +281,56 @@ test('blend checks inspect the assigned value across lines and comments', () => 
     "ctx['globalCompositeOperation'] = (value ?? `overlay`);",
   ]) assert.match(check(code).join('\n'), /unsupported advanced blend mode/);
   assert.deepEqual(check("const p = {blendMode: 'lighter', direction: 'overlay'};"), []);
+});
+
+test('publish choices match every official workspace and exclude isolated bridges', async () => {
+  const { publishChoices } = await import('./publish-check.mjs');
+  const workflow = fs.readFileSync('.github/workflows/publish.yml', 'utf8');
+  const dirs = workspaceDirs(process.cwd());
+  const choices = publishChoices(workflow, dirs);
+  assert.ok(choices.includes('packages/vector'));
+  assert.throws(() => publishChoices(workflow, [...dirs, 'packages/unreviewed']), /allowlist/);
+  assert.throws(() => publishChoices(workflow.replace('packages/vector', '../unknown'), dirs), /allowlist/);
+  assert.equal(workflow.match(/run: npm publish --ignore-scripts --provenance --access public --tag/g)?.length, 2);
+  assert.equal(workflow.match(/run: node scripts\/publish-check.mjs/g)?.length, 2);
+});
+
+test('publish preflight protects existing versions and separates stable, staged and preview tags', async () => {
+  const { publishTag } = await import('./publish-check.mjs');
+  const registry = { versions: { '1.0.0': {} }, 'dist-tags': { latest: '1.0.0' } };
+  const tag = (version, staged) => publishTag({ name: 'example', version }, registry, staged);
+  assert.throws(() => tag('1.0.0'), /already exists/);
+  assert.throws(() => tag('0.9.0'), /older stable/);
+  assert.equal(tag('1.0.1'), 'latest');
+  assert.equal(tag('1.0.1', true), 'candidate');
+  assert.equal(tag('1.0.1-beta.1', true), 'beta');
+});
+
+test('release metadata, installation guidance and localized status match the candidate', async () => {
+  const { locales } = await import('./site-locales.mjs');
+  const { sdkBounds } = await import('../skills/fizzjs/scripts/package-spec.mjs');
+  const read = (file) => fs.readFileSync(file, 'utf8');
+  const sdk = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.version, sdk.version);
+  assert.equal(lock.packages[''].version, sdk.version);
+  for (const file of ['README.md', 'README.zh-CN.md']) {
+    assert.ok(read(file).includes('Version-v' + sdk.version + '-blue.svg'), file);
+    assert.ok(read(file).includes('alt="Version: v' + sdk.version + '"'), file);
+  }
+  for (const lang of Object.keys(locales)) {
+    assert.ok(read('docs/' + lang + '/index.md').includes('`v' + sdk.version + '`'), lang);
+  }
+  for (const { dir, name, version, peers, kind } of extensionCatalog(process.cwd())) {
+    if (kind === 'bridge') continue;
+    const entry = lock.packages[dir];
+    assert.equal(entry.version, version, dir);
+    assert.deepEqual(entry.peerDependencies, peers, dir);
+    const { repository } = JSON.parse(read(dir + '/package.json'));
+    assert.equal(repository.directory, dir);
+    assert.equal(repository.url, sdk.repository.url);
+    const guide = read(dir + '/README.md');
+    assert.ok(guide.includes('Requires `fizzjs ' + peers.fizzjs + '`.'), dir);
+    assert.ok(guide.includes('npm install fizzjs@' + sdkBounds(sdk.version).min + ' ' + name + '@' + version + '\n'), dir);
+  }
 });

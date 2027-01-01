@@ -2,18 +2,20 @@
 
 `HostAdapter` implementations for minigames, instant games and embedded WebViews:
 
-- **Default export (`@tinyfizz/fizzjs-host-minigame`)**: `createMinigameHost` supporting WeChat (`wx`), Douyin (`tt`), TikTok Mini Games (`TTMinis.game`), Kuaishou (`ks`), and Alipay (`my`), with capsule safe-area insets, multi-touch `changedTouches`, and audio cache + concurrency governance.
+- **Root entry (`@tinyfizz/fizzjs-host-minigame`)**: `createMinigameHost` supporting WeChat (`wx`), Douyin (`tt`), TikTok Mini Games (`TTMinis.game`), Kuaishou (`ks`), and Alipay (`my`), with capsule safe-area insets, multi-touch `changedTouches`, and audio cache + concurrency governance.
 - **Douyin Station (`@tinyfizz/fizzjs-host-minigame/douyin-station`)**: `createDouyinStationHost` and `createStationBridgeHost` for Douyin Station (`dy`) dual-scene Feed/Detail containers.
 
 ## Install
 
+Requires `fizzjs >=0.10.0 <0.11.0`.
+
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-host-minigame
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-host-minigame@0.4.0
 ```
 
 ## Xiaohongshu mini tools (`xiaohongshu-minitool`)
 
-Use `@tinyfizz/fizzjs-host-minigame@0.3.0` with `fizzjs@0.9.1` or later in the 0.9.x series. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+Use `@tinyfizz/fizzjs-host-minigame@0.4.0` with `fizzjs@0.10.0`. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
 
 The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
 

@@ -93,6 +93,10 @@ try {
     env: { ...npmEnv, npm_config_cache: path.join(tmpDir, 'consumer-cache') },
     stdio: 'inherit',
   });
+  execFileSync(npmBin, ['ls', '--all', '--offline'], { cwd: consumerDir, env: npmEnv, stdio: 'inherit' });
+  const lock = JSON.parse(fs.readFileSync(path.join(consumerDir, 'package-lock.json')));
+  assert.deepEqual(Object.keys(lock.packages).sort(), ['', ...pkgDirs.map((dir) =>
+    'node_modules/' + JSON.parse(fs.readFileSync(path.join(dir, 'package.json'))).name)].sort());
   const declarations = declaredValues(types);
   const actual = execFileSync(process.execPath, ['--input-type=module', '-e', `
     const names = ${JSON.stringify(entries)};
@@ -102,10 +106,26 @@ try {
   JSON.parse(actual).forEach((keys, index) => checkValues(entries[index], declarations[index], keys));
   const installed = path.join(consumerDir, 'node_modules/fizzjs');
   checkResources(installed);
-  execFileSync(process.execPath, [path.join(installed, 'skills/fizzjs/assets/tap-game/verify.mjs')], {
-    cwd: consumerDir,
-    stdio: 'inherit',
+  // A detached project must play Tap with the SDK alone, before adding any authoring tools.
+  const solo = path.join(tmpDir, 'sdk-only');
+  fs.mkdirSync(solo);
+  fs.writeFileSync(path.join(solo, 'package.json'), '{"private":true,"type":"module"}');
+  execFileSync(npmBin, ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund',
+    '--strict-peer-deps', '--no-legacy-peer-deps', tarballs[0]], {
+    cwd: solo, env: { ...npmEnv, npm_config_cache: path.join(tmpDir, 'solo-cache') },
   });
+  const soloLock = JSON.parse(fs.readFileSync(path.join(solo, 'package-lock.json')));
+  assert.deepEqual(Object.keys(soloLock.packages).sort(), ['', 'node_modules/fizzjs']);
+  const standalone = (args) => execFileSync(process.execPath, args, { cwd: solo, stdio: 'inherit' });
+  const install = 'node_modules/fizzjs/skills/fizzjs/scripts/install.mjs';
+  for (const target of ['.agents/skills/fizzjs', '.claude/skills/fizzjs']) {
+    standalone([install, '--target', target]);
+    standalone([install, '--target', target, '--check']);
+  }
+  fs.renameSync(path.join(solo, 'node_modules/fizzjs/skills'), path.join(tmpDir, 'solo-skills'));
+  fs.cpSync(path.join(solo, '.agents/skills/fizzjs/assets/tap-game'), path.join(solo, 'tap'), { recursive: true });
+  standalone(['tap/verify.mjs']);
+  standalone(['.claude/skills/fizzjs/assets/tap-game/verify.mjs']);
   execFileSync(process.execPath, [path.join(installed, 'skills/fizzjs/scripts/check-games.mjs')], {
     cwd: consumerDir,
     stdio: 'inherit',
@@ -151,6 +171,7 @@ import { createHeadlessHost } from 'fizzjs/host/headless';
 import { createSpringManager, Paperdoll2D } from '@tinyfizz/fizzjs-motion';
 import { createHitStop, Trail2D, ScreenFX2D } from '@tinyfizz/fizzjs-effects';
 import { Bone2D, Rig2D, SpringFollow, LookAt2D, BlinkController, PosePlayer } from '@tinyfizz/fizzjs-rig';
+import { bakeVectorDoc, compileVectorDocToSvg } from '@tinyfizz/fizzjs-vector';
 import { createMinigameHost } from '@tinyfizz/fizzjs-host-minigame';
 import { createDouyinStationHost } from '@tinyfizz/fizzjs-host-minigame/douyin-station';
 
@@ -190,6 +211,12 @@ rig.use(new PosePlayer(rig));
 
 // End-to-end runtime verification
 const host = createHeadlessHost({ width: 390, height: 844, dpr: 1 });
+const doc = { viewBox: [32, 32], layers: [{ type: 'ellipse', cx: 16, cy: 16, rx: 8, ry: 4, rotation: 1, fill: '#123' }] };
+assert.ok(compileVectorDocToSvg(doc).includes('<ellipse'));
+const frame = bakeVectorDoc(host, doc);
+assert.equal(frame.width, 64);
+frame.dispose();
+assert.equal(frame.canvas.width, 0);
 const app = createApp({ host });
 const scene = new Scene2D();
 const juice = createJuice(scene);

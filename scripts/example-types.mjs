@@ -38,6 +38,13 @@ function contextualize(file, source) {
     `function addCharacter(app: import('fizzjs/core').FizzApp, scene: import('fizzjs/2d').Scene2D,
       manifest: import('@tinyfizz/fizzjs-rig').RigManifest, clip: import('@tinyfizz/fizzjs-rig').PoseClipDef,
       resolvePart: Parameters<typeof createRigFromManifest>[1])`);
+  if (file === 'packages/vector/README.md') {
+    source = source.replace('const doc =', "const doc: import('@tinyfizz/fizzjs-vector').VectorDoc =");
+  }
+  if (file === 'packages/motion/README.md') {
+    source = `declare const character: DisplayNode, bodySprite: DisplayNode, hatSprite: DisplayNode, dtMs: number;
+      ${source}`;
+  }
   const extra = file.endsWith('api-design.md') ? "import { createJuice } from 'fizzjs/juice';" : '';
   return `
     ${extra}

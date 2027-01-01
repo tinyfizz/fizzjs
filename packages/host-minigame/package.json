@@ -1,6 +1,6 @@
 {
   "name": "@tinyfizz/fizzjs-host-minigame",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Zero-DOM HostAdapter implementations for WeChat (wx), Douyin (tt), TikTok Mini Games (TTMinis.game), Kuaishou (ks), Alipay (my), and Douyin Station (dy).",
   "author": "TinyFizz",
   "license": "Apache-2.0",
@@ -120,7 +120,7 @@
     }
   },
   "peerDependencies": {
-    "fizzjs": ">=0.9.0 <0.10.0"
+    "fizzjs": ">=0.10.0 <0.11.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.js"

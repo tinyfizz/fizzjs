@@ -2,7 +2,7 @@
 
 A single-file API, coordinate, layout, and contract reference for developers and AI agents.
 
-Target `fizzjs@0.9.1` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig` 0.2.0 or later for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
+Target `fizzjs@0.10.0` for these examples. Rig is optional. Character playback checks require `@tinyfizz/fizzjs-rig@0.3.0` for `PosePlayer.clipTimeMs`. Merge duplicate spring targets before loading older manifests.
 
 Run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` per project. From 0.9.1, `--update` requires the FizzJS owner and version markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags. Updates verify a staged copy and print the backup path. Recover local edits from that backup. Use real directory paths without symbolic links. Use `--check` to compare version markers.
 
@@ -214,6 +214,19 @@ makeDraggable(itemNode, { data: { kind: 'tea' }, zones: [zone], tweens: scene.tw
 - `getNodeGlobalBounds(node)` encloses the four transformed corners. Drop tests map the dragged center into the rotated target’s local rectangle. Movement and snapping account for nested scale and rotation.
 - Handles drag lift (`zIndex`), drop-zone hover/enter/leave, center snap, and tween return on invalid drop. Detached zones are ignored. A drag handle cancels its own return tween on `reset()` or `destroy()`.
 
+### `fizzjs/geometry` (Pure-Math 2D Geometry — Zero DOM, Zero Deps, ≤ 3 KiB minified gzip)
+```js
+import {
+  matIdentity, matMultiply, matRotate, matTranslate, matInvert,
+  transformPoint, transformRectBounds, transformEllipseBounds,
+  signedArea, normalizeWinding, pointInRing, pointInRegion, segmentsIntersect,
+  evalCubicBezier, flattenCubicBezier, splitPolylineCorners,
+} from 'fizzjs/geometry';
+```
+- Pure-math layer independent of `core`, `2d`, and `host` (`+0 B` when unused). Uses y-down design coordinates, clockwise radians, `[a, b, c, d, tx, ty]` affine matrices, and epsilon-aware `'inside' | 'boundary' | 'outside'` hole containment.
+
+- Use finite coordinates. `resamplePolyline` throws `RangeError` for a non-finite length or more than 65,536 output points. Curve subdivision stops at depth 16 at most.
+
 ### `fizzjs/physics` (Lightweight 2D Arcade Physics)
 ```js
 import { aabbOverlap, circleOverlap, circleRectOverlap, stepBody, predictTrajectory, checkStackBalance } from 'fizzjs/physics';
@@ -298,9 +311,11 @@ fsm.transition('playing');
   - `createMinigameHost({ api?, canvas?, audioMap?, capsuleInsetTop?, maxSfxCache?, maxConcurrentAudio? })` from `'@tinyfizz/fizzjs-host-minigame'` (unified zero-DOM adapter for `wx` / `tt` / `TTMinis.game` / `ks` / `my`, includes `exportImage()`)
   - `createDouyinStationHost({ dy?, canvas?, audioMap?, maxSfxCache?, maxConcurrentAudio? })` + `createStationBridgeHost(stationApp, opts)` from `'@tinyfizz/fizzjs-host-minigame/douyin-station'` (both support `exportImage()`)
 
+Use `host.audio.setMuted()` for the user preference during active playback. The app saves it on hide or interruption and restores it when both conditions clear. Custom hosts should notify `onMuteChange` before changing audio state. Headless `host.setMuted()` simulates that notification.
+
 ### WebHost safe areas
 
-With `fizzjs@0.9.1`, choose one host per canvas and pass it to `createApp({ host })`. Use viewport CSS pixels for `SafeAreaSnapshot`. Both `safeArea` and each rectangle in `avoidAreas` use edge coordinates. Do not multiply by DPR or pass inset widths as right and bottom.
+With `fizzjs@0.10.0` (introduced in `0.9.1`), choose one host per canvas and pass it to `createApp({ host })`. Use viewport CSS pixels for `SafeAreaSnapshot`. Both `safeArea` and each rectangle in `avoidAreas` use edge coordinates. Do not multiply by DPR or pass inset widths as right and bottom.
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -329,7 +344,7 @@ export function subscribedHost(
 
 ### Xiaohongshu mini tools
 
-Use `@tinyfizz/fizzjs-host-minigame@0.3.0` with `fizzjs@0.9.1` or later in the 0.9.x series. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+Use `@tinyfizz/fizzjs-host-minigame@0.4.0` with `fizzjs@0.10.0` (or `0.3.0` on `0.9.1+` in the 0.9.x line). Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
 
 The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
 
@@ -441,12 +456,10 @@ The selector checks `canvas2d` and `offscreen-canvas` for `vector-baking`. Stand
 
 Zero-DOM, zero-`Path2D`, zero-`ctx.clip()` 2D vector IR, offscreen Canvas 2D baking (`host.createOffscreenCanvas`), and standalone SVG compiler across six subpaths:
 
-### Vector 0.1.0 limitations tracked for 0.1.1
+### Vector 0.2.0 (Resolved 0.1.0 limitations)
 
-- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
-- A positive radius below `1e-6` can become a line on Canvas.
-- If drawing or copying and `restore` both fail, the second error can hide the first.
-- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+- Consumes `fizzjs/geometry` (`transformEllipseBounds`, `matMultiply`, `matRotate`, `matScale`, `matTranslate`, `ringBounds`, `transformPoint`, `transformRing`, `dist`, `vecNorm`, `vecSub`, `evalCubicBezier`, `evalQuadBezier`).
+- Rejects non-standard SVG whitespace (such as `U+00A0`), scales tiny positive arc radii (`< 1e-6`) safely per SVG F.6.6, preserves primary draw/copy errors via `AggregateError` when `restore()` also fails, and computes exact rotated ellipse bounds for `screentoneRegion` on both Canvas and SVG backends.
 
 ### Vector exports
 

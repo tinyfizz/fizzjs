@@ -1,13 +1,18 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Zero-dependency SVG path `d` parser & Canvas 2D tracer (zero Path2D, zero DOM).
 
+import { withSavedContext } from './context.js';
+import { evalCubicBezier, evalQuadBezier } from 'fizzjs/geometry';
+
 const TOKEN_RE = /([a-zA-Z])|([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)/g;
+const SVG_MOVETO_RE = /^[\t\n\r ]*[Mm]/;
+const trimSvgWsp = (text) => text.replace(/^[\t\n\r ]+|[\t\n\r ]+$/g, '');
 
 function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2, nativeArc = false) {
   if (x1 === x2 && y1 === y2) return [];
   let rx = Math.abs(rxInput);
   let ry = Math.abs(ryInput);
-  if (rx < 1e-6 || ry < 1e-6) return [['L', x2, y2]];
+  if (rx === 0 || ry === 0) return [['L', x2, y2]];
 
   const phi = (phiDeg * Math.PI) / 180;
   const cosPhi = Math.cos(phi);
@@ -16,47 +21,52 @@ function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2, 
   const dy = (y1 - y2) * 0.5;
   const x1p = cosPhi * dx + sinPhi * dy;
   const y1p = -sinPhi * dx + cosPhi * dy;
+  if (![cosPhi, sinPhi, x1p, y1p].every(Number.isFinite)) {
+    throw new Error('Path coordinate overflow');
+  }
 
-  const rxSq = rx * rx;
-  const rySq = ry * ry;
-  const x1pSq = x1p * x1p;
-  const y1pSq = y1p * y1p;
-  const lam = x1pSq / rxSq + y1pSq / rySq;
-  if (lam > 1) {
-    const scale = Math.sqrt(lam);
+  let scale = Math.hypot(x1p / rx, y1p / ry);
+  if (!Number.isFinite(scale) && Math.min(rx, ry) < 1) {
+    const boost = 1e150;
+    const boosted = Math.hypot(x1p / (rx * boost), y1p / (ry * boost));
+    if (Number.isFinite(boosted) && boosted * boost > 1) {
+      rx *= boost;
+      ry *= boost;
+      scale = boosted;
+    }
+  }
+  if (scale > 1) {
     rx *= scale;
     ry *= scale;
   }
 
   const rx2 = rx * rx;
   const ry2 = ry * ry;
-  const num = Math.max(0, rx2 * ry2 - rx2 * y1pSq - ry2 * x1pSq);
-  const den = rx2 * y1pSq + ry2 * x1pSq;
-  const factor = (largeArc === sweep ? -1 : 1) * Math.sqrt(den > 0 ? num / den : 0);
-  const cxp = factor * ((rx * y1p) / ry);
-  const cyp = factor * (-(ry * x1p) / rx);
+  if (!Number.isFinite(rx2 * ry2)) {
+    throw new Error('Path coordinate overflow');
+  }
+
+  const uxRatio = x1p / rx;
+  const uyRatio = y1p / ry;
+  const dSq = uxRatio * uxRatio + uyRatio * uyRatio;
+  const factor = (largeArc === sweep ? -1 : 1) * Math.sqrt(dSq > 0 ? Math.max(0, 1 - dSq) / dSq : 0);
+  const cxp = factor * rx * uyRatio;
+  const cyp = -factor * ry * uxRatio;
 
   const cx = cosPhi * cxp - sinPhi * cyp + (x1 + x2) * 0.5;
   const cy = sinPhi * cxp + cosPhi * cyp + (y1 + y2) * 0.5;
 
-  const vecAngle = (ux, uy, vx, vy) => {
-    const dot = ux * vx + uy * vy;
-    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
-    const cos = Math.max(-1, Math.min(1, len > 0 ? dot / len : 1));
-    return (ux * vy - uy * vx < 0 ? -1 : 1) * Math.acos(cos);
-  };
-
-  const ux = (x1p - cxp) / rx;
-  const uy = (y1p - cyp) / ry;
-  const vx = (-x1p - cxp) / rx;
-  const vy = (-y1p - cyp) / ry;
-  const theta1 = vecAngle(1, 0, ux, uy);
-  let deltaTheta = vecAngle(ux, uy, vx, vy);
+  const ux = uxRatio - factor * uyRatio;
+  const uy = uyRatio + factor * uxRatio;
+  const vx = -uxRatio - factor * uyRatio;
+  const vy = -uyRatio + factor * uxRatio;
+  const theta1 = Math.atan2(uy, ux);
+  let deltaTheta = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
   if (!sweep && deltaTheta > 0) deltaTheta -= Math.PI * 2;
   if (sweep && deltaTheta < 0) deltaTheta += Math.PI * 2;
 
   // Both traces must reject overflow before a NaN segment count can discard the arc.
-  if (![num, den, factor, cx, cy, theta1, deltaTheta].every(Number.isFinite)) {
+  if (![rx, ry, factor, cx, cy, theta1, deltaTheta].every(Number.isFinite)) {
     throw new Error('Path coordinate overflow');
   }
   if (nativeArc) return [['E', cx, cy, rx, ry, phi, theta1, theta1 + deltaTheta, sweep ? 0 : 1, x2, y2]];
@@ -86,6 +96,9 @@ function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2, 
     const [ex, ey] = mapPoint(c2, s2);
     out.push(['C', cp1x, cp1y, cp2x, cp2y, ex, ey]);
   }
+  // Keep the exact endpoint for the next relative segment.
+  out.at(-1)[5] = x2;
+  out.at(-1)[6] = y2;
   return out;
 }
 
@@ -93,18 +106,18 @@ function arcToCubics(x1, y1, rxInput, ryInput, phiDeg, largeArc, sweep, x2, y2, 
  * Parse an SVG path `d` string into normalized absolute Canvas 2D commands (`M`, `L`, `C`, `Q`, `Z`).
  */
 function parsePath(pathData, nativeArcs) {
-  if (typeof pathData !== 'string' || !/^\s*[Mm]/.test(pathData)) throw new Error('Expected initial moveto');
+  if (typeof pathData !== 'string' || !SVG_MOVETO_RE.test(pathData)) throw new Error('Expected initial moveto');
   const tokens = [];
   let end = 0;
   for (const match of pathData.matchAll(TOKEN_RE)) {
-    const gap = pathData.slice(end, match.index).trim();
+    const gap = trimSvgWsp(pathData.slice(end, match.index));
     if (gap && !(gap === ',' && match[2] && typeof tokens.at(-1) === 'object')) {
       throw new Error('Invalid path separator');
     }
     tokens.push(match[1] ?? { value: Number(match[2]), raw: match[2] });
     end = match.index + match[0].length;
   }
-  if (pathData.slice(end).trim()) throw new Error('Invalid path suffix');
+  if (trimSvgWsp(pathData.slice(end))) throw new Error('Invalid path suffix');
 
   const commands = [];
   let index = 0;
@@ -270,6 +283,7 @@ export function parseSvgPathForCanvas(pathData) {
  */
 export function traceParsedPath(ctx, commands) {
   ctx.beginPath();
+  let sx = 0, sy = 0;
   const hasCubic = typeof ctx.bezierCurveTo === 'function';
   let cx = 0;
   let cy = 0;
@@ -277,8 +291,8 @@ export function traceParsedPath(ctx, commands) {
     const command = commands[i];
     switch (command[0]) {
       case 'M':
-        cx = command[1];
-        cy = command[2];
+        cx = sx = command[1];
+        cy = sy = command[2];
         ctx.moveTo(cx, cy);
         break;
       case 'L':
@@ -290,12 +304,13 @@ export function traceParsedPath(ctx, commands) {
         if (hasCubic) {
           ctx.bezierCurveTo(command[1], command[2], command[3], command[4], command[5], command[6]);
         } else {
+          const p0 = [cx, cy];
+          const p1 = [command[1], command[2]];
+          const p2 = [command[3], command[4]];
+          const p3 = [command[5], command[6]];
           for (let s = 1; s <= 4; s++) {
-            const t = s * 0.25;
-            const u = 1 - t;
-            const px = u * u * u * cx + 3 * u * u * t * command[1] + 3 * u * t * t * command[3] + t * t * t * command[5];
-            const py = u * u * u * cy + 3 * u * u * t * command[2] + 3 * u * t * t * command[4] + t * t * t * command[6];
-            ctx.lineTo(px, py);
+            const pt = evalCubicBezier(p0, p1, p2, p3, s * 0.25);
+            ctx.lineTo(pt[0], pt[1]);
           }
         }
         cx = command[5];
@@ -305,15 +320,12 @@ export function traceParsedPath(ctx, commands) {
         if (typeof ctx.ellipse === 'function') {
           ctx.ellipse(command[1], command[2], command[3], command[4], command[5], command[6], command[7], command[8] === 1);
         } else {
-          ctx.save();
-          try {
+          withSavedContext(ctx, () => {
             ctx.translate(command[1], command[2]);
             if (command[5]) ctx.rotate(command[5]);
             ctx.scale(command[3], command[4]);
             ctx.arc(0, 0, 1, command[6], command[7], command[8] === 1);
-          } finally {
-            ctx.restore();
-          }
+          });
         }
         cx = command[9];
         cy = command[10];
@@ -325,6 +337,8 @@ export function traceParsedPath(ctx, commands) {
         break;
       case 'Z':
         ctx.closePath();
+        cx = sx;
+        cy = sy;
         break;
     }
   }
@@ -357,6 +371,9 @@ export function computeParsedBounds(commands) {
  * Flatten parsed SVG path commands into polygon point rings (for scanline hatching).
  */
 export function flattenParsedPath(commands, curveSteps = 8) {
+  if (!Number.isSafeInteger(curveSteps) || curveSteps < 1 || curveSteps > 65536) {
+    throw new RangeError('Expected 1 to 65536 steps per curve');
+  }
   const rings = [];
   let ring = [];
   let cx = 0;
@@ -383,27 +400,30 @@ export function flattenParsedPath(commands, curveSteps = 8) {
       cy = command[2];
     } else if (op === 'Q') {
       const [, x1, y1, x2, y2] = command;
+      const p0 = [cx, cy];
+      const p1 = [x1, y1];
+      const p2 = [x2, y2];
       for (let s = 1; s <= curveSteps; s++) {
-        const t = s / curveSteps;
-        const u = 1 - t;
-        pushPoint(u * u * cx + 2 * u * t * x1 + t * t * x2, u * u * cy + 2 * u * t * y1 + t * t * y2);
+        const pt = evalQuadBezier(p0, p1, p2, s / curveSteps);
+        pushPoint(pt[0], pt[1]);
       }
       cx = x2;
       cy = y2;
     } else if (op === 'C') {
       const [, x1, y1, x2, y2, x3, y3] = command;
+      const p0 = [cx, cy];
+      const p1 = [x1, y1];
+      const p2 = [x2, y2];
+      const p3 = [x3, y3];
       for (let s = 1; s <= curveSteps; s++) {
-        const t = s / curveSteps;
-        const u = 1 - t;
-        const px = u * u * u * cx + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
-        const py = u * u * u * cy + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
-        pushPoint(px, py);
+        const pt = evalCubicBezier(p0, p1, p2, p3, s / curveSteps);
+        pushPoint(pt[0], pt[1]);
       }
       cx = x3;
       cy = y3;
     } else if (op === 'Z') {
       if (ring.length >= 3) rings.push(ring);
-      ring = [];
+      ring = [[sx, sy]];
       cx = sx;
       cy = sy;
     }

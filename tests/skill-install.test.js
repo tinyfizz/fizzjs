@@ -110,13 +110,31 @@ test('foreign, unmarked, linked and locked installations stay intact', (t) => {
     assert.equal(runInstall(dir, ['--target', path.join(link, suffix), '--update']).status, 1);
     assert.equal(fs.readFileSync(keep, 'utf8'), 'mine');
   }
-  fs.mkdirSync(path.join(dir, '.skill.install-lock'));
-  assert.equal(runInstall(dir, [...args, '--update']).status, 1);
-  fs.rmdirSync(path.join(dir, '.skill.install-lock'));
+  const lockDir = path.join(dir, '.skill.install-lock');
+  fs.mkdirSync(lockDir);
+  const locked = runInstall(dir, [...args, '--update']);
+  assert.equal(locked.status, 1);
+  assert.match(locked.stderr, /Installer lock already exists/);
+  assert.match(locked.stderr, /\.fizzjs-\*\/previous/);
+  assert.match(locked.stderr, /remove the stale lock directory/);
+  assert.equal(fs.existsSync(lockDir), true);
+  fs.rmdirSync(lockDir);
   const marker = path.join(target, '.fizzjs-owner');
   fs.renameSync(marker, marker + '.old');
   fs.symlinkSync(marker + '.old', marker);
   reject();
+});
+
+test('fresh install with --update reports Installed and subsequent --update reports Updated', (t) => {
+  const { dir, args } = fixture(t);
+  const fresh = runInstall(dir, [...args, '--update']);
+  assert.equal(fresh.status, 0, fresh.stderr);
+  assert.match(fresh.stdout, /^Installed FizzJS skill /m);
+  assert.doesNotMatch(fresh.stdout, /^Updated FizzJS skill /m);
+
+  const second = runInstall(dir, [...args, '--update']);
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /^Updated FizzJS skill /m);
 });
 
 test('updates retain local edits in a recoverable copy across retries', (t) => {

@@ -47,16 +47,15 @@ export function createResponsiveMetrics(layout, overrides, onChange) {
 
   for (let i = 0; i < KEYS.length; i++) {
     const [prop, optKey] = KEYS[i];
-    const idx = i;
     Object.defineProperty(api, prop, {
       enumerable: true,
       get() {
         const custom = options[optKey];
-        const pt = typeof custom === 'number' && Number.isFinite(custom) && custom > 0
+        const pt = Number.isFinite(custom) && custom > 0
           ? custom
-          : (PRESETS[layout ? layout.sizeClass : 'regular'] || PRESETS.regular)[idx];
+          : (PRESETS[api.sizeClass] || PRESETS.regular)[i];
         const v = Math.round(dp(pt));
-        return idx === 4 ? Math.max(10, v) : v;
+        return i === 4 ? Math.max(10, v) : v;
       },
     });
   }

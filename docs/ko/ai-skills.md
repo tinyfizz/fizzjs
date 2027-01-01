@@ -2,6 +2,8 @@
 
 FizzJS는 공식 AI 스킬(`skills/fizzjs/`)을 `fizzjs` npm 패키지에 함께 제공합니다. `llms.txt`, `REFERENCE.md`, 스타터 템플릿, Node.js 헤드리스 검증 스크립트를 통해 코딩 에이전트가 설치된 SDK 버전에 맞는 규칙으로 게임을 작성하고 검증할 수 있습니다.
 
+스킬은 독립적으로 동작합니다. [FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md)는 이미 설치된 경우에만 선택적으로 사용하세요. SDK와 설치된 공식 확장 패키지를 함께 업데이트하세요.
+
 브라우저에서 엔진 기능을 직접 체험하려면 [데모](../demo/)를 열어 보세요.
 
 ---
@@ -31,11 +33,11 @@ node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs
 2. **SDK 업그레이드 시 스킬을 동기화합니다.** 설치 스크립트는 `.fizzjs-version`에 SDK 버전을 기록합니다. 업그레이드 후 `--update`로 갱신합니다.
 
 ```sh
-npm install fizzjs@latest
+npm install fizzjs@0.10.0
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
-0.9.1부터 `--update`는 FizzJS 소유 표시, 버전 표시와 스킬 이름을 확인합니다. 0.9.0 등 표시가 없는 기존 폴더는 옮겨 두고 인수 없이 설치하세요. 업데이트 시 임시 복사본을 검증하고 백업 경로를 출력합니다. 로컬 변경 사항은 이 백업에서 복구하세요. 심볼릭 링크가 없는 실제 경로를 사용하세요.
+0.9.1부터 `--update`는 FizzJS 소유 표시, 버전 표시와 스킬 이름을 확인합니다. 0.9.0 등 표시가 없는 기존 폴더는 옮겨 두고 인수 없이 설치하세요. 업데이트 시 임시 복사본을 검증하고 백업 경로를 출력합니다. 로컬 변경 사항은 이 백업에서 복구하세요. 심볼릭 링크가 없는 실제 경로를 사용하세요. 로컬 업데이트 백업 디렉터리가 커밋되지 않도록 `.fizzjs-*`(예: `.agents/skills/.fizzjs-*`)를 `.gitignore`에 추가하세요.
 
 3. **CI나 스크립트에서 버전 불일치를 검사합니다.**
 

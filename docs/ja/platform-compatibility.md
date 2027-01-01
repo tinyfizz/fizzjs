@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Node.js | `fizzjs/host/headless` | 検証済み | シードを固定し、Node.js で入力を再現します。 |
 | Web H5 | `fizzjs/host/web` | 実験段階 | DPR 1× / 2× |
-| 小紅書のミニツール (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | シミュレーション | [WebHost 0.9.1](./api-design.md) · 実機でカプセル回避と画面回転を確認 |
+| 小紅書のミニツール (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | シミュレーション | [WebHost 0.10.0](./api-design.md) · 実機でカプセル回避と画面回転を確認 |
 | Douyin Station | `@tinyfizz/fizzjs-host-minigame/douyin-station` | 実験段階 | `dy.watchSafeArea()`, `centeredBand` |
 | WeChat / Douyin / TikTok / Kuaishou / Alipay | `@tinyfizz/fizzjs-host-minigame` | 実験段階 | `wx` / `tt` / `TTMinis.game` / `ks` / `my` |
 | HTML / itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord | `fizzjs/host/web` | 計画中 | HTML + JS + CSS |

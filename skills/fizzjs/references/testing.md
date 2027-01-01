@@ -9,6 +9,8 @@ Run `node skills/fizzjs/assets/tap-game/verify.mjs` from a checkout, or `node no
 - For retained state, switch scenes and check old callbacks, then call `app.destroy()`. Advance another frame and verify drawing stopped. A long run alone cannot establish absence of leaks.
 - For animation, sample rest, peak and completion. Verify one-shot completion and check the actual target device for image pivots, clipping and frame pacing. Headless draw logs cannot prove visual quality.
 
+Use finite positive design dimensions and finite scene timer delays and intervals. Invalid timing yields an inactive handle. Monitor `app.droppedMs` during live play. For ordered simulation phases and completed tick events, see [extension timing](extensions.md).
+
 ## Run gameplay acceptance
 
 From a checkout use `npm run check:games` for all ten across six languages or `npm run check:games -- merge` for one. From an installed project use `node node_modules/fizzjs/skills/fizzjs/scripts/check-games.mjs merge`. Omit the ID for the complete suite with both optional packages. A failed assertion or unknown ID exits nonzero. The full checkout gates are `npm run check:ai` and `npm run verify`. The latter also exercises the installed tarballs.
@@ -34,9 +36,18 @@ acceptGame(createGameScene, ({ game, tap, advance, snapshot }) => {
 - Two fresh sessions compare the first phone input trace. The longer session repeats play and restart after resizing to 320 × 568, 768 × 1024 and 844 × 390. The 390 × 844 phone includes an inset and an exclusion zone. The harness checks HUD rectangles after interaction and reset, camera independence, first draw, replacement and teardown.
 - After 50 consecutive restarts, 2,000 additional 16 ms frames probe transforms, node and timer growth and lingering tweens every 100 frames. Adjust those budgets for intentionally persistent effects. The first rendered frame supplies the resource budget. The harness checks scene and app timers, tweens, node input handlers and app and host subscriptions. It discards the old scene, checks for callbacks after 4.2 seconds and creates and discards five fresh scenes. Each one is unmounted and remounted before disposal. The first and second mounts must have equal resource counts. Register timers and listeners on each mount. For heap growth and target hardware see [performance checks](performance.md). Inspect text fit, frame pacing and touch targets on the target host.
 
-Use `--json` with [check-games.mjs](../scripts/check-games.mjs) to collect the ID, locale, seed, error and expected and actual values when provided by the assertion. Run [check-api.mjs](../scripts/check-api.mjs) with the actual project files to check imports, method names and argument types. Install TypeScript 5.6 or newer in the project and `@types/node@22` when checking Node tests. Plain JavaScript needs type annotations at untyped boundaries. The CLI checks side-effect imports without running game code. For non-JavaScript imports, pass your asset declaration file alongside the scene, e.g. `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs assets.d.ts --json`.
+Use `--json` with [check-games.mjs](../scripts/check-games.mjs) to collect the ID, locale, seed, error and expected and actual values when provided by the assertion. Run [check-api.mjs](../scripts/check-api.mjs) with the actual project files to check imports, method names and argument types. Install TypeScript 5.6 or newer in the project and `@types/node@22` when checking Node tests. In JavaScript, annotate untyped boundaries such as `@param {import('fizzjs/core').FizzApp} app` in JSDoc. The CLI checks side-effect imports without running game code. For non-JavaScript imports, pass your asset declaration file alongside the scene, e.g. `node .agents/skills/fizzjs/scripts/check-api.mjs scene.mjs assets.d.ts --json`.
 
 To test a multi-touch restart, hold a pointer on the target, tap reset with a different pointer, then release the held one. Check both the score and the active drag position. Use `app.cancelPointers(true)` before clearing state. A HUD probe must have visible ancestors, positive opacity and nonzero scale.
+
+## Install and update the skill
+
+Install per project rather than globally so games on different SDK versions stay isolated. From the consuming project run `node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs` (installs to `.agents/skills/fizzjs` for Codex, Gemini CLI, Antigravity and Cursor) or pass `--target .claude/skills/fizzjs` for Claude Code. The [installer](../scripts/install.mjs) writes `.fizzjs-version` and `.fizzjs-owner`, refuses to overwrite an existing directory without `--update`, and checks version drift with `--check`.
+
+- From 0.9.1, `--update` requires both FizzJS markers and a matching skill name. Move an unmarked installation (including 0.9.0) aside and run the installer without flags.
+- Updates verify a staged copy and retain the prior directory in a sibling `.fizzjs-*/previous` backup path printed to stdout. Add `.fizzjs-*` (or `.agents/skills/.fizzjs-*`) to `.gitignore` so local update backups are not committed.
+- Use real directory paths without symbolic links. If a previous run was interrupted and left a `.fizzjs.install-lock` directory behind, confirm no installer is active, inspect any `.fizzjs-*/previous` backups, and remove the stale lock directory before retrying.
+- The bundled schemas work offline. Install `ajv@8` and `typescript@^5.6` as project dev dependencies for schema and API authoring checks, plus `@types/node@22` when type-checking Node-based acceptance scripts.
 
 ## Check the installed workflow
 

@@ -12,7 +12,7 @@ import { buildBridge } from './bridge-build.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sdkVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version;
-const { max, previous } = sdkBounds(sdkVersion);
+const { min, max, previous } = sdkBounds(sdkVersion);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fizz-matrix-'));
 const node = process.execPath;
 const tools = path.join(root, 'node_modules');
@@ -34,6 +34,11 @@ function compatibility() {
     install('preview-' + version, [pack(fixture), consumer], version !== preview);
   }
   const sdk = pack(root);
+  // Only npm peer resolution is tested with this synthetic high patch.
+  const high = min.replace(/\.0$/, sdkVersion.endsWith('.999') ? '.998' : '.999');
+  const highDir = mkdir(path.join(tmp, 'high-patch'));
+  write(path.join(highDir, 'package.json'), { name: 'fizzjs', version: high });
+  const upperPatch = pack(highDir);
   const archives = process.argv.slice(2).filter((arg) => arg.endsWith('.tgz')).map((arg) => path.resolve(arg));
   for (const entry of extensionCatalog(root)) {
     const dir = path.join(root, entry.dir);
@@ -47,6 +52,7 @@ function compatibility() {
     const cwd = install(label + '-current', [sdk, extension]);
     run(node, ['--input-type=module', '-e',
       'for (const name of ' + JSON.stringify(entry.entries.map((route) => route.entry)) + ') await import(name);'], cwd);
+    install(label + '-accept-' + high, [upperPatch, extension]);
     for (const bad of [previous, max].filter(Boolean)) {
       const source = mkdir(path.join(tmp, 'unsupported-' + bad));
       write(path.join(source, 'package.json'), { name: 'fizzjs', version: bad });

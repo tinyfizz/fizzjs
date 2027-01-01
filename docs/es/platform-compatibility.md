@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Node.js | `fizzjs/host/headless` | Verificado | Reproduce las entradas en Node.js con una semilla fija. |
 | Web H5 | `fizzjs/host/web` | Experimental | DPR 1× / 2× |
-| Miniherramientas de Xiaohongshu (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | Simulado | [WebHost 0.9.1](./api-design.md) · Verifica la cápsula y la rotación en el dispositivo |
+| Miniherramientas de Xiaohongshu (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | Simulado | [WebHost 0.10.0](./api-design.md) · Verifica la cápsula y la rotación en el dispositivo |
 | Douyin Station | `@tinyfizz/fizzjs-host-minigame/douyin-station` | Experimental | `dy.watchSafeArea()`, `centeredBand` |
 | WeChat / Douyin / TikTok / Kuaishou / Alipay | `@tinyfizz/fizzjs-host-minigame` | Experimental | `wx` / `tt` / `TTMinis.game` / `ks` / `my` |
 | HTML / itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord | `fizzjs/host/web` | Previsto | HTML + JS + CSS |

@@ -61,6 +61,8 @@ export interface HostAdapter {
 }
 ```
 
+通常の再生中に `host.audio.setMuted()` でユーザーのミュート設定を変更します。システムの割り込みを適用する前に `onMuteChange` に通知してください。画面が表示され、割り込みが終了すると、保存した設定に戻ります。
+
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
@@ -71,7 +73,7 @@ export interface HostAdapter {
 
 ### WebHost のセーフエリア
 
-`fizzjs@0.9.1` ではキャンバスごとにホストを一つ選び、`createApp({ host })` に渡します。`SafeAreaSnapshot` の `safeArea` と `avoidAreas` の各矩形には、ビューポートの CSS ピクセルで四辺の座標を指定します。DPR を掛けたり、右端や下端に余白の幅を指定したりしないでください。
+`fizzjs@0.10.0` ではキャンバスごとにホストを一つ選び、`createApp({ host })` に渡します。`SafeAreaSnapshot` の `safeArea` と `avoidAreas` の各矩形には、ビューポートの CSS ピクセルで四辺の座標を指定します。DPR を掛けたり、右端や下端に余白の幅を指定したりしないでください。
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -100,7 +102,7 @@ export function subscribedHost(
 
 ### 小紅書のミニツール
 
-`@tinyfizz/fizzjs-host-minigame@0.3.0` は `fizzjs@0.9.1` 以降の 0.9.x と併用します。古い WebHost では作成時にエラーになります。WebView の検証はシミュレーションのみです。実機で HUD を確認してください。
+`@tinyfizz/fizzjs-host-minigame@0.4.0` は `fizzjs@0.10.0` と併用します。古い WebHost では作成時にエラーになります。WebView の検証はシミュレーションのみです。実機で HUD を確認してください。
 
 `xhs` を省略するとホストのウィンドウから取得します。システム情報とメニュー位置が不明な場合、下の例では上端が 88、下端が 828、カプセルは (290, 44) に 88 × 32 で配置されます。`topInset` は代替値で、`safeInsets.top` は実測値も上書きします。`capsuleAvoid: false` は代替カプセルだけを無効にします。`null` を含め `safeArea` を指定すると自動計算を置き換えます。
 
@@ -223,12 +225,13 @@ cel の子要素はベース塗りの既存 alpha 内で順に合成され、塗
 
 Canvas は SVG の楕円弧を利用可能なネイティブ ellipse または変換した arc で描画し、両方がない場合は従来の三次曲線近似を維持します。従来の三次曲線近似と比べて境界や線のピクセルが変わる場合があります。parseSvgPath は引き続き正規化された三次曲線コマンドを返し、SVG は元のパスを保持します。
 
-### Vector 0.1.0 の既知の制限（0.1.1 で対応予定）
+### Vector 0.2.0 と `fizzjs/geometry`（`fizzjs@0.10.0`）
 
-- パスには SVG 標準の空白を使ってください。U+00A0 などは検証を通っても SVG でパスが消える場合があります。
-- 半径が正で `1e-6` 未満の弧は Canvas で直線になる場合があります。
-- 描画やコピーと `restore` が両方失敗すると、最初の例外が隠れる場合があります。
-- 回転した楕円では両方の出力で `screentoneRegion` の両端の点が欠けることがあります。90° なら半径を入れ替え、回転を省きます。
+有限の座標を使用してください。長さが有限でない場合や出力が 65,536 点を超える場合、`resamplePolyline` は `RangeError` を送出します。曲線の分割深度は最大 16 です。
+
+
+- `fizzjs/geometry` はゼロ DOM・依存なしの純粋 2D 幾何サブパス（未使用時 `+0 B`）を提供し、2D ベクトル、アフィン変換、回転バウンディングボックス（`transformRectBounds` / `transformEllipseBounds`）、穴あき多角形の `pointInRegion`、線分交差、ベジェ評価・フラット化、角保持分割を備えます。
+- `@tinyfizz/fizzjs-vector@0.2.0` は `fizzjs/geometry` を利用し、0.1.0 の 4 つの制限をすべて解消しました（標準 SVG 空白の厳格検証、`< 1e-6` 正弧半径の SVG F.6.6 スケーリング、`restore()` 同時失敗時の `AggregateError` 主例外保持、回転楕円 `screentoneRegion` の正確な範囲計算）。
 
 ## 6. 2D キャラクターアニメーション
 

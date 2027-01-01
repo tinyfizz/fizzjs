@@ -74,6 +74,16 @@ test('prerelease candidates include only the exact SDK preview and restore peer 
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
     fs.writeFileSync(path.join(root, name), JSON.stringify(value));
   }
+  const docs = {
+    'README.md': 'Version-v0.9.0-blue.svg" alt="Version: v0.9.0"',
+    'docs/en/index.md': 'FizzJS `v0.9.0` · Rig `v0.2.0`',
+    'packages/rig/README.md': 'Requires `fizzjs ' + stable + '`.',
+  };
+  const source = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+  for (const [name, value] of Object.entries(docs)) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), value);
+  }
   let fail = true;
   const execute = (_, args) => {
     if (args[0] === 'version') {
@@ -81,6 +91,9 @@ test('prerelease candidates include only the exact SDK preview and restore peer 
       return;
     }
     const expected = stable + ' || ' + preview;
+    assert.equal(source('README.md'), docs['README.md'].replaceAll('0.9.0', preview));
+    assert.equal(source('docs/en/index.md'), 'FizzJS `v' + preview + '` · Rig `v0.2.0`');
+    assert.equal(source('packages/rig/README.md'), 'Requires `fizzjs ' + expected + '`.');
     assert.equal(read(rig).peerDependencies.fizzjs, expected);
     assert.equal(read('package-lock.json').packages['packages/rig'].peerDependencies.fizzjs, expected);
     assert.equal(read(catalog).packages[0].peers.fizzjs, expected);
@@ -94,6 +107,7 @@ test('prerelease candidates include only the exact SDK preview and restore peer 
   for (const [name, value] of Object.entries(files)) assert.deepEqual(read(name), value);
   assert.throws(() => prepareCandidate(root, preview, execute), /abort preview/);
   for (const [name, value] of Object.entries(files)) assert.deepEqual(read(name), value);
+  for (const [name, value] of Object.entries(docs)) assert.equal(source(name), value);
   fail = false;
   assert.ok(prepareCandidate(root, preview, execute).includes(rig));
 });

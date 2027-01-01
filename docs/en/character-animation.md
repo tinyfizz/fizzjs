@@ -1,6 +1,6 @@
 # 2D character animation
 
-> Use `fizzjs@0.9.1` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+> Use `fizzjs@0.10.0` with `@tinyfizz/fizzjs-rig@0.3.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
 
 [Change the red panda’s expression and hat](https://fizzjs.tinyfizz.com/character-slots/?lang=en) · [Scene source](../../skills/fizzjs/assets/character-slots/scene.mjs) · [Art manifest](../../skills/fizzjs/assets/character-slots/character-art.json)
 
@@ -60,7 +60,7 @@ Tap the character to make it jump and watch it blink on its own.
 Paste this into a fresh Vite entry file. Three circles form the character, so there are no assets to download.
 
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-rig
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-rig@0.3.0
 ```
 
 ```js

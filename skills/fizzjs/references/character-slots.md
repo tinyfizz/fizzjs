@@ -47,6 +47,8 @@ The sample scene reads joint positions from `character-art.json` via the generat
 
 ## Diagnose and update
 
+Use the [art schema](../assets/schemas/character-art.schema.json) and [check schema](../assets/schemas/character-check.schema.json) when editing the two manifests.
+
 The CLI applies the [offline validators](../assets/character-slots/validators.mjs) before loading your module. An entry may declare one desktop or mobile viewport. The studio requires both, its original button IDs and a wider desktop. It uses fixed time steps for swing extremes, intermediate poses, eye closure, reopening and accessory following. Raw PNGs, dimensions, checksums, samples and configuration must match. A changed baseline requires explicit review. Regenerate validators after schema edits with `node scripts/compile-character-schemas.mjs` from the SDK checkout.
 
 Inspect `issues[]`. Schema errors include a file and JSON path. Runtime errors identify the step, cycle and action when available. For `CHARACTER_PERIOD_MISMATCH` compare `expectedMs` and `actualMs`. For `CHARACTER_CLOCK` check the sign of playback speed and duplicate updates. For `CHARACTER_TRANSFORM` compare `bone`, `property` and `actual` against the allowed range. For `CHARACTER_FRAME` inspect the current slot's source rectangle. Preserve the first failing case when you add a regression test.

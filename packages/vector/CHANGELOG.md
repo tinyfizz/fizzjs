@@ -4,6 +4,18 @@ All notable changes to `@tinyfizz/fizzjs-vector` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - Unreleased
+
+### Changed
+- Migrated shared 2D geometry primitives (rotated ellipse bounds, affine transforms, ring bounds, vector helpers, and Bezier evaluators) to `fizzjs/geometry` and updated peer range to `fizzjs >= 0.10.0 < 0.11.0`.
+
+### Fixed
+- Resume at the correct subpath origin after closepath and retain small arc sweeps. Bound scanline iterations and reject excessive sampling requests.
+- Computed exact rotated ellipse bounds via `transformEllipseBounds` so `screentoneRegion` covers rotated ellipses evenly on both Canvas and SVG backends.
+- Enforced strict SVG whitespace (`[\t\n\r ]`) in path parsing and validation, rejecting `U+00A0` and other non-standard separators before allocation.
+- Scaled tiny positive elliptical arc radii (`< 1e-6`) safely per SVG F.6.6 instead of collapsing to straight lines.
+- Preserved primary draw/copy/arc errors via `AggregateError` when `ctx.restore()` also throws.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

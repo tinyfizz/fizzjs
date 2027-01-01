@@ -1,6 +1,6 @@
 # Author a FizzJS character
 
-Use `fizzjs@0.9.1` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+Use `fizzjs@0.10.0` with `@tinyfizz/fizzjs-rig@0.3.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
 
 Use `@tinyfizz/fizzjs-motion` for frame animation (`SpriteAnimator`), clothing slots (`Paperdoll2D`) and spring tweens. Use `@tinyfizz/fizzjs-rig` for articulated characters and pose blending. For hit stop, trails and screen flashes, use `@tinyfizz/fizzjs-effects`. Install only the packages you use.
 
@@ -43,6 +43,8 @@ export function addCharacter(app, scene, manifest, clip, resolvePart) {
 ```
 
 The scene advances the rig once per update. Do not also tick it manually. `PosePlayer` samples before `SpringFollow`, `LookAt2D` and `BlinkController`. Use a shared coordinate space for gaze targets and origin. Trigger expressions with `poses.transitionTo('curious')` or `blink.triggerBlink()` when available.
+
+Playback checks use `PosePlayer.clipTimeMs` from `@tinyfizz/fizzjs-rig@0.3.0`. Merge duplicate spring targets in older manifests. Check the boolean result of `play()` and `transitionTo()`. Non-finite durations leave the current playback intact.
 
 Each bone may have one spring definition. The CLI and runtime reject duplicates. JSON clips require at least 16 ms. A non-looping clip holds the first pose before a delayed first keyframe and the last pose after the last keyframe. Add `--json` to the validator for file, path, keyword and error details.
 

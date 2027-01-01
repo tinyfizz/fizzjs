@@ -36,7 +36,7 @@ export function checkResources(root, site = false) {
     'skills/fizzjs/assets/character-slots/character-art.json', 'skills/fizzjs/assets/character-slots/art.mjs',
     'skills/fizzjs/assets/character-slots/source/head.svg', 'skills/fizzjs/assets/character-slots/sync-art.mjs',
     'skills/fizzjs/assets/character-slots/scene.mjs', 'skills/fizzjs/scripts/check-character.mjs',
-    'skills/fizzjs/references/templates.md', 'skills/fizzjs/references/troubleshooting.md',
+    'skills/fizzjs/references/fizzdev.md', 'skills/fizzjs/references/templates.md', 'skills/fizzjs/references/troubleshooting.md',
     'skills/fizzjs/references/bridge-delivery.md', 'skills/fizzjs/scripts/inspect-local.mjs',
     'skills/fizzjs/scripts/select-modules.mjs', 'skills/fizzjs/assets/module-routes.json',
     'skills/fizzjs/scripts/package-spec.mjs', 'skills/fizzjs/scripts/install.mjs', 'skills/fizzjs/scripts/check-api.mjs',

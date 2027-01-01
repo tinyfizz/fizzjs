@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { checkSignatures } from './example-types.mjs';
 import { checkResources } from './agent-resources.mjs';
+import { workspaceDirs } from './workspaces.mjs';
 import { locales } from './site-locales.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -76,7 +77,8 @@ function runModule(code) {
 async function checkExamples() {
   let count = 0;
   const snippets = [];
-  const files = ['README.md', 'README.zh-CN.md', 'REFERENCE.md', 'packages/rig/README.md', ...references, ...guides];
+  const guidesByPackage = workspaceDirs(root).filter((dir) => dir.startsWith('packages/')).map((dir) => dir + '/README.md');
+  const files = ['README.md', 'README.zh-CN.md', 'REFERENCE.md', ...guidesByPackage, ...references, ...guides];
   for (const file of files) {
     for (const [, language, source] of read(file).matchAll(/^```(js|ts|javascript)\n([\s\S]*?)^```/gm)) {
       const block = ts.createSourceFile(file + (language === 'ts' ? '.ts' : '.js'), source, ts.ScriptTarget.Latest);

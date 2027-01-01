@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.1-blue.svg" alt="Version: v0.9.1" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.10.0-blue.svg" alt="Version: v0.10.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20源码-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
@@ -78,7 +78,7 @@ npm install fizzjs
 
 从[十种游戏模板](./skills/fizzjs/references/templates.md)选择玩法。用 `npm run check:games -- merge` 验收合成游戏，省略 ID 可运行全部十种。失败时查阅[常见错误修复指南](./skills/fizzjs/references/troubleshooting.md)。
 
-在仓库根目录运行 `npm ci` 和 `npm run verify`，检查主包、扩展、架构契约和体积预算。验证脚本还会在临时项目中离线安装五个本地 tarball，运行公开入口和 TypeScript 严格模式测试。运行 `npm run build:site` 构建文档站。
+在仓库根目录运行 `npm ci` 和 `npm run verify`，检查主包、扩展、架构契约和体积预算。验证脚本还会在临时项目中离线安装六个本地 tarball，运行公开入口和 TypeScript 严格模式测试。运行 `npm run build:site` 构建文档站。
 
 ## 快速预览（安全区声明式布局 + World/HUD 分离 + Juice）
 
@@ -164,6 +164,7 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 ├── fizzjs/input/2d                      # 按需：虚拟触控控件 VirtualJoystick2D 与 DPad2D
 ├── fizzjs/storage                       # 按需：命名空间跨端本地存档
 ├── fizzjs/dnd                           # 按需：拖拽提层、DropZone 吸附槽位与回弹
+├── fizzjs/geometry                      # 按需引入的向量、仿射变换、区域与曲线
 ├── fizzjs/physics                       # 按需：2D 碰撞检测、重力反弹、抛物线轨迹预测与堆叠重心平衡
 ├── fizzjs/audio-synth                   # 按需：Web Audio 零版权程序合成音效与 BPM 节拍器
 ├── fizzjs/i18n                          # 按需：7 语言插值与回退链
@@ -186,14 +187,13 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 
 ### [WebHost 安全区域](./docs/zh-CN/api-design.md)
 
-WebHost 0.9.1 支持安全区域快照、动态解析和订阅。小红书 WebView 示例需使用 host-minigame 0.3.0 和 fizzjs 0.9.1 或 0.9.x 后续版本。请在真机检查胶囊避让。
+WebHost 支持安全区域快照、动态解析和订阅。小红书 WebView 示例使用 host-minigame 0.4.0 和 fizzjs 0.10.0。请在真机检查胶囊避让。
 
-### Vector 0.1.0 已知限制（计划在 0.1.1 处理）
+### 可选扩展
 
-- 路径只使用标准 SVG 空白。U+00A0 等分隔符可能通过校验，但 SVG 会漏绘路径。
-- 半径为正且小于 `1e-6` 的圆弧在 Canvas 上可能退化为直线。
-- 绘制或复制与 `restore` 同时失败时，后一个异常可能覆盖主因。
-- 对旋转的非圆椭圆使用 `screentoneRegion` 时，两种后端都可能漏绘长轴两端的网点。旋转 90° 时可交换两个半径并去掉旋转。
+按需选择 Rig 0.3.0、Motion 0.3.0、Effects 0.4.0、Vector 0.2.0 和 Host Minigame 0.4.0。五个扩展都要求 `fizzjs >=0.10.0 <0.11.0`。升级 SDK 时一起升级已使用的扩展。
+
+Vector 0.2.0 复用 `fizzjs/geometry`，修复旋转椭圆网点覆盖、SVG 空白字符和极小正弧半径处理，并在绘制与恢复同时失败时保留两项异常。
 
 ## 文档与 AI 资源
 

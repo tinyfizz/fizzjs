@@ -4,9 +4,18 @@
 
 import { assertVectorDoc } from './validate.js';
 import { Sprite } from 'fizzjs/2d';
+import {
+  matMultiply,
+  matRotate,
+  matScale,
+  matTranslate,
+  ringBounds,
+  transformEllipseBounds,
+} from 'fizzjs/geometry';
 import { parseSvgPath, parseSvgPathForCanvas, traceParsedPath, computeParsedBounds } from './path-parser.js';
 import { buildInkPolygon, traceInkPolygon } from './ink-ribbon.js';
 import { computeShapeHatchSegments, buildScreentoneDots } from './hatching.js';
+import { withSavedContext } from './context.js';
 
 function hexToRgba(color, alpha = 1) {
   if (alpha >= 1) return color;
@@ -30,17 +39,6 @@ export function resolveColorToken(value, palette) {
     return palette[value];
   }
   return value;
-}
-
-function mulMatrix(m1, m2) {
-  return [
-    m1[0] * m2[0] + m1[2] * m2[1],
-    m1[1] * m2[0] + m1[3] * m2[1],
-    m1[0] * m2[2] + m1[2] * m2[3],
-    m1[1] * m2[2] + m1[3] * m2[3],
-    m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
-    m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
-  ];
 }
 
 function buildPaint(ctx, paint, bounds, palette, recording) {
@@ -86,15 +84,12 @@ function traceEllipse(ctx, cx, cy, rx, ry, rotation) {
   if (typeof ctx.ellipse === 'function') {
     ctx.ellipse(cx, cy, rx, ry, rotation || 0, 0, Math.PI * 2);
   } else {
-    ctx.save();
-    try {
+    withSavedContext(ctx, () => {
       ctx.translate(cx, cy);
       if (rotation) ctx.rotate(rotation);
       ctx.scale(rx, ry);
       ctx.arc(0, 0, 1, 0, Math.PI * 2);
-    } finally {
-      ctx.restore();
-    }
+    });
   }
 }
 
@@ -108,12 +103,7 @@ function canvasPathCommands(ctx, path, parsed = parseSvgPath(path)) {
 function traceShape(ctx, shape) {
   if (shape.type === 'ellipse') {
     traceEllipse(ctx, shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation || 0);
-    return {
-      x: shape.cx - shape.rx,
-      y: shape.cy - shape.ry,
-      width: shape.rx * 2,
-      height: shape.ry * 2,
-    };
+    return transformEllipseBounds(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation || 0);
   }
   const parsed = parseSvgPath(shape.d);
   traceParsedPath(ctx, canvasPathCommands(ctx, shape.d, parsed));
@@ -200,8 +190,7 @@ function drawScreentoneDots(ctx, node, dots, palette) {
 
 function drawOutlinePass(ctx, node, strokeSpec, palette) {
   if (!node || node.visible === false || node.alpha === 0 || node.skipOutline) return;
-  ctx.save();
-  try {
+  withSavedContext(ctx, () => {
     if (node.type === 'group') {
       if (node.x || node.y) ctx.translate(node.x || 0, node.y || 0);
       if (node.rotation) ctx.rotate(node.rotation);
@@ -211,14 +200,11 @@ function drawOutlinePass(ctx, node, strokeSpec, palette) {
       const children = node.children || [];
       if (node.mirrorX !== undefined) {
         for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
-        ctx.save();
-        try {
+        withSavedContext(ctx, () => {
           ctx.translate(node.mirrorX * 2, 0);
           ctx.scale(-1, 1);
           for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
-        } finally {
-          ctx.restore();
-        }
+        });
       } else {
         for (let i = 0; i < children.length; i++) drawOutlinePass(ctx, children[i], strokeSpec, palette);
       }
@@ -241,9 +227,7 @@ function drawOutlinePass(ctx, node, strokeSpec, palette) {
       }
       applyStroke(ctx, strokeSpec, palette);
     }
-  } finally {
-    ctx.restore();
-  }
+  });
 }
 
 function setComposite(ctx, mode) {
@@ -264,160 +248,143 @@ function drawNode(ctx, node, state, matrix, path) {
   if (node.alpha === 0) return;
   const { palette, width, height, recording, pool, allocate } = state;
 
-  ctx.save();
   try {
-    if (node.alpha !== undefined && node.alpha < 1) ctx.globalAlpha *= node.alpha;
+    withSavedContext(ctx, () => {
+      if (node.alpha !== undefined && node.alpha < 1) ctx.globalAlpha *= node.alpha;
 
-    if (node.type === 'group' && !(node.alpha < 1)) {
-      let localMatrix = matrix;
-      if (node.x || node.y) {
-        ctx.translate(node.x || 0, node.y || 0);
-        localMatrix = mulMatrix(localMatrix, [1, 0, 0, 1, node.x || 0, node.y || 0]);
-      }
-      if (node.rotation) {
-        ctx.rotate(node.rotation);
-        const c = Math.cos(node.rotation);
-        const s = Math.sin(node.rotation);
-        localMatrix = mulMatrix(localMatrix, [c, s, -s, c, 0, 0]);
-      }
-      if (node.scaleX !== undefined || node.scaleY !== undefined) {
-        const sx = node.scaleX ?? 1;
-        const sy = node.scaleY ?? 1;
-        ctx.scale(sx, sy);
-        localMatrix = mulMatrix(localMatrix, [sx, 0, 0, sy, 0, 0]);
-      }
-      const children = node.children || [];
-      const creases = Array.isArray(node.creases) ? node.creases : null;
-      const runGroupContent = (mat) => {
-        if (node.outline) {
-          const baseSpec = typeof node.outline === 'object'
-            ? node.outline
-            : { color: node.outline, width: 1.5 };
-          const w = Number.isFinite(baseSpec.width) ? baseSpec.width : 1.5;
-          if (w > 0) {
-            const doubleSpec = {
-              color: baseSpec.color,
-              width: w * 2,
-              lineCap: baseSpec.lineCap || 'round',
-              lineJoin: baseSpec.lineJoin || 'round',
-            };
-            for (let i = 0; i < children.length; i++) {
-              drawOutlinePass(ctx, children[i], doubleSpec, palette);
+      if (node.type === 'group' && !(node.alpha < 1)) {
+        let localMatrix = matrix;
+        if (node.x || node.y) {
+          ctx.translate(node.x || 0, node.y || 0);
+          localMatrix = matMultiply(localMatrix, matTranslate(node.x || 0, node.y || 0));
+        }
+        if (node.rotation) {
+          ctx.rotate(node.rotation);
+          localMatrix = matMultiply(localMatrix, matRotate(node.rotation));
+        }
+        if (node.scaleX !== undefined || node.scaleY !== undefined) {
+          const sx = node.scaleX ?? 1;
+          const sy = node.scaleY ?? 1;
+          ctx.scale(sx, sy);
+          localMatrix = matMultiply(localMatrix, matScale(sx, sy));
+        }
+        const children = node.children || [];
+        const creases = Array.isArray(node.creases) ? node.creases : null;
+        const runGroupContent = (mat) => {
+          if (node.outline) {
+            const baseSpec = typeof node.outline === 'object'
+              ? node.outline
+              : { color: node.outline, width: 1.5 };
+            const w = Number.isFinite(baseSpec.width) ? baseSpec.width : 1.5;
+            if (w > 0) {
+              const doubleSpec = {
+                color: baseSpec.color,
+                width: w * 2,
+                lineCap: baseSpec.lineCap || 'round',
+                lineJoin: baseSpec.lineJoin || 'round',
+              };
+              for (let i = 0; i < children.length; i++) {
+                drawOutlinePass(ctx, children[i], doubleSpec, palette);
+              }
             }
           }
+          for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, mat, `${path}.children[${i}]`);
+          if (creases) {
+            for (let i = 0; i < creases.length; i++) drawNode(ctx, creases[i], state, mat, `${path}.creases[${i}]`);
+          }
+        };
+
+        if (node.mirrorX !== undefined) {
+          runGroupContent(localMatrix);
+          withSavedContext(ctx, () => {
+            ctx.translate(node.mirrorX * 2, 0);
+            ctx.scale(-1, 1);
+            const mirrorMatrix = matMultiply(localMatrix, [-1, 0, 0, 1, node.mirrorX * 2, 0]);
+            runGroupContent(mirrorMatrix);
+          });
+        } else {
+          runGroupContent(localMatrix);
         }
-        for (let i = 0; i < children.length; i++) drawNode(ctx, children[i], state, mat, `${path}.children[${i}]`);
-        if (creases) {
-          for (let i = 0; i < creases.length; i++) drawNode(ctx, creases[i], state, mat, `${path}.creases[${i}]`);
+        return;
+      }
+
+      if (node.type === 'path' || node.type === 'ellipse') {
+        drawShapeFillAndStroke(ctx, node, palette, recording);
+        return;
+      }
+
+      if (node.type === 'ink') {
+        const poly = buildInkPolygon(node.points, node);
+        if (poly.length >= 3) {
+          traceInkPolygon(ctx, poly);
+          const raw = ringBounds(poly);
+          const bounds = { x: raw.x, y: raw.y, width: Math.max(1, raw.width), height: Math.max(1, raw.height) };
+          ctx.fillStyle = buildPaint(ctx, node.fill || '$line', bounds, palette, recording);
+          ctx.fill();
         }
+        return;
+      }
+
+      if (node.type === 'hatch') {
+        drawHatchNode(ctx, node, palette);
+        return;
+      }
+
+      // Each active isolation level owns a distinct, full-size surface.
+      const scratch = pool.pop() ?? allocate('scratch');
+      const sctx = scratch.ctx;
+      const drawList = (key) => {
+        const nodes = node[key] ?? [];
+        for (let i = 0; i < nodes.length; i++) drawNode(sctx, nodes[i], state, matrix, `${path}.${key}[${i}]`);
       };
-
-      if (node.mirrorX !== undefined) {
-        runGroupContent(localMatrix);
-        ctx.save();
-        try {
-          ctx.translate(node.mirrorX * 2, 0);
-          ctx.scale(-1, 1);
-          const mirrorMatrix = mulMatrix(localMatrix, [-1, 0, 0, 1, node.mirrorX * 2, 0]);
-          runGroupContent(mirrorMatrix);
-        } finally {
-          ctx.restore();
-        }
-      } else {
-        runGroupContent(localMatrix);
-      }
-      return;
-    }
-
-    if (node.type === 'path' || node.type === 'ellipse') {
-      drawShapeFillAndStroke(ctx, node, palette, recording);
-      return;
-    }
-
-    if (node.type === 'ink') {
-      const poly = buildInkPolygon(node.points, node);
-      if (poly.length >= 3) {
-        traceInkPolygon(ctx, poly);
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-        for (let i = 0; i < poly.length; i++) {
-          const px = poly[i][0];
-          const py = poly[i][1];
-          if (px < minX) minX = px;
-          if (py < minY) minY = py;
-          if (px > maxX) maxX = px;
-          if (py > maxY) maxY = py;
-        }
-        const bounds = { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
-        ctx.fillStyle = buildPaint(ctx, node.fill || '$line', bounds, palette, recording);
-        ctx.fill();
-      }
-      return;
-    }
-
-    if (node.type === 'hatch') {
-      drawHatchNode(ctx, node, palette);
-      return;
-    }
-
-    // Each active isolation level owns a distinct, full-size surface.
-    const scratch = pool.pop() ?? allocate('scratch');
-    const sctx = scratch.ctx;
-    const drawList = (key) => {
-      const nodes = node[key] ?? [];
-      for (let i = 0; i < nodes.length; i++) drawNode(sctx, nodes[i], state, matrix, `${path}.${key}[${i}]`);
-    };
-    sctx.save();
-    try {
-      prepare(sctx, width, height, matrix);
-      if (node.type === 'group') {
-        drawNode(sctx, { ...node, alpha: 1 }, state, matrix, path);
-      } else if (node.type === 'screentone') {
-        const bounds = traceShape(sctx, node.shape);
-        const dots = buildScreentoneDots(bounds, node);
-        if (!dots.length) {
-          pool.push(scratch);
-          return;
-        }
-        sctx.fillStyle = '#000000';
-        sctx.fill();
-        setComposite(sctx, 'source-in');
-        drawScreentoneDots(sctx, node, dots, palette);
-      } else if (node.type === 'cel') {
-        const bounds = traceShape(sctx, node.base);
-        if (node.fill) {
-          sctx.fillStyle = buildPaint(sctx, node.fill, bounds, palette, recording);
+      let skipComposite = false;
+      withSavedContext(sctx, () => {
+        prepare(sctx, width, height, matrix);
+        if (node.type === 'group') {
+          drawNode(sctx, { ...node, alpha: 1 }, state, matrix, path);
+        } else if (node.type === 'screentone') {
+          const bounds = traceShape(sctx, node.shape);
+          const dots = buildScreentoneDots(bounds, node);
+          if (!dots.length) {
+            pool.push(scratch);
+            skipComposite = true;
+            return;
+          }
+          sctx.fillStyle = '#000000';
+          sctx.fill();
+          setComposite(sctx, 'source-in');
+          drawScreentoneDots(sctx, node, dots, palette);
+        } else if (node.type === 'cel') {
+          const bounds = traceShape(sctx, node.base);
+          if (node.fill) {
+            sctx.fillStyle = buildPaint(sctx, node.fill, bounds, palette, recording);
+            sctx.fill();
+          }
+          if (node.children?.length) {
+            setComposite(sctx, 'source-atop');
+            drawList('children');
+            setComposite(sctx, 'source-over');
+          }
+          if (node.outline) {
+            traceShape(sctx, node.base);
+            applyStroke(sctx, node.outline, palette);
+          }
+          drawList('accents');
+        } else {
+          drawList('children');
+          setComposite(sctx, 'destination-in');
+          traceShape(sctx, node.mask);
+          sctx.fillStyle = '#000000';
           sctx.fill();
         }
-        if (node.children?.length) {
-          setComposite(sctx, 'source-atop');
-          drawList('children');
-          setComposite(sctx, 'source-over');
-        }
-        if (node.outline) {
-          traceShape(sctx, node.base);
-          applyStroke(sctx, node.outline, palette);
-        }
-        drawList('accents');
-      } else {
-        drawList('children');
-        setComposite(sctx, 'destination-in');
-        traceShape(sctx, node.mask);
-        sctx.fillStyle = '#000000';
-        sctx.fill();
-      }
-    } finally {
-      sctx.restore();
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(scratch.canvas, 0, 0);
-    pool.push(scratch);
+      });
+      if (skipComposite) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(scratch.canvas, 0, 0);
+      pool.push(scratch);
+    });
   } catch (cause) {
     throw new Error(`Vector draw ${path}: ${cause?.message ?? cause}`, { cause });
-  } finally {
-    ctx.restore();
   }
 }
 
@@ -484,15 +451,12 @@ function bake(host, doc, options, live) {
     const recording = typeof host.simulateTap === 'function' && Array.isArray(host.ctx?.ops);
     const state = { palette, width, height, recording, allocate, pool: [] };
     const matrix = [scale, 0, 0, scale, 0, 0];
-    ctx.save();
-    try {
+    withSavedContext(ctx, () => {
       prepare(ctx, width, height, matrix);
       for (let i = 0; i < doc.layers.length; i++) {
         drawNode(ctx, doc.layers[i], state, matrix, `layers[${i}]`);
       }
-    } finally {
-      ctx.restore();
-    }
+    });
     const pivot = doc.pivot ?? [designWidth / 2, designHeight / 2];
     let owner = owned.has(canvas);
     result = {
@@ -531,15 +495,12 @@ export function bakeVectorDoc(host, doc, options = {}) {
 
 // A single copy replaces transparent pixels too. Keep a backup for late write failures.
 function copyFrame(ctx, source) {
-  ctx.save();
-  try {
+  withSavedContext(ctx, () => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     setComposite(ctx, 'copy');
     ctx.drawImage(source, 0, 0);
-  } finally {
-    ctx.restore();
-  }
+  });
 }
 
 function commitFrame(host, live, staged) {

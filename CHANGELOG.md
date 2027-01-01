@@ -5,6 +5,21 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - Unreleased
+
+### Added
+- Added pure-math zero-DOM `fizzjs/geometry` subpath (`src/geometry/index.js`, ≤ 3 KiB minified gzip, `+0 B` when unused): 2D vectors, affine transforms, exact rotated rectangle & ellipse bounds (`transformRectBounds`, `transformEllipseBounds`), y-down ring/hole winding & `pointInRegion` (`inside`/`boundary`/`outside`), segment intersection, Bezier evaluation/adaptive flattening, and corner-preserving polyline splitting.
+- Added `xiaohongshu` target host, `geometry` built-in capability, all 10 starter template IDs, and `suggestedImports` to `skills/fizzjs/assets/module-routes.json` and `select-modules.mjs`.
+
+### Changed
+- Upgraded `@tinyfizz/fizzjs-vector` to `0.2.0` consuming `fizzjs/geometry`, and aligned all official extension peer ranges to `>=0.10.0 <0.11.0`.
+- Reduced the Skill entry from 11.8 KiB to 3.3 KiB (about 72%). The SDK workflow runs independently. Optional FizzDev commands live in a separate reference.
+
+### Fixed
+- Preserved direct `host.audio.setMuted(true)` state across background/foreground visibility transitions in `src/core/app.js` without regressing system audio interruptions.
+- Closed all four tracked Vector 0.1.0 limitations in `@tinyfizz/fizzjs-vector@0.2.0` (rotated ellipse `screentoneRegion` bounds, non-standard SVG whitespace rejection, `< 1e-6` positive arc radius scaling, and primary error preservation on simultaneous draw/copy + `restore()` failures).
+- Improved `skills/fizzjs/scripts/install.mjs` stale lock (`EEXIST`) recovery guidance and accurate `Installed` vs `Updated` output on fresh targets.
+
 ## [0.9.1] - 2026-12-31
 
 ### Added

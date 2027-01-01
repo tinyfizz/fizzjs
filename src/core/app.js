@@ -40,7 +40,6 @@ export function createApp(options = {}) {
   let mounting = false;
   let busy = false;
   let destroyed = false;
-  let muted = false;
   let hidden = false;
   let manualPause = false;
   let paused = false;
@@ -300,7 +299,16 @@ export function createApp(options = {}) {
 
   hosts.add(host);
   try {
-    muted = !!host.audio?.isMuted?.();
+    const { audio } = host;
+    let interrupted = false;
+    let restoreMute;
+    function syncAudio() {
+      const suspended = hidden || interrupted;
+      restoreMute ??= !!audio?.isMuted?.();
+      const muted = suspended || restoreMute;
+      if (!suspended) restoreMute = null;
+      audio?.setMuted?.(muted);
+    }
     if (renderer === '2d') {
       canvas = host.canvas || host.getCanvas?.();
       if (!canvas) throw new Error('FizzJS: host adapter must provide canvas or getCanvas()');
@@ -319,14 +327,14 @@ export function createApp(options = {}) {
     });
     listen('onSafeAreaChange', safeArea);
     listen('onVisibilityChange', (visible) => {
+      if (hidden === !visible) return;
       hidden = !visible;
-      host.audio?.setMuted?.(muted || hidden);
-      syncPause();
+      finish([syncAudio, syncPause]);
     });
     listen('onMuteChange', (value) => {
-      muted = !!value;
-      host.audio?.setMuted?.(muted || hidden);
-      events.emit('muteChange', muted);
+      interrupted = !!value;
+      syncAudio();
+      events.emit('muteChange', interrupted);
     });
     listen('onPointer', (event) => pass(pointer, event));
   } catch (error) {

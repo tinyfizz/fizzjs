@@ -77,6 +77,7 @@ export function createHeadlessHost(options = {}) {
   let nextFrameId = 1;
   let safeArea = options.safeArea || null;
   let muted = false;
+  let audioWrites = 0;
 
   const ctx = createMockContext2D();
   const canvas = {
@@ -104,6 +105,7 @@ export function createHeadlessHost(options = {}) {
       playBgm() {},
       stopBgm() {},
       setMuted(v) {
+        audioWrites++;
         muted = Boolean(v);
       },
       isMuted() {
@@ -214,8 +216,10 @@ export function createHeadlessHost(options = {}) {
       visibilityListeners.forEach((fn) => fn(visible));
     },
     setMuted(nextMuted) {
-      muted = Boolean(nextMuted);
-      muteListeners.forEach((fn) => fn(muted));
+      // Let the app sample the user preference before applying an interruption.
+      const before = audioWrites;
+      muteListeners.forEach((fn) => fn(Boolean(nextMuted)));
+      if (audioWrites === before) muted = Boolean(nextMuted);
     },
     simulatePointer(type, clientX, clientY, id = 0) {
       const evt = { type, clientX, clientY, id };

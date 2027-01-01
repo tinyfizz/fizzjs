@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.9.1-blue.svg" alt="Version: v0.9.1" /></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v0.10.0-blue.svg" alt="Version: v0.10.0" /></a>
   <a href="./scripts/check-contracts.mjs"><img src="https://img.shields.io/badge/Core%2B2D-%E2%89%A426KiB%20gzip%20source-brightgreen.svg" alt="Core+2D ≤ 26 KiB gzip" /></a>
 </p>
 
@@ -76,7 +76,7 @@ Run `npm run benchmark` for frame timing and `npm run check:perf` for operation 
 
 Explore [ten playable starters](./skills/fizzjs/references/templates.md). Run `npm run check:games -- merge` to verify one game or omit the ID to test all ten. See [common fixes](./skills/fizzjs/references/troubleshooting.md).
 
-From a checkout, run `npm ci` and `npm run verify` to check the core, extensions, architecture contracts and size limits. Verification also installs all five local tarballs offline into a temporary project and tests public imports and strict TypeScript usage. Use `npm run build:site` to build the documentation site.
+From a checkout, run `npm ci` and `npm run verify` to check the core, extensions, architecture contracts and size limits. Verification also installs all six local tarballs offline into a temporary project and tests public imports and strict TypeScript usage. Use `npm run build:site` to build the documentation site.
 
 ## Quick Preview (Declarative Safe-Area Layout + World/HUD + Juice)
 
@@ -162,6 +162,7 @@ fizzjs                                   # Core zero-DOM engine (zero runtime de
 ├── fizzjs/input/2d                      # On-demand touch controls: VirtualJoystick2D & DPad2D
 ├── fizzjs/storage                       # On-demand namespaced cross-host persistence
 ├── fizzjs/dnd                           # On-demand drag-and-drop, drop zones, center snap & tween return
+├── fizzjs/geometry                      # Opt-in vectors, affine transforms, regions and curves
 ├── fizzjs/physics                       # On-demand 2D overlaps, gravity/bounce integration, trajectory prediction & stack balance
 ├── fizzjs/audio-synth                   # On-demand zero-copyright Web Audio synth & deterministic BPM metronome
 ├── fizzjs/i18n                          # On-demand 7-language interpolation & fallback chain
@@ -184,14 +185,13 @@ Official Workspace Extensions (@tinyfizz/*)
 
 ### [WebHost safe areas](./docs/en/api-design.md)
 
-WebHost 0.9.1 accepts safe-area snapshots, resolvers and subscriptions. The Xiaohongshu WebView example requires host-minigame 0.3.0 and fizzjs 0.9.1 or later in the 0.9.x series. Check the capsule on devices.
+WebHost accepts safe-area snapshots, resolvers and subscriptions. Use host-minigame 0.4.0 with fizzjs 0.10.0 for the Xiaohongshu WebView example. Check capsule avoidance on devices.
 
-### Vector 0.1.0 limitations tracked for 0.1.1
+### Optional extensions
 
-- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
-- A positive radius below `1e-6` can become a line on Canvas.
-- If drawing or copying and `restore` both fail, the second error can hide the first.
-- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+Choose Rig 0.3.0, Motion 0.3.0, Effects 0.4.0, Vector 0.2.0 and Host Minigame 0.4.0 as needed. All five require `fizzjs >=0.10.0 <0.11.0`. Upgrade installed extensions together with the SDK.
+
+Vector 0.2.0 uses `fizzjs/geometry`, fixes rotated ellipse screentones, SVG whitespace and tiny positive arc radii, and preserves both drawing and restoration errors.
 
 ## Documentation & AI Resources
 

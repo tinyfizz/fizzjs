@@ -1,6 +1,6 @@
 {
   "name": "@tinyfizz/fizzjs-effects",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Zero-DOM unscaled-time HitStop, Trail2D, ScreenFX2D, safe offscreen masking, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, and SpeedLines2D for FizzJS.",
   "author": "TinyFizz",
   "license": "Apache-2.0",
@@ -68,7 +68,7 @@
     }
   },
   "peerDependencies": {
-    "fizzjs": ">=0.9.0 <0.10.0"
+    "fizzjs": ">=0.10.0 <0.11.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.js"

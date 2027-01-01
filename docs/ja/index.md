@@ -1,6 +1,6 @@
 # FizzJS · 概要
 
-FizzJS `v0.9.1` · [Rig `v0.2.0`](./character-animation.md)
+FizzJS `v0.10.0` · [Rig `v0.3.0`](./character-animation.md)
 
 AI と作る、35 KiB 以下の高速起動 2D ゲームエンジン
 

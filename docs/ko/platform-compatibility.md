@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Node.js | `fizzjs/host/headless` | 검증됨 | 시드를 고정하고 Node.js에서 입력을 재현하세요. |
 | Web H5 | `fizzjs/host/web` | 실험적 | DPR 1× / 2× |
-| 샤오훙수 미니 도구 (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | 시뮬레이션 | [WebHost 0.9.1](./api-design.md) · 실제 기기에서 캡슐 회피 및 화면 회전 확인 |
+| 샤오훙수 미니 도구 (`xiaohongshu-minitool`) | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | 시뮬레이션 | [WebHost 0.10.0](./api-design.md) · 실제 기기에서 캡슐 회피 및 화면 회전 확인 |
 | Douyin Station | `@tinyfizz/fizzjs-host-minigame/douyin-station` | 실험적 | `dy.watchSafeArea()`, `centeredBand` |
 | WeChat / Douyin / TikTok / Kuaishou / Alipay | `@tinyfizz/fizzjs-host-minigame` | 실험적 | `wx` / `tt` / `TTMinis.game` / `ks` / `my` |
 | HTML / itch.io / CrazyGames / Poki / YouTube / Yandex / Telegram / Discord | `fizzjs/host/web` | 예정 | HTML + JS + CSS |

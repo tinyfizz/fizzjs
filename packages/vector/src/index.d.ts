@@ -256,8 +256,10 @@ export interface ValidationResult {
 export function parseSvgPath(d: string): Array<Array<string | number>>;
 export function traceParsedPath(ctx: unknown, commands: Array<Array<string | number>>): void;
 export function computeParsedBounds(commands: Array<Array<string | number>>): ParsedBounds;
+/** Pass an integer from 1 to 65,536 steps per curve. */
 export function flattenParsedPath(commands: Array<Array<string | number>>, stepsPerCurve?: number): Point2[][];
 
+/** Throws RangeError above 65,536 total sampling intervals. */
 export function buildInkPolygon(
   points: WeightedPoint[],
   options?: { size?: number; taperStart?: number; taperEnd?: number; minTip?: number; stepsPerSeg?: number },
@@ -266,6 +268,7 @@ export function polygonToSvgPath(polygon: Point2[]): string;
 export function traceInkPolygon(ctx: unknown, polygon: Point2[]): void;
 
 export function hachureFill(polygons: Point2[] | Point2[][], options?: { angle?: number; gap?: number }): Array<[Point2, Point2]>;
+/** Ellipse subdivision accepts 1 to 65,536 integer steps. */
 export function shapeToRings(shape: VectorShapeNode, steps?: number): Point2[][];
 export function computeShapeHatchSegments(
   shape: VectorShapeNode,

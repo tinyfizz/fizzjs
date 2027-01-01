@@ -93,6 +93,7 @@ export interface HostAdapter {
   onResize(callback: (viewport: Viewport) => void): () => void;
   onSafeAreaChange?(callback: (snapshot: SafeAreaSnapshot | null) => void): () => void;
   onVisibilityChange(callback: (visible: boolean) => void): () => void;
+  /** Report interruption state before applying it to audio so the app can preserve the user preference. */
   onMuteChange?(callback: (muted: boolean) => void): () => void;
   onPointer(callback: (event: HostPointerEvent) => void): () => void;
   onFocus?(callback: () => void): () => void;

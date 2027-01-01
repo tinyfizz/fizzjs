@@ -15,6 +15,15 @@ on:
           - packages/effects
           - packages/rig
           - packages/host-minigame
+          - packages/vector
+      stage:
+        description: 'Stage a stable workspace under candidate for a coordinated upgrade'
+        type: boolean
+        default: false
+
+concurrency:
+  group: npm-${{ inputs.package || 'fizzjs' }}
+  cancel-in-progress: false
 
 jobs:
   publish-root:
@@ -34,14 +43,12 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Verify tag matches package.json version
-        run: |
-          PKG_VER=$(node -p "require('./package.json').version")
-          TAG_VER="${GITHUB_REF_NAME#v}"
-          if [ "$PKG_VER" != "$TAG_VER" ]; then
-            echo "Tag v$TAG_VER does not match package.json version $PKG_VER"
-            exit 1
-          fi
+      - name: Check release ref, OIDC client, registry and dist-tag
+        id: preflight
+        env:
+          WORKSPACE: ${{ inputs.package }}
+          STAGE: ${{ inputs.stage }}
+        run: node scripts/publish-check.mjs
 
       - name: Run full contract, test, and tarball verification
         run: |
@@ -49,10 +56,7 @@ jobs:
           npm run verify
 
       - name: Publish fizzjs to npm via OIDC Trusted Publisher
-        run: |
-          tag=latest
-          if [[ $(node -p "require('./package.json').version") == *-* ]]; then tag=beta; fi
-          npm publish --ignore-scripts --provenance --access public --tag "$tag"
+        run: npm publish --ignore-scripts --provenance --access public --tag "${{ steps.preflight.outputs.tag }}"
 
       - name: Create GitHub Release
         env:
@@ -81,6 +85,13 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Check release ref, OIDC client, registry and dist-tag
+        id: preflight
+        env:
+          WORKSPACE: ${{ inputs.package }}
+          STAGE: ${{ inputs.stage }}
+        run: node scripts/publish-check.mjs
+
       - name: Run full contract, test, and tarball verification
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -88,7 +99,4 @@ jobs:
 
       - name: Publish workspace package via OIDC Trusted Publisher
         working-directory: ${{ inputs.package }}
-        run: |
-          tag=latest
-          if [[ $(node -p "require('./package.json').version") == *-* ]]; then tag=beta; fi
-          npm publish --provenance --access public --tag "$tag"
+        run: npm publish --ignore-scripts --provenance --access public --tag "${{ steps.preflight.outputs.tag }}"

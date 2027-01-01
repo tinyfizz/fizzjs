@@ -61,6 +61,8 @@ export interface HostAdapter {
 }
 ```
 
+Usa `host.audio.setMuted()` para la preferencia del usuario durante la reproducción. Notifica a `onMuteChange` antes de aplicar la interrupción del sistema. La aplicación restaura la preferencia cuando vuelve a estar visible y no hay interrupciones.
+
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
@@ -71,7 +73,7 @@ export interface HostAdapter {
 
 ### Área segura de WebHost
 
-Con `fizzjs@0.9.1`, elige un solo adaptador por lienzo y pásalo a `createApp({ host })`. En `SafeAreaSnapshot`, usa píxeles CSS de la ventana para `safeArea` y cada rectángulo de `avoidAreas`. Indica las coordenadas de los bordes, sin multiplicar por el DPR ni usar márgenes como límites.
+Con `fizzjs@0.10.0`, elige un solo adaptador por lienzo y pásalo a `createApp({ host })`. En `SafeAreaSnapshot`, usa píxeles CSS de la ventana para `safeArea` y cada rectángulo de `avoidAreas`. Indica las coordenadas de los bordes, sin multiplicar por el DPR ni usar márgenes como límites.
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -100,7 +102,7 @@ export function subscribedHost(
 
 ### Miniherramientas de Xiaohongshu
 
-Usa `@tinyfizz/fizzjs-host-minigame@0.3.0` con `fizzjs@0.9.1` o una versión posterior de la serie 0.9.x. La creación rechaza versiones anteriores de WebHost. La cobertura es simulada. Comprueba el HUD en dispositivos.
+Usa `@tinyfizz/fizzjs-host-minigame@0.4.0` con `fizzjs@0.10.0`. La creación rechaza versiones anteriores de WebHost. La cobertura es simulada. Comprueba el HUD en dispositivos.
 
 El adaptador busca `xhs` en la ventana si se omite y consulta el sistema y el menú. Sin métricas, el ejemplo da bordes superior e inferior de 88 y 828 y una cápsula de 88 × 32 en (290, 44). `topInset` define el valor de reserva. `safeInsets.top` sustituye incluso la medida real. `capsuleAvoid: false` solo desactiva la cápsula de reserva. Un `safeArea` explícito, incluso `null`, sustituye el cálculo automático.
 
@@ -223,12 +225,13 @@ Los hijos de cel se componen dentro del alfa existente del relleno base; sin rel
 
 Canvas dibuja arcos elípticos SVG con ellipse nativo o con un arc transformado cuando están disponibles; de lo contrario conserva la aproximación cúbica anterior. Los píxeles del borde y del trazo pueden cambiar frente a la aproximación cúbica anterior; parseSvgPath sigue devolviendo comandos cúbicos normalizados y SVG conserva la ruta original.
 
-### Límites de Vector 0.1.0 previstos para 0.1.1
+### Vector 0.2.0 y `fizzjs/geometry` (`fizzjs@0.10.0`)
 
-- Usa espacios válidos de SVG. U+00A0 puede superar la validación y hacer que SVG omita el trazado.
-- Canvas puede convertir en línea un arco de radio positivo inferior a `1e-6`.
-- Si fallan el dibujo o la copia y también `restore`, el segundo error puede ocultar el primero.
-- En ambos motores, `screentoneRegion` puede perder puntos en los extremos de una elipse girada. Para 90°, intercambia los radios y omite el giro.
+Usa coordenadas finitas. `resamplePolyline` lanza `RangeError` si la longitud no es finita o la salida supera los 65 536 puntos. La profundidad máxima de subdivisión de curvas es 16.
+
+
+- `fizzjs/geometry` ofrece geometría 2D matemática pura sin DOM ni dependencias (`+0 B` si no se usa): vectores 2D, matrices afines, límites rotados exactos (`transformRectBounds`, `transformEllipseBounds`), anillos con huecos y `pointInRegion`, intersección de segmentos, Bézier y división por esquinas.
+- `@tinyfizz/fizzjs-vector@0.2.0` consume `fizzjs/geometry` y resuelve las cuatro limitaciones de 0.1.0: validación estricta de espacios SVG (`U+00A0` rechazado), escalado SVG F.6.6 para radios positivos `< 1e-6`, conservación del error principal con `AggregateError` cuando `restore()` también falla y límites exactos de elipses giradas en `screentoneRegion`.
 
 ## 6. Animación de personajes 2D
 

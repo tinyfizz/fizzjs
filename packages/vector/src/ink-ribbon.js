@@ -1,6 +1,8 @@
 // Copyright 2026 TinyFizz. Licensed under the Apache License, Version 2.0.
 // Zero-dependency tapered anime/manga G-pen ink stroke generator (Catmull-Rom + arc-length taper).
 
+import { dist, vecNorm, vecSub } from 'fizzjs/geometry';
+
 function catmullRom(p0, p1, p2, p3, t) {
   const t2 = t * t;
   const t3 = t2 * t;
@@ -14,6 +16,7 @@ function catmullRom(p0, p1, p2, p3, t) {
 
 function sampleSpline(points, stepsPerSeg = 10) {
   if (!Array.isArray(points) || points.length < 2) return [];
+  if ((points.length - 1) * stepsPerSeg > 65536) throw new RangeError('Too many ink samples');
   const pts = points.map((pt) => [pt[0], pt[1], pt[2] !== undefined ? pt[2] : 1]);
   const out = [];
   const count = pts.length;
@@ -55,7 +58,7 @@ export function buildInkPolygon(points, options = {}) {
 
   const dists = [0];
   for (let i = 1; i < samples.length; i++) {
-    dists.push(dists[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
+    dists.push(dists[i - 1] + dist(samples[i - 1], samples[i]));
   }
   const totalLen = Math.max(1e-4, dists[dists.length - 1]);
 
@@ -66,11 +69,7 @@ export function buildInkPolygon(points, options = {}) {
   for (let i = 0; i < samples.length; i++) {
     const prev = samples[Math.max(0, i - 1)];
     const next = samples[Math.min(samples.length - 1, i + 1)];
-    let tx = next[0] - prev[0];
-    let ty = next[1] - prev[1];
-    const len = Math.hypot(tx, ty) || 1;
-    tx /= len;
-    ty /= len;
+    const [tx, ty] = vecNorm(vecSub(next, prev));
     const nx = -ty;
     const ny = tx;
 

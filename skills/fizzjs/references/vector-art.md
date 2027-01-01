@@ -72,9 +72,12 @@ Cel children composite in order within the base fill alpha; missing or fully tra
 
 Canvas renders SVG elliptical arcs with native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. This can change edge and stroke pixels compared with the former cubic approximation. The public parseSvgPath output remains cubic; SVG retains the original path.
 
-### Vector 0.1.0 limitations tracked for 0.1.1
+### Vector 0.2.0 improvements (0.1.0 limitations resolved)
 
-- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
-- A positive radius below `1e-6` can become a line on Canvas.
-- If drawing or copying and `restore` both fail, the second error can hide the first.
-- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+- Shared 2D geometry primitives (`transformEllipseBounds`, affine transforms, `ringBounds`, `transformRing`, vector helpers, and Bezier evaluators) now import from `fizzjs/geometry`.
+- Standard SVG whitespace (`[\t\n\r ]`) is enforced strictly; non-standard separators such as `U+00A0` are rejected before allocation.
+- Positive arc radii below `1e-6` scale safely per SVG F.6.6 without collapsing into straight lines.
+- Simultaneous draw/copy and `restore()` errors preserve the primary failure in an `AggregateError`.
+- `screentoneRegion` computes exact rotated ellipse bounds on both Canvas and SVG backends.
+
+For large assets, keep the screentone grid within 48 steps of its center on each axis. Choose a larger spacing for wider coverage. Limit curve and ellipse subdivisions to 65,536 steps and each ink stroke to 65,536 total sampling intervals.

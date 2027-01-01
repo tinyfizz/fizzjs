@@ -409,3 +409,60 @@ test('JSDoc type imports do not require runtime review but dynamic imports do', 
   fs.appendFileSync(file, "\nimport('other');");
   assert.equal(run().status, 'review');
 });
+
+test('xiaohongshu target, all ten template routes, and suggestedImports behave consistently', (t) => {
+  const xhsReview = select('xiaohongshu', 'tap-game');
+  assert.equal(xhsReview.status, 'review');
+  assert.deepEqual(xhsReview.imports, []);
+  assert.deepEqual(xhsReview.suggestedImports, [
+    'fizzjs/2d', 'fizzjs/juice', 'fizzjs/i18n', '@tinyfizz/fizzjs-host-minigame/xiaohongshu',
+  ]);
+  assert.equal(xhsReview.plan.at(-1).entry, '@tinyfizz/fizzjs-host-minigame/xiaohongshu');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fizz-xhs-probe-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const probe = path.join(dir, 'probe.json');
+  fs.writeFileSync(probe, JSON.stringify({ host: 'xiaohongshu', features: ['canvas2d', 'pointer', 'web-canvas'] }));
+  const xhsVerified = select('xiaohongshu', 'tap-game', '--evidence=' + probe);
+  assert.equal(xhsVerified.status, 'verified', JSON.stringify(xhsVerified));
+  assert.deepEqual(xhsVerified.imports, xhsReview.suggestedImports);
+  assert.deepEqual(xhsVerified.suggestedImports, xhsVerified.imports);
+
+  for (const blocked of [
+    ['xiaohongshu', 'web-host'],
+    ['xiaohongshu', 'minigame-host'],
+    ['xiaohongshu', 'douyin-station'],
+    ['wx', 'xiaohongshu-minitool'],
+  ]) {
+    const res = select(...blocked);
+    assert.equal(res.status, 'blocked', blocked.join(' '));
+    assert.deepEqual(res.imports, []);
+    assert.deepEqual(res.suggestedImports, []);
+  }
+
+  const keep = select('web', 'merge', '--engine=kaplay');
+  assert.equal(keep.status, 'keep-engine');
+  assert.deepEqual(keep.imports, []);
+  assert.deepEqual(keep.suggestedImports, []);
+
+  const webMerge = select('web', 'merge');
+  assert.equal(webMerge.status, 'review');
+  assert.deepEqual(webMerge.imports, []);
+  assert.deepEqual(webMerge.suggestedImports, ['fizzjs/2d', 'fizzjs/dnd', 'fizzjs/i18n', 'fizzjs/host/web']);
+
+  const templates = ['tap-game', 'match-3', 'merge', 'idle', 'runner', 'virtual-pet', 'dress-up', 'cards', 'interest-card', 'character'];
+  for (const id of templates) {
+    const res = select('web', id);
+    assert.equal(res.status, 'review', id);
+    assert.deepEqual(res.imports, [], id);
+    assert.ok(res.suggestedImports.includes('fizzjs/2d'), `${id} should suggest fizzjs/2d`);
+    assert.ok(res.suggestedImports.includes('fizzjs/host/web'), `${id} should suggest fizzjs/host/web`);
+    assert.ok(res.suggestedImports.includes('fizzjs/i18n'), id);
+    if (id === 'runner') assert.ok(res.suggestedImports.includes('fizzjs/input'));
+    if (id !== 'idle') {
+      const headless = select('headless', id);
+      assert.equal(headless.status, 'verified', `${id} headless`);
+      assert.deepEqual(headless.suggestedImports, headless.imports, `${id} headless suggestedImports`);
+    }
+  }
+});

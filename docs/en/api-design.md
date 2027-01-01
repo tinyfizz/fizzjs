@@ -63,6 +63,8 @@ export interface HostAdapter {
 }
 ```
 
+Use `host.audio.setMuted()` for a user preference during active playback. Notify `onMuteChange` before applying a system interruption. The app restores the saved preference when visible and uninterrupted.
+
 - `fizzjs/host/web` → `createWebHost({ canvas })`
 - `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
 - `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
@@ -71,7 +73,7 @@ export interface HostAdapter {
 
 ### WebHost safe areas
 
-With `fizzjs@0.9.1`, choose one host per canvas and pass it to `createApp({ host })`. Use viewport CSS pixels for `SafeAreaSnapshot`. Both `safeArea` and each rectangle in `avoidAreas` use edge coordinates. Do not multiply by DPR or pass inset widths as right and bottom.
+With `fizzjs@0.10.0`, choose one host per canvas and pass it to `createApp({ host })`. Use viewport CSS pixels for `SafeAreaSnapshot`. Both `safeArea` and each rectangle in `avoidAreas` use edge coordinates. Do not multiply by DPR or pass inset widths as right and bottom.
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -100,7 +102,7 @@ export function subscribedHost(
 
 ### Xiaohongshu mini tools
 
-Use `@tinyfizz/fizzjs-host-minigame@0.3.0` with `fizzjs@0.9.1` or later in the 0.9.x series. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
+Use `@tinyfizz/fizzjs-host-minigame@0.4.0` with `fizzjs@0.10.0`. Host creation rejects older WebHost versions. This is a WebView canvas with simulated coverage. Check the HUD on devices.
 
 The adapter looks for `xhs` on the host window unless supplied. It reads system and menu metrics. With no metrics, the preview below has top 88, bottom 828 and an 88 × 32 capsule at (290, 44). `topInset` sets the fallback. `safeInsets.top` overrides even the measured top. `capsuleAvoid: false` disables only the fallback capsule. An explicit `safeArea`, including `null`, replaces automatic resolution.
 
@@ -213,7 +215,7 @@ Call `juice.particles.clearEffects()` on reset to clear particles and floating t
 
 ---
 
-## 5. On-Demand Subpaths & Official Extensions (`v0.9.1`)
+## 5. On-Demand Subpaths & Official Extensions (`v0.10.0`)
 
 Import only the subpaths your game needs (all zero-DOM, zero `ctx.clip()`):
 
@@ -241,12 +243,13 @@ Cel children are composited within the existing base fill alpha; missing or tran
 
 Canvas renders SVG elliptical arcs using native ellipse or a transformed arc when available; otherwise it retains the previous cubic approximation. Arc edge and stroke pixels can change from the former cubic approximation; parseSvgPath continues to return normalized cubic commands, and SVG keeps the original path.
 
-### Vector 0.1.0 limitations tracked for 0.1.1
+### Vector 0.2.0 & `fizzjs/geometry` (`fizzjs@0.10.0`)
 
-- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
-- A positive radius below `1e-6` can become a line on Canvas.
-- If drawing or copying and `restore` both fail, the second error can hide the first.
-- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+Use finite coordinates. `resamplePolyline` throws `RangeError` for a non-finite length or more than 65,536 output points. Curve subdivision stops at depth 16 at most.
+
+
+- `fizzjs/geometry` provides pure-math 2D vectors, affine transforms, exact rotated bounds (`transformRectBounds`, `transformEllipseBounds`), y-down ring/hole winding & `pointInRegion`, segment intersection, Bezier evaluation/flattening, and corner-preserving polyline splitting (zero DOM, zero deps, `+0 B` when unused).
+- `@tinyfizz/fizzjs-vector@0.2.0` consumes `fizzjs/geometry` and resolves all four 0.1.0 limitations: strict SVG whitespace validation (rejecting `U+00A0`), SVG F.6.6 scaling for tiny positive arc radii (`< 1e-6`), primary error preservation via `AggregateError` when `restore()` also throws, and exact rotated ellipse bounds for `screentoneRegion` on both Canvas and SVG backends.
 
 ## 6. 2D character animation
 

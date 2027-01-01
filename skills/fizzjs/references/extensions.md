@@ -13,11 +13,12 @@ Run [select-modules](../scripts/select-modules.mjs) from the project root after 
 
 ```sh
 node node_modules/fizzjs/skills/fizzjs/scripts/select-modules.mjs headless animated-character
-node node_modules/fizzjs/skills/fizzjs/scripts/select-modules.mjs web dress-up --evidence=probe.json
+node node_modules/fizzjs/skills/fizzjs/scripts/select-modules.mjs xiaohongshu tap-game
+node node_modules/fizzjs/skills/fizzjs/scripts/select-modules.mjs web merge --evidence=probe.json
 node node_modules/fizzjs/skills/fizzjs/scripts/select-modules.mjs web platformer --engine=kaplay
 ```
 
-Record only observed features in `probe.json`. A Web drag game may require `{"host":"web","features":["canvas2d","pointer"]}`. Probe `minigame-api` on wx/tt/ttminis/ks/my and `station-api` on douyin-station. For an optional project implementation include a provider per capability. Specify an exact installed package version or a project-local `./` file. List exclusive resources in `owns` and additional feature probes in `requires`. For example, a tested WebGL target can run `web web-3d --evidence=web.json` with the following file.
+Record only observed features in `probe.json`. A Web drag game may require `{"host":"web","features":["canvas2d","pointer"]}`. Probe `web-canvas` on `xiaohongshu`, `minigame-api` on wx/tt/ttminis/ks/my, and `station-api` on douyin-station. For an optional project implementation include a provider per capability. Specify an exact installed package version or a project-local `./` file. List exclusive resources in `owns` and additional feature probes in `requires`. For example, a tested WebGL target can run `web web-3d --evidence=web.json` with the following file.
 
 ```json
 {
@@ -30,7 +31,7 @@ Record only observed features in `probe.json`. A Web drag game may require `{"ho
 ```
 
 - `verified` means the static plan matches the project and supplied evidence. Use the deduplicated `imports` for this target and confirm its production bundle, runtime and devices separately. Only headless has built-in simulation evidence. The planner lists project npm scripts under `commands`, preferring target-specific builds and tests. A null entry means no matching script. Inspect the scripts and use the project toolchain for acceptance. The planner never executes them.
-- `review` means more evidence is required. A bare `--provided=paperdoll` is only a claim. Check missing features, unresolved dependencies and unusual exports using the target's actual toolchain.
+- `review` means more evidence is required. `imports` stays empty until verified, while `suggestedImports` lists the planned unverified entries so you can inspect candidate subpaths (including all ten starter template IDs) without guessing. A bare `--provided=paperdoll` is only a claim. Check missing features, unresolved dependencies and unusual exports using the target's actual toolchain.
 - `blocked` indicates a conflict such as an incompatible host, a missing installed export, an out-of-range peer or competing owners of one surface. Resolve the listed reasons before building.
 - `keep-engine` preserves the existing complete engine. Plan FizzJS separately only for an established reuse case.
 

@@ -42,9 +42,8 @@ export class EventBus {
   emit(event, ...args) {
     const set = this._map.get(event);
     if (!set || set.size === 0) return;
-    const list = Array.from(set);
-    for (let i = 0; i < list.length; i++) {
-      if (set.has(list[i])) list[i](...args);
+    for (const fn of [...set]) {
+      if (set.has(fn)) fn(...args);
     }
   }
 

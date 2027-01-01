@@ -1,6 +1,6 @@
 {
   "name": "fizzjs",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "A tiny, zero-DOM, AI-friendly 2D game engine for instant casual games across Web, Douyin Station, and Minigames.",
   "author": "TinyFizz",
   "license": "Apache-2.0",
@@ -73,6 +73,10 @@
     "./physics": {
       "types": "./src/physics/index.d.ts",
       "import": "./src/physics/index.js"
+    },
+    "./geometry": {
+      "types": "./src/geometry/index.d.ts",
+      "import": "./src/geometry/index.js"
     },
     "./audio-synth": {
       "types": "./src/audio-synth/index.d.ts",

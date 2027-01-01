@@ -4,15 +4,24 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { rolldown } from 'rolldown';
+import { extensionCatalog } from './workspaces.mjs';
 
 const tiers = [
   ['simulation only', ['core'], 7, "export { createApp } from 'fizzjs/core';"],
   ['core', ['core'], 7],
   ['input', ['input'], 2],
+  ['geometry', ['geometry'], 3],
   ['core + 2d', ['core', '2d'], 22],
   ['core + 2d + juice + web', ['core', '2d', 'juice', 'host/web'], 28],
 ];
 
+const unused = ['fizzjs/geometry', ...extensionCatalog(process.cwd())
+  .filter((entry) => entry.kind !== 'bridge').flatMap(({ entries }) => entries.map(({ entry }) => entry))];
+tiers.push(['core with unused extensions', ['core'], 7, [
+  "export * from 'fizzjs/core';",
+  ...unused.map((name, index) => "import * as unused" + index + " from '" + name + "';"),
+].join('\n')]);
+let coreBytes;
 for (const [label, paths, limit, selection] of tiers) {
   const id = path.resolve('fizz-size-entry.js');
   const bundle = await rolldown({
@@ -36,6 +45,8 @@ for (const [label, paths, limit, selection] of tiers) {
         label + ' pulled in ' + rel);
     }
     const bytes = gzipSync(chunk.code, { level: 9 }).length;
+    if (label === 'core') coreBytes = bytes;
+    if (label === 'core with unused extensions') assert.equal(bytes, coreBytes);
     console.log(label, (bytes / 1024).toFixed(2), '/', limit, 'KiB minified gzip');
     assert.ok(bytes <= limit * 1024, label + ' exceeds production budget');
   } finally {

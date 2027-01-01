@@ -8,6 +8,7 @@ const layers = {
   'index.js': ['core', '2d', 'juice'],
   'index.d.ts': ['core', '2d', 'juice'],
   core: ['core'],
+  geometry: ['geometry'],
   '2d': ['2d', 'core'],
   juice: ['juice', 'core', '2d'],
   host: ['host', 'core'],

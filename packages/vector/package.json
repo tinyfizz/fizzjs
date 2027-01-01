@@ -1,6 +1,6 @@
 {
   "name": "@tinyfizz/fizzjs-vector",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-DOM, zero-Path2D, zero-ctx.clip() 2D vector baking, cel-shading, manga hatching, anatomical anime character components, and cel-shaded nature primitives for FizzJS.",
   "author": "TinyFizz",
   "license": "Apache-2.0",
@@ -175,7 +175,7 @@
     }
   },
   "peerDependencies": {
-    "fizzjs": ">=0.9.0 <0.10.0"
+    "fizzjs": ">=0.10.0 <0.11.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.js"

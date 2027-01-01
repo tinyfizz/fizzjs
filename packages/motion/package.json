@@ -1,6 +1,6 @@
 {
   "name": "@tinyfizz/fizzjs-motion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-DOM spring physics, squash-and-stretch, procedural micro-animations, sprite-sheet playback, and layered Paperdoll2D for FizzJS.",
   "author": "TinyFizz",
   "license": "Apache-2.0",
@@ -68,7 +68,7 @@
     }
   },
   "peerDependencies": {
-    "fizzjs": ">=0.9.0 <0.10.0"
+    "fizzjs": ">=0.10.0 <0.11.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.js"

@@ -1,6 +1,6 @@
 # FizzJS · Visão geral
 
-FizzJS `v0.9.1` · [Rig `v0.2.0`](./character-animation.md)
+FizzJS `v0.10.0` · [Rig `v0.3.0`](./character-animation.md)
 
 Um motor 2D ultraleve (≤ 35 KiB) pronto para IA e jogos web instantâneos
 

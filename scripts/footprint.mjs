@@ -12,6 +12,7 @@ const BUDGETS_GZIP = [
     files: ['src/host/web.js'],
     maxBytes: 35 * 1024,
   },
+  { name: 'geometry pure math (unminified source)', dirs: ['src/geometry'], maxBytes: 4 * 1024 },
   {
     name: 'input pure keyboard/gamepad (unminified source)',
     dirs: [],

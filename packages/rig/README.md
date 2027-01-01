@@ -1,6 +1,6 @@
 # @tinyfizz/fizzjs-rig
 
-Use `fizzjs@0.9.0` with `@tinyfizz/fizzjs-rig@0.2.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
+Use `fizzjs@0.10.0` with `@tinyfizz/fizzjs-rig@0.3.0` for character checks. They read `PosePlayer.clipTimeMs`. When upgrading, keep only one spring per bone. Duplicate targets now throw an error.
 
 An optional zero-DOM, zero-WASM 2D skeletal animation runtime for **FizzJS**. Attach layered PNG sprites or Canvas 2D nodes to bones, then drive them with poses, clips and procedural controllers. Define the skeleton in JavaScript or a FizzJS manifest. Visual timeline editing requires a separate tool.
 
@@ -16,8 +16,10 @@ An optional zero-DOM, zero-WASM 2D skeletal animation runtime for **FizzJS**. At
 
 ## Install
 
+Requires `fizzjs >=0.10.0 <0.11.0`.
+
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-rig
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-rig@0.3.0
 ```
 
 ## Validate JSON assets

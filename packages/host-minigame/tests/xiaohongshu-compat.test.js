@@ -18,7 +18,7 @@ test('Xiaohongshu rejects an older WebHost and disposes its resources', async (t
   globalThis.__fizzXhsDisposed = 0;
   try {
     const { createXiaohongshuHost } = await import(pathToFileURL(join(dir, 'xiaohongshu.js')).href);
-    assert.throws(() => createXiaohongshuHost({ canvas: {} }), /requires fizzjs 0\.9\.1/);
+    assert.throws(() => createXiaohongshuHost({ canvas: {} }), /requires fizzjs >=0\.10\.0 <0\.11\.0/);
     assert.equal(globalThis.__fizzXhsDisposed, 1);
   } finally {
     delete globalThis.__fizzXhsDisposed;

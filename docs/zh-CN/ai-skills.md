@@ -2,6 +2,8 @@
 
 FizzJS 在 npm 包中内置了官方 AI Skill（`skills/fizzjs/`），配套 `llms.txt`、`REFERENCE.md`、起步代码模板与 Node.js 无头验收脚本。编程助手可以直接读取当前项目所用 SDK 版本的布局、零 DOM 与生命周期契约，并在改完代码后自动验证玩法。
 
+Skill 可独立运行。[FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) 仅在已安装时作为可选工具使用。升级 SDK 时请一并升级项目已使用的官方扩展。
+
 如果想直接在浏览器体验引擎交互效果，请打开 [在线 Demo](../demo/)。
 
 ---
@@ -33,11 +35,11 @@ node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs
 2. **升级某个项目的 SDK 时同步刷新 Skill。** 安装脚本会在目标目录写入 `.fizzjs-version` 记录版本号。升级 `fizzjs` 后执行 `--update` 即可对齐到新版本：
 
 ```sh
-npm install fizzjs@latest
+npm install fizzjs@0.10.0
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
-从 0.9.1 起，`--update` 会核对 FizzJS 归属标记、版本标记和技能名称。请先移走没有标记的旧目录（包括 0.9.0），再运行不带参数的安装命令。更新会校验临时副本并输出备份路径，可从备份中取回本地修改。请使用不含符号链接的真实目录路径。
+从 0.9.1 起，`--update` 会核对 FizzJS 归属标记、版本标记和技能名称。请先移走没有标记的旧目录（包括 0.9.0），再运行不带参数的安装命令。更新会校验临时副本并输出备份路径，可从备份中取回本地修改。请使用不含符号链接的真实目录路径。建议将 `.fizzjs-*`（如 `.agents/skills/.fizzjs-*`）加入 `.gitignore`，避免将本地更新备份目录提交到仓库。
 
 3. **在 CI 或 `package.json` 中检查版本漂移。** 运行 `--check` 可校验本地 Skill 与当前 `node_modules/fizzjs` 版本是否一致，不一致则非零退出：
 

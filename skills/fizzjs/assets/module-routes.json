@@ -8,15 +8,24 @@
     "ttminis": "minigame-host",
     "ks": "minigame-host",
     "my": "minigame-host",
-    "douyin-station": "minigame-host"
+    "douyin-station": "minigame-host",
+    "xiaohongshu": "xiaohongshu-minitool"
   },
   "builtinHosts": {
     "keyboard": ["web", "headless"],
     "gamepad": ["web", "headless"],
-    "sound-effects": ["web"]
+    "sound-effects": ["web", "xiaohongshu"]
   },
   "exampleRequires": {
+    "tap-game": ["pointer"],
     "match-3": ["pointer"],
+    "dress-up": ["pointer"],
+    "idle": ["pointer"],
+    "runner": ["pointer"],
+    "virtual-pet": ["pointer"],
+    "cards": ["pointer"],
+    "interest-card": ["pointer"],
+    "character": ["pointer"],
     "animated-character": ["pointer"],
     "tower-defense": ["pointer"],
     "physics-puzzle": ["pointer"]
@@ -47,6 +56,7 @@
     "web-host": ["host"],
     "minigame-host": ["host"],
     "douyin-station": ["host"],
+    "xiaohongshu-minitool": ["host"],
     "headless-host": ["host"],
     "scene": ["world-surface"],
     "hud": ["hud-surface"],
@@ -61,10 +71,12 @@
     "feedback": "fizzjs/juice",
     "mount-scope": "fizzjs/extensions",
     "simulation-step": "fizzjs/extensions",
+    "input": "fizzjs/input",
     "keyboard": "fizzjs/input",
     "gamepad": "fizzjs/input",
     "touch-controls": "fizzjs/input/2d",
     "simple-physics": "fizzjs/physics",
+    "geometry": "fizzjs/geometry",
     "sound-effects": "fizzjs/audio-synth",
     "board": "fizzjs/grid",
     "drag": "fizzjs/dnd",
@@ -76,8 +88,16 @@
     "headless-host": "fizzjs/host/headless"
   },
   "examples": {
-    "match-3": ["scene", "board", "feedback"],
-    "dress-up": ["scene", "paperdoll", "drag"],
+    "tap-game": ["scene", "feedback", "localization"],
+    "match-3": ["scene", "board", "localization"],
+    "merge": ["scene", "drag", "localization"],
+    "idle": ["scene", "storage", "localization"],
+    "runner": ["scene", "simple-physics", "input", "localization"],
+    "virtual-pet": ["scene", "skeletal-animation", "pose-playback", "localization"],
+    "dress-up": ["scene", "paperdoll", "localization"],
+    "cards": ["scene", "localization"],
+    "interest-card": ["scene", "localization"],
+    "character": ["scene", "skeletal-animation", "pose-playback", "localization"],
     "animated-character": ["scene", "skeletal-animation", "pose-playback"],
     "platformer": ["scene", "simple-physics", "touch-controls"],
     "tower-defense": ["scene", "board", "pathfinding"],

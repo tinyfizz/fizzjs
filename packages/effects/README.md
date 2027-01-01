@@ -16,8 +16,10 @@ Use `clearParticles()`, `clearRings()`, `clearPulse()`, or `clearLines()` to res
 
 ## Install
 
+Requires `fizzjs >=0.10.0 <0.11.0`.
+
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-effects
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-effects@0.4.0
 ```
 
 ## License

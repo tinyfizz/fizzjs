@@ -21,11 +21,13 @@ For seeded hair, use `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6
 
 ## Install
 
-Requires `fizzjs >=0.9.0 <0.10.0`.
+Requires `fizzjs >=0.10.0 <0.11.0`.
 
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-vector
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-vector@0.2.0
 ```
+
+Use 1–65,536 steps per flattened curve or ellipse. Ink strokes allow up to 65,536 sampling intervals in total. Excessive requests throw `RangeError` in the sampling helpers. Keep source artwork small enough for the target host. The screentone grid extends 48 steps per axis from the center. Increase spacing for larger shapes.
 
 ## Host Compatibility
 
@@ -67,12 +69,10 @@ handle.rebake({ paletteOverrides: ANIME_PALETTES.sakura });
 
 Cel children composite in order within the base fill alpha; missing or fully transparent fill hides them. Outlines and accents draw separately. SVG uses internal filter references; verify support in each consumer. For geometric clipping on a transparent base, use an explicit mask instead. Zero outline width omits affected ink strokes; a minimal-width stroke may have been visible before. SVG arc flags must be literal 0 or 1; special idPrefix values are encoded, so use generated IDs rather than old literal IDs. For rebake cleanup failures, onCleanupError receives an AggregateError with committed: true. Without a callback it is thrown; a throwing callback also results in a committed error. Do not retry as if the previous image were still active. A failed copy and rollback can leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.
 
-### Vector 0.1.0 limitations tracked for 0.1.1
+### Vector 0.2.0 improvements
 
-- Use standard SVG whitespace. Other separators such as U+00A0 can pass validation while SVG drops the path.
-- A positive radius below `1e-6` can become a line on Canvas.
-- If drawing or copying and `restore` both fail, the second error can hide the first.
-- `screentoneRegion` can lose dots at both ends of a rotated ellipse on either backend. For a quarter turn, swap the radii and omit the rotation.
+- Consumes `fizzjs/geometry` (`fizzjs >= 0.10.0 < 0.11.0`) for rotated ellipse bounds, affine transforms, ring bounds, vector math, and Bezier evaluation.
+- Resolves all four 0.1.0 limitations: strict SVG whitespace validation, SVG F.6.6 tiny positive arc radius scaling, primary error preservation on simultaneous draw/copy + `restore()` failures, and exact rotated ellipse `screentoneRegion` bounds on both Canvas and SVG backends.
 
 ## License
 

@@ -2,6 +2,8 @@
 
 FizzJS は公式 AI スキル（`skills/fizzjs/`）を npm パッケージに同梱しています。`llms.txt`、`REFERENCE.md`、スターターテンプレート、Node.js ヘッドレス検証スクリプトと組み合わせることで、コーディングエージェントが導入済み SDK バージョンの規約に従って開発・検証できます。
 
+スキルは単独で動作します。[FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) はインストール済みの場合に限り任意で使用できます。SDK と導入済みの公式拡張を一緒に更新してください。
+
 ブラウザ上でエンジンの表現を体験したい場合は [デモ](../demo/) を開いてください。
 
 ---
@@ -31,11 +33,11 @@ node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs
 2. **SDK を更新したらスキルも同期する。** インストーラーは `.fizzjs-version` にバージョンを記録します。更新時は `--update` を実行します。
 
 ```sh
-npm install fizzjs@latest
+npm install fizzjs@0.10.0
 node node_modules/fizzjs/skills/fizzjs/scripts/install.mjs --update
 ```
 
-0.9.1 以降の `--update` は FizzJS の所有マーカー、バージョンマーカーとスキル名を確認します。0.9.0 などマーカーのない旧版は別の場所に移し、引数なしでインストールしてください。更新時は一時コピーを検証し、バックアップ先を表示します。ローカルの変更はそこから復元できます。シンボリックリンクを含まない実パスを指定してください。
+0.9.1 以降の `--update` は FizzJS の所有マーカー、バージョンマーカーとスキル名を確認します。0.9.0 などマーカーのない旧版は別の場所に移し、引数なしでインストールしてください。更新時は一時コピーを検証し、バックアップ先を表示します。ローカルの変更はそこから復元できます。シンボリックリンクを含まない実パスを指定してください。ローカルの更新バックアップを誤ってコミットしないよう、`.fizzjs-*`（例：`.agents/skills/.fizzjs-*`）を `.gitignore` に追加することを推奨します。
 
 3. **バージョンずれを自動検出する。** CI や更新後に `--check` を実行すると、SDK とスキルの不一致を非ゼロ終了で検出できます。
 

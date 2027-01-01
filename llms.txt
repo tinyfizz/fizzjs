@@ -3,6 +3,7 @@
 > Ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine for Web H5, Douyin Station, WeChat/Douyin Minigames, single-file HTML cards, and global HTML5 portals.
 
 ## Start here
+- [Optional FizzDev commands](./skills/fizzjs/references/fizzdev.md) apply only to an existing installation. The SDK and Skill work independently.
 - [Architecture and external libraries](./skills/fizzjs/references/extensions.md) covers ownership, renderer integration and acceptance.
 - [Capability catalog](./skills/fizzjs/assets/extensions.json) and [module planner](./skills/fizzjs/scripts/select-modules.mjs) guide import selection.
 - [Performance benchmarks](./skills/fizzjs/references/performance.md) cover ten games, nodes, layout, particles and Rig.
@@ -19,14 +20,14 @@
 ## Character animation
 - [Character art schema](./schemas/character-art.schema.json) and [character check schema](./schemas/character-check.schema.json) define crop rectangles, motion, blink and viewport validation.
 - [Art preparation](./skills/fizzjs/references/character-art.md) and [live texture slots](./skills/fizzjs/references/character-slots.md) cover layered PNGs, pivots, expressions and hats. [Play](https://fizzjs.tinyfizz.com/character-slots/) or run [character acceptance](./skills/fizzjs/scripts/check-character.mjs) with `--entry` for project copies. Configure [motion and slot checks](./skills/fizzjs/assets/character-slots/character-check.json). See the [layer manifest](./skills/fizzjs/assets/character-slots/character-art.json).
-- [WebHost 0.9.1 and Xiaohongshu examples](./skills/fizzjs/references/platform.md) cover `safeArea` and `onSafeAreaChange` in CSS pixels. `@tinyfizz/fizzjs-host-minigame/xiaohongshu` requires host-minigame 0.3.0, fizzjs 0.9.1 or later in the 0.9.x series, and device checks.
-- [Procedural vector art](./skills/fizzjs/references/vector-art.md) covers `@tinyfizz/fizzjs-vector`, standalone SVG, offscreen Canvas 2D requirements, handle ownership, part reuse and visual checks. Chrome pixels and headless structure are verified separately. Vector 0.1.0 limitations tracked for 0.1.1 include nonstandard SVG whitespace, tiny arc radii, simultaneous draw and restore errors, and missing screentone dots on rotated ellipses.
+- [WebHost safe areas and Xiaohongshu examples](./skills/fizzjs/references/platform.md) cover `safeArea` and `onSafeAreaChange` in CSS pixels. `@tinyfizz/fizzjs-host-minigame/xiaohongshu` (package 0.4.0) pairs with `fizzjs@0.10.0` (peer `>=0.10.0 <0.11.0`) and requires device checks.
+- [Procedural vector art](./skills/fizzjs/references/vector-art.md) covers `@tinyfizz/fizzjs-vector@0.2.0`, standalone SVG, offscreen Canvas 2D requirements, `fizzjs/geometry` shared math, handle ownership, part reuse and visual checks. Chrome pixels and headless structure are verified separately. All four 0.1.0 limitations (nonstandard SVG whitespace, tiny positive arc radii, simultaneous draw/restore errors, and rotated ellipse screentone bounds) are fixed in 0.2.0.
 - [Rig authoring](./skills/fizzjs/references/character-animation.md) includes layer naming, clip timing and verification.
 - [Rig manifest schema](./schemas/rig-manifest.schema.json) and [animation clip schema](./schemas/animation-clip.schema.json) use JSON Schema draft 7.
 - [Manifest](./skills/fizzjs/assets/character.json) and [clip](./skills/fizzjs/assets/nod.json) are validated with the [authoring CLI](./skills/fizzjs/scripts/validate-rig.mjs).
 
 ## Quick Links for LLMs & Agents
-- [Quick Reference Sheet](./REFERENCE.md): Single-file API, coordinates, layout, and contract cheat sheet.
+- [Quick Reference Sheet](./REFERENCE.md): Single-file API, coordinates, `fizzjs/geometry`, layout, and contract cheat sheet.
 - [AI Agent Skill](./skills/fizzjs/SKILL.md): Best-practice workflow, layout recipes, Game Juice patterns, and headless verification.
 - [Engineering Guide & Redlines](https://github.com/tinyfizz/fizzjs/blob/main/AGENTS.md): Positioning law, module dependency rules, and zero-DOM contract gates.
 - [Changelog](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md): Version history, breaking subpath moves, and release notes.

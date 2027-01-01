@@ -2,11 +2,8 @@
 // Pure-math scanline polygon hatching (parallel & cross-hatch, supporting concave polygons & holes)
 // and deterministic offscreen manga screentone generation (zero DOM, zero ctx.clip()).
 
+import { matRotate, transformPoint, transformRing } from 'fizzjs/geometry';
 import { parseSvgPath, flattenParsedPath } from './path-parser.js';
-
-function rotatePoint(x, y, cosA, sinA) {
-  return [x * cosA - y * sinA, x * sinA + y * cosA];
-}
 
 function normalizeRings(polygons) {
   if (!Array.isArray(polygons) || polygons.length === 0) return [];
@@ -29,23 +26,19 @@ export function hachureFill(polygons, options = {}) {
   const angleDeg = Number.isFinite(options.angle) ? options.angle : -45;
   const gap = Math.max(1.2, Number.isFinite(options.gap) ? options.gap : 5);
   const rad = (angleDeg * Math.PI) / 180;
-  const cosA = Math.cos(-rad);
-  const sinA = Math.sin(-rad);
-  const invCos = Math.cos(rad);
-  const invSin = Math.sin(rad);
+  const toScan = matRotate(-rad);
+  const fromScan = matRotate(rad);
 
   const rotatedRings = [];
   let minY = Infinity;
   let maxY = -Infinity;
 
   for (let r = 0; r < rings.length; r++) {
-    const ring = rings[r];
-    const rotated = [];
-    for (let i = 0; i < ring.length; i++) {
-      const pt = rotatePoint(ring[i][0], ring[i][1], cosA, sinA);
-      rotated.push(pt);
-      if (pt[1] < minY) minY = pt[1];
-      if (pt[1] > maxY) maxY = pt[1];
+    const rotated = transformRing(toScan, rings[r], { preserveWinding: false });
+    for (let i = 0; i < rotated.length; i++) {
+      const py = rotated[i][1];
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
     }
     rotatedRings.push(rotated);
   }
@@ -57,7 +50,9 @@ export function hachureFill(polygons, options = {}) {
   const span = maxY - minY;
   const step = Math.max(gap, span / maxLines);
 
-  for (let y = minY + step * 0.5; y < maxY; y += step) {
+  for (let line = 0; line < maxLines; line++) {
+    const y = minY + (line + 0.5) * step;
+    if (y >= maxY) break;
     const xs = [];
     for (let r = 0; r < rotatedRings.length; r++) {
       const ring = rotatedRings[r];
@@ -76,8 +71,8 @@ export function hachureFill(polygons, options = {}) {
     xs.sort((a, b) => a - b);
     for (let i = 0; i + 1 < xs.length; i += 2) {
       if (xs[i + 1] - xs[i] < 0.8) continue;
-      const p1 = rotatePoint(xs[i], y, invCos, invSin);
-      const p2 = rotatePoint(xs[i + 1], y, invCos, invSin);
+      const p1 = transformPoint(fromScan, [xs[i], y]);
+      const p2 = transformPoint(fromScan, [xs[i + 1], y]);
       segments.push([p1, p2]);
     }
   }
@@ -91,15 +86,15 @@ export function hachureFill(polygons, options = {}) {
 export function shapeToRings(shape, steps = 16) {
   if (!shape) return [];
   if (shape.type === 'ellipse') {
+    if (!Number.isSafeInteger(steps) || steps < 1 || steps > 65536) {
+      throw new RangeError('Expected 1 to 65536 ellipse steps');
+    }
     const ring = [];
-    const rot = shape.rotation || 0;
-    const cosR = Math.cos(rot);
-    const sinR = Math.sin(rot);
+    const rotMat = matRotate(shape.rotation || 0);
     for (let i = 0; i < steps; i++) {
       const ang = (i / steps) * Math.PI * 2;
-      const lx = Math.cos(ang) * shape.rx;
-      const ly = Math.sin(ang) * shape.ry;
-      ring.push([shape.cx + lx * cosR - ly * sinR, shape.cy + lx * sinR + ly * cosR]);
+      const offset = transformPoint(rotMat, [Math.cos(ang) * shape.rx, Math.sin(ang) * shape.ry]);
+      ring.push([shape.cx + offset[0], shape.cy + offset[1]]);
     }
     return [ring];
   }
@@ -130,8 +125,7 @@ export function buildScreentoneDots(bounds, options = {}) {
   const radius = Math.max(0.4, Number.isFinite(options.dotRadius) ? options.dotRadius : spacing * 0.28);
   const angleDeg = Number.isFinite(options.angle) ? options.angle : 45;
   const rad = (angleDeg * Math.PI) / 180;
-  const cosA = Math.cos(rad);
-  const sinA = Math.sin(rad);
+  const rotMat = matRotate(rad);
 
   const cx = bounds.x + bounds.width * 0.5;
   const cy = bounds.y + bounds.height * 0.5;
@@ -141,10 +135,9 @@ export function buildScreentoneDots(bounds, options = {}) {
 
   for (let row = -maxSteps; row <= maxSteps; row++) {
     for (let col = -maxSteps; col <= maxSteps; col++) {
-      const lx = col * spacing;
-      const ly = row * spacing;
-      const wx = cx + lx * cosA - ly * sinA;
-      const wy = cy + lx * sinA + ly * cosA;
+      const offset = transformPoint(rotMat, [col * spacing, row * spacing]);
+      const wx = cx + offset[0];
+      const wy = cy + offset[1];
       if (wx < bounds.x - radius || wx > bounds.x + bounds.width + radius ||
           wy < bounds.y - radius || wy > bounds.y + bounds.height + radius) {
         continue;

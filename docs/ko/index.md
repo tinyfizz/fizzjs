@@ -1,6 +1,6 @@
 # FizzJS · 개요
 
-FizzJS `v0.9.1` · [Rig `v0.2.0`](./character-animation.md)
+FizzJS `v0.10.0` · [Rig `v0.3.0`](./character-animation.md)
 
 AI와 함께 만드는 35 KiB 이하 초경량 2D 게임 엔진
 

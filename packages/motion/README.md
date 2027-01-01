@@ -10,8 +10,10 @@ Zero-DOM spring physics, tactile squash-and-stretch, procedural micro-animations
 
 ## Install
 
+Requires `fizzjs >=0.10.0 <0.11.0`.
+
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-motion
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-motion@0.3.0
 ```
 
 ## Quick Example
@@ -25,11 +27,11 @@ import {
   Paperdoll2D,
 } from '@tinyfizz/fizzjs-motion';
 
-const springs = createSpringManager();
-const breathe = createMicroMotion(character, { mode: 'breathe', amplitude: 0.04 });
-const animator = new SpriteAnimator({
+const springs = scene.track(createSpringManager());
+const breathe = scene.track(createMicroMotion(character, { mode: 'bob', amplitude: 4 }));
+const animator = scene.track(new SpriteAnimator({
   walk: { frames: ['walk_0', 'walk_1', 'walk_2'], fps: 10, loop: true },
-});
+}));
 animator.play('walk');
 
 const doll = new Paperdoll2D({ slots: ['body', 'outfit', 'hat'] });

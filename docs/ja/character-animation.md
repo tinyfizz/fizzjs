@@ -1,6 +1,6 @@
 # 2D キャラクターアニメーション
 
-> キャラクターの検証には `fizzjs@0.9.1` と `@tinyfizz/fizzjs-rig@0.2.0` を使用します。再生時間は `PosePlayer.clipTimeMs` で取得します。更新時はボーンごとにスプリングを 1 つまでにしてください。対象が重複するとエラーになります。
+> キャラクターの検証には `fizzjs@0.10.0` と `@tinyfizz/fizzjs-rig@0.3.0` を使用します。再生時間は `PosePlayer.clipTimeMs` で取得します。更新時はボーンごとにスプリングを 1 つまでにしてください。対象が重複するとエラーになります。
 
 [レッサーパンダの表情と帽子を切り替える](https://fizzjs.tinyfizz.com/character-slots/?lang=ja) · [シーンのソース](../../skills/fizzjs/assets/character-slots/scene.mjs) · [素材一覧](../../skills/fizzjs/assets/character-slots/character-art.json)
 
@@ -60,7 +60,7 @@ node node_modules/fizzjs/skills/fizzjs/scripts/check-character.mjs --entry ./cha
 Vite の空のエントリーファイルに貼り付けます。画像を使わず、3 つの円で描きます。
 
 ```bash
-npm install fizzjs @tinyfizz/fizzjs-rig
+npm install fizzjs@0.10.0 @tinyfizz/fizzjs-rig@0.3.0
 ```
 
 ```js

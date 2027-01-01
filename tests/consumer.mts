@@ -7,6 +7,15 @@ import 'fizzjs/fsm';
 import 'fizzjs/grid';
 import 'fizzjs/i18n';
 import 'fizzjs/physics';
+import {
+  matInvert,
+  pointInRegion,
+  splitPolylineCorners,
+  transformEllipseBounds,
+  type Bounds2D,
+  type ContainmentState,
+  type Matrix2D,
+} from 'fizzjs/geometry';
 import { createStorage } from 'fizzjs/storage';
 import { createApp, type Context2DLike, type SafeLayout, type SceneLike } from 'fizzjs/core';
 import { Node2D, Scene2D, Button2D, ProgressBar2D, Stack2D, NineSlice } from 'fizzjs/2d';
@@ -156,3 +165,10 @@ function optionalSave(fallback?: number) {
   const unsafe: number | undefined = storage.getJSON('score', fallback);
   return [explicit, inferred];
 }
+void optionalSave;
+
+const geoMatrix: Matrix2D = matInvert([1, 0, 0, 1, 10, 20]);
+const geoBounds: Bounds2D = transformEllipseBounds(50, 50, 30, 10, Math.PI / 2, geoMatrix);
+const geoState: ContainmentState = pointInRegion([1, 1], { outer: [[0, 0], [10, 0], [10, 10], [0, 10]] });
+const geoSplits = splitPolylineCorners([[0, 0], [10, 0], [10, 10], [0, 10]], { closed: true });
+void [geoBounds, geoState, geoSplits];

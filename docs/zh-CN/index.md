@@ -2,7 +2,7 @@
 
 **FizzJS** 是一款轻量级、零 DOM 的 2D 休闲游戏引擎，支持 AI 辅助开发。你可以用 JavaScript 和 Canvas 2D 为 Web 与小游戏平台编写游戏，按需加入骨骼动画、角色换装和视觉特效。
 
-> **当前状态**：`v0.9.1` —— 三层引擎边界（`fizzjs` 核心包 + `@tinyfizz/fizzjs-*` 官方扩展包 + 业务平台层），配套自动化零 DOM 红线检查、分级 gzip 体积守卫、Node.js 无头回归测试与 6 包离线打包 + TypeScript 消费校验。
+> **当前状态**：`v0.10.0` —— 三层引擎边界（`fizzjs` 核心包 + `@tinyfizz/fizzjs-*` 官方扩展包 + 业务平台层），配套自动化零 DOM 红线检查、分级 gzip 体积守卫、Node.js 无头回归测试与 6 包离线打包 + TypeScript 消费校验。
 
 [English Documentation](../en/index.md) · [单页速查 (`REFERENCE.md`)](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) · [更新日志 (`CHANGELOG.md`)](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [AI Skill](https://github.com/tinyfizz/fizzjs/blob/main/skills/fizzjs/SKILL.md)
 

@@ -26,9 +26,10 @@ Execute `node scripts/check-contracts.mjs` para conferir os limites de gzip do c
 
 | FizzJS | Limite gzip (KiB) | Código (KiB) | gzip (KiB) |
 | --- | --- | --- | --- |
-| `fizzjs/core` | 9 | 33.37 | 8.96 |
-| `fizzjs/core` + `fizzjs/2d` | 26 | 113.81 | 25.93 |
-| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 140.63 | 32.63 |
+| `fizzjs/core` | 9 | 33.24 | 8.99 |
+| `fizzjs/core` + `fizzjs/2d` | 26 | 113.69 | 25.95 |
+| `fizzjs/core` + `fizzjs/2d` + `fizzjs/juice` + `fizzjs/host/web` | 35 | 140.50 | 32.65 |
+| `fizzjs/geometry` | 4 | 12.17 | 3.86 |
 | `fizzjs/input` | 2 | 5.37 | 1.70 |
 
 <!-- /fizzjs:budgets -->
