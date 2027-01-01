@@ -5,7 +5,7 @@ All notable changes to **FizzJS** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.10.0] - Unreleased
+## [0.10.0] - 2027-01-01
 
 ### Added
 - Added pure-math zero-DOM `fizzjs/geometry` subpath (`src/geometry/index.js`, ≤ 3 KiB minified gzip, `+0 B` when unused): 2D vectors, affine transforms, exact rotated rectangle & ellipse bounds (`transformRectBounds`, `transformEllipseBounds`), y-down ring/hole winding & `pointInRegion` (`inside`/`boundary`/`outside`), segment intersection, Bezier evaluation/adaptive flattening, and corner-preserving polyline splitting.

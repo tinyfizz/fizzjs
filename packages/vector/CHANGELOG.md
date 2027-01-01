@@ -4,7 +4,7 @@ All notable changes to `@tinyfizz/fizzjs-vector` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2027-01-01
 
 ### Changed
 - Migrated shared 2D geometry primitives (rotated ellipse bounds, affine transforms, ring bounds, vector helpers, and Bezier evaluators) to `fizzjs/geometry` and updated peer range to `fizzjs >= 0.10.0 < 0.11.0`.

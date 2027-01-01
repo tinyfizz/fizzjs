@@ -4,7 +4,7 @@ All notable changes to `@tinyfizz/fizzjs-host-minigame` are documented in this f
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2027-01-01
 
 ### Changed
 - Aligned `peerDependencies.fizzjs` to `>=0.10.0 <0.11.0` for FizzJS 0.10.0.
