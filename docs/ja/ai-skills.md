@@ -2,7 +2,7 @@
 
 FizzJS は公式 AI スキル（`skills/fizzjs/`）を npm パッケージに同梱しています。`llms.txt`、`REFERENCE.md`、スターターテンプレート、Node.js ヘッドレス検証スクリプトと組み合わせることで、コーディングエージェントが導入済み SDK バージョンの規約に従って開発・検証できます。
 
-スキルは単独で動作します。[FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) はインストール済みの場合に限り任意で使用できます。SDK と導入済みの公式拡張を一緒に更新してください。
+スキルは単独で動作します。SDK と導入済みの公式拡張を一緒に更新してください。
 
 ブラウザ上でエンジンの表現を体験したい場合は [デモ](../demo/) を開いてください。
 

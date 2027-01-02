@@ -71,6 +71,8 @@ fizzjs/
 │   ├── motion/                 # @tinyfizz/fizzjs-motion (SpringManager, squashStretch, Paperdoll2D)
 │   ├── effects/                # @tinyfizz/fizzjs-effects (HitStop, Trail2D, ScreenFX2D, OffscreenMask)
 │   ├── vector/                 # @tinyfizz/fizzjs-vector (VectorDoc, baking and art generators)
+│   ├── map/                    # @tinyfizz/fizzjs-map (TileMap2D, viewport culling, dynamic tiles & AABB tile collision)
+│   ├── navigation/             # @tinyfizz/fizzjs-navigation (Grid A*, NavMesh A* + Funnel smoothing & Graph A*)
 │   └── host-minigame/          # @tinyfizz/fizzjs-host-minigame (wx/tt/TTMinis/ks/my + ./douyin-station)
 ├── bridges/<slug>/             # Reserved for isolated third-party bridges when present
 ├── scripts/

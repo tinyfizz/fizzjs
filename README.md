@@ -178,6 +178,8 @@ Official Workspace Extensions (@tinyfizz/*)
 ├── @tinyfizz/fizzjs-motion              # SpringManager (analytical), squashStretch, createMicroMotion, SpriteAnimator, Paperdoll2D
 ├── @tinyfizz/fizzjs-effects             # createHitStop, Trail2D, ScreenFX2D, createOffscreenMask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D
 ├── @tinyfizz/fizzjs-vector              # VectorDoc, Canvas 2D, SVG
+├── @tinyfizz/fizzjs-map                 # TileMap2D, viewport culling, dynamic tiles, markers & AABB tile collision
+├── @tinyfizz/fizzjs-navigation          # Zero-GC Grid A*, NavMesh A* + Funnel smoothing & weighted graph search
 └── @tinyfizz/fizzjs-host-minigame       # WeChat/Douyin/TikTok/Kuaishou/Alipay Minigame & ./douyin-station, ./xiaohongshu HostAdapters
 ```
 
@@ -189,7 +191,7 @@ WebHost accepts safe-area snapshots, resolvers and subscriptions. Use host-minig
 
 ### Optional extensions
 
-Choose Rig 0.3.0, Motion 0.3.0, Effects 0.4.0, Vector 0.2.0 and Host Minigame 0.4.0 as needed. All five require `fizzjs >=0.10.0 <0.11.0`. Upgrade installed extensions together with the SDK.
+Choose Rig 0.3.0, Motion 0.3.0, Effects 0.4.0, Vector 0.2.0, Map 0.1.0, Navigation 0.1.0 and Host Minigame 0.4.0 as needed. All seven require `fizzjs >=0.10.0 <0.11.0`. Upgrade installed extensions together with the SDK.
 
 Vector 0.2.0 uses `fizzjs/geometry`, fixes rotated ellipse screentones, SVG whitespace and tiny positive arc radii, and preserves both drawing and restoration errors.
 
@@ -206,6 +208,7 @@ Vector 0.2.0 uses `fizzjs/geometry`, fixes rotated ellipse screentones, SVG whit
 | Getting Started | [docs/en/getting-started.md](./docs/en/getting-started.md) | [docs/zh-CN/getting-started.md](./docs/zh-CN/getting-started.md) |
 | 2D character animation | [docs/en/character-animation.md](./docs/en/character-animation.md) | [docs/zh-CN/character-animation.md](./docs/zh-CN/character-animation.md) |
 | API Specification | [docs/en/api-design.md](./docs/en/api-design.md) | [docs/zh-CN/api-design.md](./docs/zh-CN/api-design.md) |
+| Official Extensions | [docs/en/extensions.md](./docs/en/extensions.md) | [docs/zh-CN/extensions.md](./docs/zh-CN/extensions.md) |
 | Platform Compatibility & Contracts | [docs/en/platform-compatibility.md](./docs/en/platform-compatibility.md) | [docs/zh-CN/platform-compatibility.md](./docs/zh-CN/platform-compatibility.md) |
 
 ---

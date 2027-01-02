@@ -150,7 +150,9 @@ Revise os scripts de `commands` antes de executar. Um valor nulo indica que falt
 | `@tinyfizz/fizzjs-host-minigame` | wx, tt, ks, my, ttminis | minigame-api | simulated |
 | `@tinyfizz/fizzjs-host-minigame/douyin-station` | douyin-station | station-api | simulated |
 | `@tinyfizz/fizzjs-host-minigame/xiaohongshu` | web | web-canvas | simulated |
+| `@tinyfizz/fizzjs-map` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-motion` | web, headless, minigame | — | headless |
+| `@tinyfizz/fizzjs-navigation` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-rig` | web, headless, minigame | — | headless |
 | `@tinyfizz/fizzjs-vector` | web, headless | — | headless |
 | `@tinyfizz/fizzjs-vector/organic` | web, headless | — | headless |

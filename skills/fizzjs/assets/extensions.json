@@ -118,6 +118,38 @@
       ]
     },
     {
+      "dir": "packages/map",
+      "name": "@tinyfizz/fizzjs-map",
+      "version": "0.1.0",
+      "kind": "native",
+      "demo": false,
+      "peers": {
+        "fizzjs": ">=0.10.0 <0.11.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-map",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "tilemap",
+            "tile-collision"
+          ],
+          "phase": "scene",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
+          "disposal": "owner",
+          "verification": [
+            "headless"
+          ]
+        }
+      ]
+    },
+    {
       "dir": "packages/motion",
       "name": "@tinyfizz/fizzjs-motion",
       "version": "0.3.0",
@@ -144,6 +176,40 @@
           "requires": [],
           "owns": [],
           "timeUnit": "ms",
+          "disposal": "owner",
+          "verification": [
+            "headless"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "packages/navigation",
+      "name": "@tinyfizz/fizzjs-navigation",
+      "version": "0.1.0",
+      "kind": "native",
+      "demo": false,
+      "peers": {
+        "fizzjs": ">=0.10.0 <0.11.0"
+      },
+      "entries": [
+        {
+          "entry": "@tinyfizz/fizzjs-navigation",
+          "hosts": [
+            "web",
+            "headless",
+            "minigame"
+          ],
+          "capabilities": [
+            "pathfinding",
+            "grid-astar",
+            "navmesh",
+            "graph-search"
+          ],
+          "phase": "manual",
+          "requires": [],
+          "owns": [],
+          "timeUnit": "none",
           "disposal": "owner",
           "verification": [
             "headless"

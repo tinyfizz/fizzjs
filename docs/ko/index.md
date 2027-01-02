@@ -19,7 +19,8 @@ AI와 함께 만드는 35 KiB 이하 초경량 2D 게임 엔진
 ## 여러 플랫폼에 배포하기
 
 - [아키텍처](./architecture.md) — 화면을 회전해도 HUD가 안전 영역 안에 유지됩니다.
-- [API 명세](./api-design.md) — 입력, 오디오, 프레임 예약을 게임 로직과 분리하세요.
+- [API 명세](./api-design.md) — `fizzjs` 전체 18개 코어 서브패스 API 레퍼런스.
+- [공식 확장 패키지](./extensions.md) — `@tinyfizz/fizzjs-motion`, `effects`, `rig`, `vector`, `host-minigame`.
 - [플랫폼 호환성](./platform-compatibility.md) — 시드를 고정하고 Node.js에서 입력을 재현하세요.
 
 [CHANGELOG](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [English](../en/index.md)

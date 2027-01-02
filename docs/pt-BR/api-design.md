@@ -1,20 +1,35 @@
 # Referência da API
 
-[TypeScript](https://github.com/tinyfizz/fizzjs/blob/main/src) · [REFERENCE.md](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md)
+As declarações TypeScript completas estão em `src/**/*.d.ts` e `packages/*/src/*.d.ts`. Consulte [`REFERENCE.md`](https://github.com/tinyfizz/fizzjs/blob/main/REFERENCE.md) para consulta rápida e **[Extensões oficiais](./extensions.md)** para os pacotes `@tinyfizz/fizzjs-*`.
 
-## Comportamento e tipos
+---
 
-Use dimensões de projeto positivas e finitas. Até `advanceTicks(0)` exige um relógio manual ocioso. Uma pausa durante um passo fixo preserva o tempo pendente.
+## Mapa de subcaminhos do núcleo (`fizzjs@0.10.0`)
 
-`swipeThreshold` usa unidades de projeto. Reutilizar um identificador cancela o pressionamento anterior. Apenas alvos visíveis que continuam na cena após a liberação recebem o toque. A sobreposição aceita `justify: 'stretch'`. O texto flexível se ajusta à largura atribuída e grades sem restrições preservam a largura natural de cada coluna.
+| Subcaminho | Finalidade | Principais exportações |
+| :--- | :--- | :--- |
+| `fizzjs` | Entrada raiz de conveniência | Reexporta `fizzjs/core`, `fizzjs/2d` e `fizzjs/juice` |
+| `fizzjs/core` | Loop, relógio, RNG, timers, tweens, layout e assets | `createApp`, `SafeLayout`, `createResponsiveMetrics`, `AssetLoader`, `TimerManager`, `TweenManager`, `Ease`, `createRng`, `EventBus` |
+| `fizzjs/2d` | Grafo de cena sem DOM, HUD, layouts e nós de UI | `Scene2D`, `Node2D`, `Camera2D`, `SafeBox2D`, `Stack2D`, `Grid2D`, `LayoutNode`, `Rect2D`, `Circle2D`, `Text2D`, `Button2D`, `ProgressBar2D`, `Sprite`, `NineSlice`, `CustomNode2D`, auxiliares de desenho |
+| `fizzjs/juice` | Partículas determinísticas e feedback tátil | `createJuice`, `ParticlePool` |
+| `fizzjs/ui` | Kit UI sem DOM para jogos casuais | `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D` |
+| `fizzjs/input` | Teclado e gamepad (zero dependência 2D) | `createInput` |
+| `fizzjs/input/2d` | Controles virtuais táteis sem DOM | `VirtualJoystick2D`, `DPad2D` |
+| `fizzjs/storage` | Persistência com namespace entre hosts | `createStorage`, `createMemoryStorage` |
+| `fizzjs/dnd` | Arrastar, soltar e zonas de encaixe | `makeDraggable`, `createDropZone`, `getNodeGlobalBounds` |
+| `fizzjs/grid` | Tabuleiro 2D, match-3 e gravidade | `GridBoard` |
+| `fizzjs/fsm` | Máquina de estados determinística | `createStateMachine` |
+| `fizzjs/physics` | Física arcade 2D leve e pool de objetos | `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool` |
+| `fizzjs/geometry` | Geometria 2D puramente matemática | 41 funções matemáticas puras (`+0 B` sem uso) |
+| `fizzjs/audio-synth` | Sintetizador Web Audio e metrônomo BPM | `createAudioSynth`, `createMetronome`, `noteToFreq` |
+| `fizzjs/i18n` | Interpolação em 7 idiomas | `createI18n`, `SUPPORTED_LOCALES` |
+| `fizzjs/extensions` | Etapas de simulação ordenadas e escopo de montagem | `createSimulationStep`, `createMountScope` |
+| `fizzjs/host/web` | Adaptador padrão Web H5 | `createWebHost` |
+| `fizzjs/host/headless` | Host determinístico Node.js e auxiliares de teste | `createHeadlessHost`, `tapNode`, `swipeNode`, `getNodeCenterScreen` |
 
-Sem valor padrão, `getJSON<T>(key)` retorna `T | null`. Defina `maxPoints` e `bubbleCount` na criação. É possível alterar `lineCount` depois.
+---
 
-Para migrar dados da v0.8, inclua em `legacyKeys` apenas as chaves do jogo. Sem `namespace`, `createStorage(host, { legacyKeys: ['score'] })` move a chave sem prefixo para `fizzjs:` e preserva o valor de destino se já existir. Informe o espaço de nomes original para indexar as chaves usadas por `clear()` em ambientes sem enumeração.
-
-## 1. HostAdapter
-
-Separe a entrada, o áudio e o agendamento de quadros da lógica do jogo.
+## 1. Adaptador de host (`HostAdapter`) e hosts integrados
 
 ```ts
 export interface HostAudioAdapter {
@@ -61,19 +76,9 @@ export interface HostAdapter {
 }
 ```
 
-Use `host.audio.setMuted()` para definir a preferência do usuário durante a reprodução. Notifique `onMuteChange` antes de aplicar uma interrupção do sistema. O aplicativo restaura a preferência quando está visível e sem interrupções.
+### `fizzjs/host/web` (`createWebHost`)
 
-- `fizzjs/host/web` → `createWebHost({ canvas })`
-- `fizzjs/host/headless` → `createHeadlessHost({ width, height, dpr, safeArea })`
-- `@tinyfizz/fizzjs-host-minigame` → `createMinigameHost({ api, canvas })`
-- `@tinyfizz/fizzjs-host-minigame/douyin-station` → `createDouyinStationHost({ canvas, dy })`
-- `@tinyfizz/fizzjs-host-minigame/xiaohongshu` → `createXiaohongshuHost({ canvas, xhs })`
-
-[Seleção e reprodução](./architecture.md) · `createApp({ host: {}, renderer: 'none', fixedStepMs: 10 })` · `app.advanceTicks(count)` · `AppEvents`
-
-### Área segura do WebHost
-
-Com `fizzjs@0.10.0`, escolha um host por canvas e passe-o a `createApp({ host })`. Em `SafeAreaSnapshot`, indique as coordenadas das bordas de `safeArea` e de cada retângulo de `avoidAreas` em pixels CSS da janela. Não multiplique pelo DPR nem use margens como coordenadas.
+Opções: `{ canvas, safeArea?, onSafeAreaChange?, audioMap?, pointerInput?, keyboardInput?, maxSfxCache?, maxConcurrentAudio? }`. `safeArea` usa pixels CSS do viewport (sem multiplicar por DPR).
 
 ```ts
 import { createWebHost } from 'fizzjs/host/web';
@@ -98,88 +103,54 @@ export function subscribedHost(
 }
 ```
 
-`safeArea` aceita um instantâneo, `null` (padrão) ou uma função. `getSafeArea()` chama a função a cada leitura. Mudanças no tamanho ou DPR também provocam um novo cálculo após os eventos de resize. Para atualizações externas, use a função recebida por `onSafeAreaChange` e retorne uma função de cancelamento para `app.dispose()`. Envie novos dados ao redimensionar ou `null` para limpar. Se houver uma função de cálculo, as leituras continuam a usá-la após cada notificação.
+### `fizzjs/host/headless` (`createHeadlessHost`)
 
-### Miniferramentas do Xiaohongshu
+`createHeadlessHost({ width?, height?, dpr?, safeArea? })`, `advanceFrame`, `setViewport`, `setSafeArea`, `setVisible`, `setMuted`, `simulatePointer`, `simulateTap`, `simulateKey`, `setGamepad`, `tapNode`, `swipeNode`, `getNodeCenterScreen`.
 
-Use `@tinyfizz/fizzjs-host-minigame@0.4.0` com `fizzjs@0.10.0`. A criação rejeita versões anteriores do WebHost. A cobertura é simulada. Confira o HUD em dispositivos reais.
-
-Sem `xhs` explícito, o adaptador procura a ponte na janela do host. Sem métricas do sistema ou do menu, o exemplo usa topo 88, base 828 e cápsula de 88 × 32 em (290, 44). `topInset` define o valor de reserva. `safeInsets.top` substitui até o topo medido. `capsuleAvoid: false` desativa apenas a cápsula simulada. Um valor explícito de `safeArea`, inclusive `null`, substitui o cálculo automático.
-
-```ts
-import type * as Core from 'fizzjs/core';
-import {
-  createXiaohongshuHost,
-  resolveXiaohongshuSafeArea,
-} from '@tinyfizz/fizzjs-host-minigame/xiaohongshu';
-
-export function miniToolHost(canvas: Core.CanvasLike, xhs: unknown) {
-  return createXiaohongshuHost({ canvas, xhs, safeInsets: { bottom: 16 } });
-}
-
-export const preview = resolveXiaohongshuSafeArea(
-  { width: 390, height: 844 },
-  { xhs: null, safeInsets: { bottom: 16 } },
-);
-```
+Para minijogos, Douyin Station (`inputMode: 'native' | 'dom'`) e Xiaohongshu, consulte [`@tinyfizz/fizzjs-host-minigame`](./extensions.md#5-tinyfizzfizzjs-host-minigame).
 
 ---
 
-## 2. fizzjs/core
+## 2. Núcleo de execução (`fizzjs/core`)
 
-### createApp(options)
+### `createApp(options)`
 
 ```ts
 export interface AppOptions {
   host: HostAdapter;
-  designWidth?: number;  // default: 720
-  designHeight?: number; // default: 1560
-  maxDpr?: number;       // default: 2
-  fontFamily?: string;   // default: 'sans-serif'
-  uiScale?: number;      // default: 1 (global multiplier for responsive metrics)
-  fixedStepMs?: number;  // optional fixed timestep (e.g. 16.6667); 0 = clamped variable step
-  timeScale?: number;    // default: 1 (supports slow-motion / hit-stop)
-  renderer?: '2d' | 'none'; // default: '2d' ('none' is @experimental for external renderers)
+  designWidth?: number;  // default 720 (must be positive finite)
+  designHeight?: number; // default 1560 (must be positive finite)
+  maxDpr?: number;       // default 2
+  fontFamily?: string;   // default 'sans-serif'
+  uiScale?: number;      // default 1 (global typography & hit-target multiplier)
+  fixedStepMs?: number;  // optional fixed step (e.g. 16.6667); 0 = clamped variable dt
+  timeScale?: number;    // default 1 (supports HitStop / slow motion)
+  renderer?: '2d' | 'none'; // default '2d' ('none' skips canvas access for external renderers)
   seed?: number | string;
   theme?: ThemeConfig;
 }
 ```
 
-Monte a cena com `app.mount(scene)` e inicie com `start()`. `pause()` cancela os toques ativos e `resume()` retoma a execução. Use `app.on` para observar mudanças de tamanho e área segura.
+- **Ciclo de vida**: `start()`, `stop()`, `pause()`, `resume()`, `mount()`, `replaceScene()`, `update()`, `render()`, `step()`, `advanceTicks()`, `setTimeScaleLimit()`, `cancelPointers()`, `afterNextRender()`, `track()` / `untrack()`, `destroy()`. Em tempo real `tickEnd` roda mesmo após erro de simulação; `unhandledPointerDown` só dispara para toques na área segura não consumidos pelo HUD ou mundo.
+- **Eventos**: `'resize'`, `'safeAreaChange'`, `'metricsChange'`, `'firstRender'`, `'pause'`, `'resume'`, `'sceneChange'`, `'muteChange'`, `'beforeTick'`, `'afterFixedUpdate'`, `'afterUpdate'`, `'afterRender'`, `'tickEnd'`, `'unhandledPointerDown'`.
+- **Subsistemas**: `SafeLayout`, `createResponsiveMetrics`, `AssetLoader`, `TimerManager`, `TweenManager`, `Ease`, `createRng`, `EventBus`.
 
-- `EventBus` → `on` / `once` / `off` / `emit` / `clear`
-- `TimerManager` → `after(delayMs, fn)` / `every(intervalMs, fn, maxCount?)` Se o atraso ou o intervalo não for finito, o método retorna um identificador inativo.
-- `TweenManager` → `to(target, props, durationMs, ease)` / `fromTo` / `delay`
-- `createRng(seed)` → `next` / `range` / `int`
+---
 
-Ao desmontar a cena, `scene.timers` e `scene.tweens` são limpos automaticamente.
+## 3. Grafo 2D, layouts e UI (`fizzjs/2d`)
 
-### `fizzjs/extensions`
+- **`Node2D`**: transformação, interação (`onTap`, `onPointerDown`, `onPointerUp`, `onDrag`, `onSwipe`), dicas de layout, `getRenderChildren()`, `track`/`onDestroy`, `destroy()`.
+- **`Scene2D extends Node2D`**: `background`, `clearBeforeRender`, `camera: Camera2D`, `hud: Node2D`, `tweens`, `timers`, `after()`, `every()`, `trackMount()`, `designToWorld()`, `cancelPointers()`, `dispose()`.
+- **Contêineres (`LayoutNode`)**: `SafeBox2D`, `Stack2D` (`justify: 'stretch'` em `overlay`), `Grid2D`.
+- **Nós visuais e de UI**: `Rect2D`, `Circle2D`, `Text2D`, `Button2D`, `ProgressBar2D`, `Sprite`, `NineSlice`, `CustomNode2D` e auxiliares de desenho (`drawRoundedRectPath`, `drawBoxSurface`, `buildFill`, `buildLinearGradient`).
 
-Atribua `createSimulationStep` de `fizzjs/extensions` a `SceneLike.update` ou `Scene2D.onUpdate`. As fases escolhidas são síncronas e seguem a ordem abaixo. Converta os milissegundos apenas uma vez ao chamar a biblioteca. Registre o resultado em `afterFixedUpdate`. Uma exceção interrompe as fases seguintes. Evite trocar de provedor no meio da etapa.
+---
 
-`input → decide → physics → resolve → present`
+## 4. Game Feel e partículas (`fizzjs/juice`)
 
-Com `renderer: 'none'`, a simulação manual preserva o tipo do host. A execução automática exige um relógio e o carregamento de imagens exige uma fábrica de imagens. Apenas os toques na área segura que o HUD e o mundo não consomem chegam a `unhandledPointerDown(designX, designY, id)`. Em tempo real, `tickEnd` permite a limpeza mesmo após uma falha. A reprodução estrita ignora eventos de quadro. Station aceita `inputMode: 'native'` para toque nativo e `'dom'` para o navegador. Separe coordenadas lógicas do DPR e limpe as teclas pressionadas ao perder o foco.
+```js
+import { createJuice } from 'fizzjs/juice';
 
-## 3. fizzjs/2d
-
-### Node2D / Scene2D
-
-Use `anchor` como pivô de rotação e escala. Amplie a área de toque com `hitPadding` e registre a ação com `onTap`. Use `track` para liberar recursos ao destruir o nó e `trackMount` ao desmontar a cena.
-
-- `SafeBox2D` → `safe` / `centeredBand` / `viewport` / `design`
-- `Stack2D` → `column` / `row` / `overlay`, `gap`, `padding`, `flex`
-- `Grid2D` → `columns`, `colGap`, `rowGap`, `cellWidth`
-- `Scene2D` → `camera.shake(intensity, durationMs)`, `hud`, `designToWorld(x, y)`
-
-Use `Rect2D` e `Circle2D` para formas e `Button2D` para ações. Com `wrap: true`, `Text2D` quebra linhas por caracteres CJK ou palavras latinas. `Sprite` e `NineSlice` aceitam uma imagem ou sua chave. Para desenho personalizado use `CustomNode2D`.
-
-## 4. fizzjs/juice
-
-Adicione um salto, partículas e pontos flutuantes ao toque.
-
-```ts
 const juice = createJuice(scene, { maxParticles: 120, maxTexts: 24, layer: 'world' });
 juice.pop(node, { scale: 1.14, durationMs: 240 });
 juice.shake(scene.camera, 8, 140);
@@ -188,56 +159,169 @@ juice.floatText({ x, y }, '+100');
 juice.combo(count, { x, y });
 ```
 
-Use `juice.particles.clearEffects()` ao reiniciar para limpar partículas e textos flutuantes. Arraste entre o mundo e o HUD da mesma cena com zoom, deslocamento e tremor da câmera. A posição final conta e um encaixe válido consome o toque. Toques rápidos de confirmação e cancelamento ficam registrados até a próxima chamada a `input.read()`.
+Também inclui `juice.confetti`, `juice.countUp`, `juice.pulse` e `juice.particles.clearEffects()`.
 
-`ParticlePool` reutiliza uma quantidade fixa de partículas com `app.rng` e amortecimento pelo tempo decorrido.
+---
 
-## 5. Módulos opcionais
+## 5. Subcaminhos modulares sob demanda
 
-- `fizzjs/ui` → `Badge2D`, `IconButton2D`, `Modal2D`, `RichText2D`, `Toast2D`
-- `fizzjs/grid` → `GridBoard`, `neighbors4`, `neighbors8`, `findMatches`, `collapseGravity`
-- `fizzjs/fsm` → `createStateMachine`, `allow`, `elapsedMs`, `reset()`
-- `fizzjs/physics` → `aabbOverlap`, `circleOverlap`, `circleRectOverlap`, `stepBody`, `predictTrajectory`, `checkStackBalance`, `resolveCircleCollision`, `createObjectPool`
-- `fizzjs/juice` → `confetti`, `countUp`, `pulse`
-- `fizzjs/host/headless` → `tapNode`, `swipeNode`, `getNodeCenterScreen`
-- `fizzjs/input`, `fizzjs/input/2d`, `fizzjs/storage`, `fizzjs/dnd`, `fizzjs/audio-synth`, `fizzjs/i18n`
-- `@tinyfizz/fizzjs-motion` → `SpringManager`, `Paperdoll2D`
-- `@tinyfizz/fizzjs-effects` → `HitStop`, `Trail2D`, `ScreenFX2D`, `LiquidSurface2D`
-- `@tinyfizz/fizzjs-vector` → `bakeVectorDoc`, `createVectorSprite`, `compileVectorDocToSvg` (`./organic`, `./anime`, `./nature`, `./props`, `./fx`)
-  - Para reproduzir o cabelo, use `hairBangs` / `hairFlow` (`{ variation: 0.8, splitTips: 0.6, flyaways: 4, seed: 31 }`). A variação e a profundidade das pontas divididas vão de 0 a 1. A quantidade de fios extras é arredondada e limitada a 0–12, independentemente de `wisps`. Os três valores começam em zero para preservar a arte anterior. A semente local aceita números ou texto e o padrão é 9.
+### `fizzjs/ui`
 
-`clear()` desvincula os filhos. Para reiniciar apenas os efeitos, use estes métodos.
+```js
+import { Badge2D, IconButton2D, Modal2D, RichText2D, Toast2D } from 'fizzjs/ui';
 
-- `SpriteParticlePool.clearParticles()`
-- `Shockwave2D.clearRings()`
-- `LightBurst2D.clearPulse()`
-- `SpeedLines2D.clearLines()`
+const badge = new Badge2D({ text: 'Stage 1', gloss: 0.16 });
+const skillBtn = new IconButton2D({ title: 'Shuffle', subtitle: 'Reorder', badge: 2, icon: drawIcon, onTap });
+const modal = new Modal2D({ closeOnBackdrop: true }).addContent(titleNode, retryBtn);
+const rich = new RichText2D({ segments: [{ text: 'Score ', color: '#fff' }, { text: '+120', color: '#fde047', bold: true }] });
+const toast = new Toast2D({ x: 360, y: 600 });
+toast.show('Saved!', 1400);
+scene.hud.add(badge, skillBtn, modal, rich, toast);
+```
 
-[Arquitetura](./architecture.md)
+### `fizzjs/input` e `fizzjs/input/2d`
 
-### Rasterização com Vector
+```js
+import { createInput } from 'fizzjs/input';
+import { VirtualJoystick2D, DPad2D } from 'fizzjs/input/2d';
 
-A arte com sombreamento cel, cores chapadas ou traços pode compartilhar o mesmo layout de VectorDoc. A opacidade é aplicada uma vez ao grupo completo. Cada grupo translúcido, máscara, cel ou retícula em uso requer uma superfície temporária. Passe base para celShape, points para inkStroke e shape para hatchRegion e screentoneRegion. Caminhos e paradas de gradiente inválidos são rejeitados antes do desenho.
+const input = createInput(app.host, { deadZone: 0.15 });
+const stick = new VirtualJoystick2D({ x: 140, y: 1280, radius: 64 });
+const dpad = new DPad2D({ x: 580, y: 1280, size: 120 });
+scene.hud.add(stick, dpad);
+const state = input.read();
+if (state.confirmJustPressed) input.dispose();
+```
 
-Os pixels foram verificados no Chrome e a estrutura em headless. Teste composição fora da tela, gradientes e cópia em cada destino. O conteúdo de um targetCanvas emprestado pode ser apagado durante a rasterização. Somente o handle é dono da textura do sprite. Libere o handle ao terminar. Atualizações do mesmo tamanho mantêm o canvas e exigem cópia e restauração confiáveis. Um handle liberado rejeita atualizações.
+### `fizzjs/storage`
 
-Os filhos de cel são compostos em ordem no alfa existente do preenchimento base; sem preenchimento ou com preenchimento transparente ficam invisíveis. Contorno e detalhes são separados. SVG usa filtros internos que devem ser verificados no destino; use máscara explícita para recorte geométrico. Largura de contorno zero omite os traços afetados. Flags de arco SVG devem ser 0 ou 1 e prefixos especiais de ID são codificados. Após o commit do rebake, falhas de limpeza chegam a onCleanupError como AggregateError com committed: true; sem callback ou se ele falhar, um erro confirmado é lançado. Se cópia e restauração falharem, os pixels podem ficar inválidos. Durante onCleanupError, rebake e dispose no mesmo identificador lançam uma exceção. Aguarde o fim da chamada. Os tipos ES2020 expõem errors e cause por estrutura. A execução usa AggregateError. O estouro no cálculo de arcos é rejeitado antes da alocação.
+```js
+import { createStorage } from 'fizzjs/storage';
 
-Canvas desenha arcos elípticos SVG com ellipse nativo ou com um arc transformado quando disponíveis; caso contrário mantém a aproximação cúbica anterior. Os pixels da borda e do traço podem mudar em relação à aproximação cúbica anterior; parseSvgPath continua retornando comandos cúbicos normalizados e SVG mantém o caminho original.
+const storage = createStorage(app.host, { namespace: 'my-game' });
+storage.set('best', 120);
+storage.setJSON('unlocks', ['cat']);
+const best = storage.get('best', '0');
+const unlocks = storage.getJSON('unlocks', []);
+```
 
-### Vector 0.2.0 e `fizzjs/geometry` (`fizzjs@0.10.0`)
+### `fizzjs/dnd`
 
-Use coordenadas finitas. `resamplePolyline` lança `RangeError` se o comprimento não for finito ou a saída exceder 65.536 pontos. A profundidade máxima de subdivisão de curvas é 16.
+```js
+import { createDropZone, makeDraggable } from 'fizzjs/dnd';
 
+const zone = createDropZone(slotNode, { id: 'cup', accept: (d) => d.kind === 'tea', onDrop });
+makeDraggable(itemNode, { data: { kind: 'tea' }, zones: [zone], tweens: scene.tweens });
+```
 
-- `fizzjs/geometry` fornece geometria 2D pura sem DOM nem dependências (`+0 B` quando não usado): vetores 2D, matrizes afins, limites rotacionados exatos (`transformRectBounds`, `transformEllipseBounds`), anéis com furos e `pointInRegion`, interseção de segmentos, curvas Bézier e divisão por cantos.
-- `@tinyfizz/fizzjs-vector@0.2.0` consome `fizzjs/geometry` e resolve as quatro limitações da 0.1.0: validação estrita de espaços SVG (`U+00A0` rejeitado), escala SVG F.6.6 para raios positivos `< 1e-6`, preservação do erro principal via `AggregateError` quando `restore()` também falha e limites exatos de elipses giradas em `screentoneRegion`.
+### `fizzjs/grid`
 
-## 6. Animação de personagens 2D
+```js
+import { GridBoard } from 'fizzjs/grid';
 
-`@tinyfizz/fizzjs-rig` · [Animação de personagens 2D](./character-animation.md)
+const board = new GridBoard(6, 6, (r, c) => randomTile(r, c));
+const matches = board.findMatches(3);
+board.collapseGravity((v) => v == null, (r, c) => randomTile(r, c));
+const cell = board.designToCell(pt.x, pt.y, boardRect);
+```
 
-`createRigFromManifest(manifest, resolvePart?, options?)` retorna `rig` (`Rig2D`) e `poses` (`PosePlayer`). Vincule um nó a um `Bone2D` com `rig.attach(name, node)`. Use `poses.transitionTo(name, { durationMs })` para poses e `poses.play(name, { blendMs })` para clipes. Se `durationMs` ou `blendMs` não for finito, a chamada retorna `false` sem interromper a reprodução.
+### `fizzjs/fsm`
 
-- `createWalkClip()` · `createRunClip()` · `createJumpClip()` · `createStrikeClip()`
-- `SpringFollow` · `LookAt2D` · `BlinkController`
+```js
+import { createStateMachine } from 'fizzjs/fsm';
+
+const fsm = createStateMachine({
+  initial: 'title',
+  states: {
+    title: { allow: ['playing'], onEnter: () => {} },
+    playing: { allow: ['gameover'], onUpdate: (dtMs, elapsedMs) => {} },
+    gameover: { allow: ['title'] },
+  },
+});
+fsm.transition('playing');
+```
+
+### `fizzjs/physics`
+
+```js
+import { aabbOverlap, stepBody, predictTrajectory, createObjectPool } from 'fizzjs/physics';
+
+const body = { x: 100, y: 200, vx: 120, vy: -300 };
+stepBody(body, 16, { gravity: 980, bounds: { bottom: 600 }, bounce: 0.6 });
+const dots = predictTrajectory(body, { gravity: 980, steps: 8 });
+const hit = aabbOverlap({ x: 0, y: 0, w: 32, h: 32 }, { x: 16, y: 16, w: 32, h: 32 });
+const pool = createObjectPool(() => ({ x: 0, y: 0 }), (p) => { p.x = 0; p.y = 0; }, 16);
+```
+
+### `fizzjs/geometry`
+
+41 funções matemáticas puras (`+0 B` sem uso). Exige coordenadas finitas (`resamplePolyline` lança `RangeError` para comprimento não finito ou mais de 65.536 pontos).
+
+| Categoria | Exportações |
+| :--- | :--- |
+| **Vetores e distância** | `vecAdd`, `vecSub`, `vecScale`, `vecLen`, `vecDot`, `vecCross`, `vecNorm`, `distSq`, `dist` |
+| **Matrizes afins** | `matIdentity`, `matTranslate`, `matScale`, `matRotate`, `matMultiply`, `matInvert` |
+| **Transformações e limites** | `transformPoint`, `transformVector`, `transformRectBounds`, `transformEllipseBounds`, `transformRing`, `ringBounds`, `boundsIntersects`, `pointInBounds`, `circleIntersectsBounds` |
+| **Polígonos e segmentos** | `signedArea`, `normalizeWinding`, `pointOnSegment`, `pointInRing`, `pointInRegion`, `segmentsIntersect` |
+| **Bézier e polilinhas** | `evalQuadBezier`, `evalCubicBezier`, `cubicTangent`, `cubicNormal`, `flattenQuadBezier`, `flattenCubicBezier`, `polylineLength`, `resamplePolyline`, `splitPolylineCorners` |
+
+```js
+import {
+  matRotate, transformEllipseBounds, pointInRegion, flattenCubicBezier,
+} from 'fizzjs/geometry';
+
+const rotatedBounds = transformEllipseBounds(100, 100, 40, 20, Math.PI / 4, matRotate(Math.PI / 6));
+const status = pointInRegion([10, 10], { outer: [[0, 0], [40, 0], [40, 40], [0, 40]] });
+const poly = flattenCubicBezier([0, 0], [20, -30], [60, -30], [80, 0], 0.5);
+```
+
+### `fizzjs/audio-synth`
+
+```js
+import { createAudioSynth, createMetronome, noteToFreq } from 'fizzjs/audio-synth';
+
+const synth = createAudioSynth();
+synth.playEffect('coin');
+synth.tone('A4', { type: 'triangle', durationMs: 180 });
+const hz = noteToFreq('C5');
+const metro = createMetronome(120, (beat) => { if (beat % 4 === 0) synth.playEffect('click'); });
+```
+
+### `fizzjs/i18n`
+
+```js
+import { SUPPORTED_LOCALES, createI18n } from 'fizzjs/i18n';
+
+const i18n = createI18n({
+  locale: 'en',
+  messages: { en: { score: 'Score {n}' }, 'zh-CN': { score: '得分 {n}' } },
+});
+const label = i18n.t('score', { n: 100 });
+const count = SUPPORTED_LOCALES.length;
+```
+
+### `fizzjs/extensions`
+
+`createSimulationStep` executa de forma síncrona `input → decide → physics → resolve → present`. `createMountScope` libera imediatamente resultados assíncronos obsoletos.
+
+```js
+import { createMountScope, createSimulationStep } from 'fizzjs/extensions';
+
+const step = createSimulationStep({
+  input: (dtMs) => {},
+  physics: (dtMs) => {},
+  present: (dtMs) => {},
+});
+scene.onUpdate = step;
+
+const scope = createMountScope(scene);
+if (scope.isCurrent()) {
+  scope.own({ id: 'lease' }, () => {});
+}
+```
+
+---
+
+## 6. Extensões oficiais (`@tinyfizz/fizzjs-*`)
+
+Consulte **[Extensões oficiais](./extensions.md)** para a referência completa de `@tinyfizz/fizzjs-motion`, `@tinyfizz/fizzjs-effects`, `@tinyfizz/fizzjs-rig` ([Animação de personagens 2D](./character-animation.md)), `@tinyfizz/fizzjs-vector` e `@tinyfizz/fizzjs-host-minigame`.

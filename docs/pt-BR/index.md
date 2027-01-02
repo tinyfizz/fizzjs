@@ -19,7 +19,8 @@ Abra a [demonstração](../demo/) e toque na tela. Execute o exemplo e altere a 
 ## Publique em várias plataformas
 
 - [Arquitetura](./architecture.md) — Mantenha o HUD na área segura ao girar a tela.
-- [Referência da API](./api-design.md) — Separe a entrada, o áudio e o agendamento de quadros da lógica do jogo.
+- [Referência da API](./api-design.md) — Referência completa dos 18 subcaminhos do núcleo do `fizzjs`.
+- [Extensões oficiais](./extensions.md) — `@tinyfizz/fizzjs-motion`, `effects`, `rig`, `vector` e `host-minigame`.
 - [Compatibilidade com plataformas](./platform-compatibility.md) — Reproduza as entradas no Node.js com uma semente fixa.
 
 [CHANGELOG](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [English](../en/index.md)

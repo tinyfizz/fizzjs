@@ -37,9 +37,10 @@ Evaluating bundle budgets, architecture boundaries, zero-DOM contracts, and rele
 | Start & Compare | **[SDK Comparison](./comparison.md)** | 5-engine selection matrix, when to pick FizzJS, and verified gzip sizes |
 | Start & Compare | **[Getting Started](./getting-started.md)** | Subpath imports, minimal game example, headless Node.js testing & portable assets |
 | Start & Compare | **[AI Skills & Workflow](./ai-skills.md)** | Install FizzJS Skills in Codex/Gemini/Claude, multi-version sync, starter sources & verification |
-| Core Guides | [2D character animation](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | Core Guides | **[Architecture & Design](./architecture.md)** | Layer diagram, `HostAdapter` contract, declarative layout pipeline |
-| Core Guides | **[API Specification](./api-design.md)** | `core`, `2d` (layouts & CJK `Text2D`), `juice`, and official extensions |
+| Core Guides | **[API Specification](./api-design.md)** | Complete reference for all 18 `fizzjs` core subpaths (`core`, `2d`, `juice`, `ui`, `input`, `storage`, `dnd`, `grid`, `fsm`, `physics`, `geometry`, `audio-synth`, `i18n`, `extensions`, `host/*`) |
+| Extensions | **[Official Extensions](./extensions.md)** | Full API guides for `@tinyfizz/fizzjs-motion`, `effects`, `rig`, `vector`, and `host-minigame` |
+| Extensions | **[2D character animation](./character-animation.md)** | Deep dive into `Rig2D`, `PosePlayer`, `BlinkController`, and layered PNG slots |
 | Shipping | **[Platform Compatibility](./platform-compatibility.md)** | Platform matrix, Canvas 2D redlines, channel isolation, release checklist |
 
 ---

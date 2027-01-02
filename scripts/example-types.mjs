@@ -45,7 +45,7 @@ function contextualize(file, source) {
     source = `declare const character: DisplayNode, bodySprite: DisplayNode, hatSprite: DisplayNode, dtMs: number;
       ${source}`;
   }
-  const extra = file.endsWith('api-design.md') ? "import { createJuice } from 'fizzjs/juice';" : '';
+  const extra = file.endsWith('api-design.md') && !source.includes("from 'fizzjs/juice'") ? "import { createJuice } from 'fizzjs/juice';" : '';
   return `
     ${extra}
     declare const app: import('fizzjs/core').FizzApp;

@@ -22,6 +22,38 @@ Requires `fizzjs >=0.10.0 <0.11.0`.
 npm install fizzjs@0.10.0 @tinyfizz/fizzjs-effects@0.4.0
 ```
 
+## Quick Example
+
+```js
+import {
+  createHitStop,
+  Trail2D,
+  ScreenFX2D,
+  SpriteParticlePool,
+  Shockwave2D,
+  LightBurst2D,
+  SpeedLines2D,
+} from '@tinyfizz/fizzjs-effects';
+
+const hitStop = scene.track(createHitStop(app));
+const trail = new Trail2D({ maxPoints: 24, color: '#38bdf8', glow: true });
+const particles = new SpriteParticlePool({ max: 120, rng: app.rng });
+const waves = new Shockwave2D({ max: 8 });
+const burst = new LightBurst2D({ x: 360, y: 780, color: '#fde047' });
+const fx = new ScreenFX2D();
+const speedLines = new SpeedLines2D({ lineCount: 28, color: '#ffffff' });
+
+scene.add(trail, particles, waves, burst);
+scene.hud.add(fx, speedLines);
+
+hitStop.trigger(70, 0.08);
+fx.flash('#ffffff', 120, 0.35);
+waves.emit({ x: 360, y: 780, startRadius: 16, endRadius: 180, durationMs: 360 });
+particles.burst({ x: 360, y: 780, count: 18, colors: ['#fde047', '#38bdf8'] });
+burst.pulse(1);
+speedLines.trigger(240, 0.85);
+```
+
 ## License
 
 Apache-2.0 © TinyFizz

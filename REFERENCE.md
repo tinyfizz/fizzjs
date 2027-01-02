@@ -393,7 +393,9 @@ Use **FizzJS core + built-in subpaths** first. When a game needs heavier capabil
 | :--- | :--- | :--- | :---: | :---: |
 | **Spring physics, squash/stretch, micro-anim, paperdoll** | `@tinyfizz/fizzjs-motion` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
 | **HitStop, Trail2D, ScreenFX2D, safe mask, SpriteParticlePool, Shockwave2D, LiquidSurface2D, LightBurst2D, SpeedLines2D** | `@tinyfizz/fizzjs-effects` | Official zero-DOM package (`Node2D`) | ✅ | ✅ |
-| **Pure logic (A* pathfinding, simplex noise, math)** | Any pure-JS ESM lib (`easystarjs`, `simplex-noise`) | Direct import (no bridge needed) | ✅ | ✅ |
+| **Orthogonal tile maps, viewport culling, dynamic tiles & AABB tile collision** | `@tinyfizz/fizzjs-map` | Official zero-DOM package (`TileMap2D extends Node2D`) | ✅ | ✅ |
+| **Grid A*, NavMesh A* + Funnel smoothing & weighted graph search** | `@tinyfizz/fizzjs-navigation` | Official zero-DOM package (reusable TypedArray workspaces) | ✅ | ✅ |
+| **Pure logic (simplex noise, math)** | Any pure-JS ESM lib (`simplex-noise`, `flatbush`) | Direct import (no bridge needed) | ✅ | ✅ |
 | **2D rigid-body physics (rotation, friction, joints)** | `matter-js` / `planck` (via `fixedStepMs` + `createSimulationStep` physics phase) | Thin bridge (`app.track` / `node.onDestroy`) | ✅ | ⚠️ Full `matter-js` fails Douyin Station check; use `fizzjs/physics` or verify a stripped subset |
 | **2D skeletal animation and layered characters** | `@tinyfizz/fizzjs-rig` | `Rig2D` with `Bone2D` attachments | ✅ | ✅ |
 | **Vector baking & SVG** | `@tinyfizz/fizzjs-vector` (`.`, `/organic`, `/anime`, `/nature`, `/props`, `/fx`) | Offscreen Canvas 2D or standalone SVG | Chrome subset | Unverified |
@@ -500,3 +502,47 @@ scene.add(wheelRig, pool, fx);
 
 
 Cel children composite in order within the base fill alpha; missing or fully transparent fill hides them. Outlines and accents draw separately. SVG uses internal filter references; verify support in each consumer. For geometric clipping on a transparent base, use an explicit mask instead. Zero outline width omits affected ink strokes; a minimal-width stroke may have been visible before. SVG arc flags must be literal 0 or 1; special idPrefix values are encoded, so use generated IDs rather than old literal IDs. For rebake cleanup failures, onCleanupError receives an AggregateError with committed: true. Without a callback it is thrown; a throwing callback also results in a committed error. Do not retry as if the previous image were still active. A failed copy and rollback can leave pixels invalid. During onCleanupError, rebake and dispose on the same handle throw. Defer them until the call returns. ES2020 declarations expose errors and cause structurally. Runtime cleanup reporting still uses AggregateError. Arc arithmetic overflow fails validation before allocation.
+
+### `@tinyfizz/fizzjs-map`
+Zero-DOM orthogonal tilemap runtime (`schemaVersion: '1.0'`, compatible with `fizzdev map compile`):
+- **Data & Sheets**: `MAP_SCHEMA_VERSION`, `parseTileMap(input)`, `createTileMapData(options)`, `loadTileMapSheets(host, map)`.
+- **GID Math**: `GID_FLIP_H`, `GID_FLIP_V`, `GID_FLIP_D`, `GID_ROT_HEX120`, `GID_MASK`, `decodeRawGid`, `encodeRawGid`, `tileFlagsToMatrix`, `transformTilePoint`, `transformTileCollisionRect`.
+- **Coordinates, Mutation & Markers**: `worldToCell`, `cellToWorld`, `getWorldBounds`, `getTile`, `setTile`, `clearTile`, `getMarker`, `getMarkers`.
+- **Collision & Node**: `isCellSolid`, `querySolidRects`, `resolveTileCollision(map, body, dx, dy, options?)` (separated X/Y resolution, `grounded`/`ceiling`/`wallLeft`/`wallRight`, `hitX`/`hitY`/`hits`, optional `oneWayLayers`/`oneWayGids`/`dropThrough`), and `TileMap2D extends Node2D` (`Camera2D`-aware half-open viewport culling, multi-layer visibility/opacity, 16 GID transforms).
+
+```js
+import { createTileMapData, loadTileMapSheets, TileMap2D } from '@tinyfizz/fizzjs-map';
+
+const mapData = createTileMapData({
+  width: 6,
+  height: 4,
+  solidGids: [1],
+  layers: [{ name: 'ground', tiles: new Array(24).fill(0) }],
+});
+const images = await loadTileMapSheets(app.host, mapData);
+const tileMap = new TileMap2D({ map: mapData, images });
+scene.add(tileMap);
+
+const hit = tileMap.resolveTileCollision({ x: 32, y: 32, width: 24, height: 30 }, 4, -8, { oneWayLayers: ['platforms'] });
+if (hit.ceiling && hit.hitY[0]) tileMap.clearTile(hit.hitY[0].layer, hit.hitY[0].col, hit.hitY[0].row);
+```
+
+### `@tinyfizz/fizzjs-navigation`
+Zero-DOM deterministic pathfinding with reusable TypedArray workspaces:
+- **Grid A***: `createAStarWorkspace(width, height)` (4/8-way, `allowCornerCutting`, automatic admissible `heuristicScale` for `< 1` terrain costs), `buildGridCostsFromMap(map, options?)`, `createGridNavigator(options)` (`setCellCost`, `setCellBlocked`, `worldToCell`, `cellToWorld`, `findPath`, `findWorldPath`).
+- **NavMesh A* + Funnel**: `parseNavMesh(input, regionIdOrIndex?)` (consumes `fizzdev geometry compile` `nav-collision.json`), `createNavMeshNavigator(navMesh, regionIdOrIndex?)` (`findTriangle`, `setTriangleCost`, `setTriangleBlocked`, `findPath` using portal-midpoint A* + SSFA Funnel smoothing).
+- **Weighted Graph**: `createGraphNavigator({ getNeighbors, heuristic? })`.
+
+```js
+import { createGridNavigator, createNavMeshNavigator } from '@tinyfizz/fizzjs-navigation';
+
+const gridNav = createGridNavigator({ width: 8, height: 6, tileWidth: 32, tileHeight: 32, diagonal: true });
+const route = gridNav.findWorldPath(16, 16, 208, 144);
+
+const navMesh = createNavMeshNavigator({
+  id: 'arena',
+  vertices: [[0, 0], [100, 0], [100, 100], [0, 100]],
+  triangles: [{ id: 0, indices: [0, 1, 2] }, { id: 1, indices: [0, 2, 3] }],
+});
+const smooth = navMesh.findPath([10, 50], [90, 50]);
+```

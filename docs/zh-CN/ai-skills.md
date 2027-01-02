@@ -2,7 +2,7 @@
 
 FizzJS 在 npm 包中内置了官方 AI Skill（`skills/fizzjs/`），配套 `llms.txt`、`REFERENCE.md`、起步代码模板与 Node.js 无头验收脚本。编程助手可以直接读取当前项目所用 SDK 版本的布局、零 DOM 与生命周期契约，并在改完代码后自动验证玩法。
 
-Skill 可独立运行。[FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) 仅在已安装时作为可选工具使用。升级 SDK 时请一并升级项目已使用的官方扩展。
+Skill 可独立运行。升级 SDK 时请一并升级项目已使用的官方扩展。
 
 如果想直接在浏览器体验引擎交互效果，请打开 [在线 Demo](../demo/)。
 

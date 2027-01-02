@@ -1,0 +1,77 @@
+{
+  "name": "@tinyfizz/fizzjs-map",
+  "version": "0.1.0",
+  "description": "Zero-DOM orthogonal 2D tilemap renderer, fizzdev map:compile 1.0 loader, dynamic tile mutation, and platformer AABB collision helpers for FizzJS.",
+  "author": "TinyFizz",
+  "license": "Apache-2.0",
+  "homepage": "https://fizzjs.tinyfizz.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyfizz/fizzjs.git",
+    "directory": "packages/map"
+  },
+  "bugs": {
+    "url": "https://github.com/tinyfizz/fizzjs/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "fizzjs",
+    "tilemap",
+    "tiled",
+    "platformer",
+    "collision",
+    "canvas2d",
+    "zero-dom",
+    "minigame"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "fizzjsExtension": {
+    "kind": "native",
+    "demo": false,
+    "entries": {
+      ".": {
+        "hosts": [
+          "web",
+          "headless",
+          "minigame"
+        ],
+        "capabilities": [
+          "tilemap",
+          "tile-collision"
+        ],
+        "phase": "scene",
+        "requires": [],
+        "owns": [],
+        "timeUnit": "none",
+        "disposal": "owner",
+        "verification": [
+          "headless"
+        ]
+      }
+    }
+  },
+  "peerDependencies": {
+    "fizzjs": ">=0.10.0 <0.11.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

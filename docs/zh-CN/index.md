@@ -37,9 +37,10 @@
 | 入门与选型 | **[引擎选型对比](./comparison.md)** | 5 款主流 2D JS 引擎对比、选型建议与实测 gzip 体量 |
 | 入门与选型 | **[快速开始](./getting-started.md)** | 按需导入、最小可运行示例、抖音小站双场景接入与素材规范 |
 | 入门与选型 | **[AI Skill 与自动化验收](./ai-skills.md)** | Codex / Gemini / Claude 接入、多版本 SDK 同步、起步源码与无头验收 |
-| 核心文档 | [2D 角色动画](./character-animation.md) | Rig2D · PosePlayer · BlinkController |
 | 核心文档 | **[架构设计](./architecture.md)** | 分层架构图、`HostAdapter` 契约、声明式布局管线与包体预算 |
-| 核心文档 | **[API 设计规范](./api-design.md)** | `core`、`2d`（含布局容器与多行中文 `Text2D`）、`juice` 与扩展包 |
+| 核心文档 | **[API 设计规范](./api-design.md)** | 完整覆盖 `fizzjs` 全部 18 个核心子路径（`core`、`2d`、`juice`、`ui`、`input`、`storage`、`dnd`、`grid`、`fsm`、`physics`、`geometry`、`audio-synth`、`i18n`、`extensions`、`host/*`） |
+| 扩展生态 | **[官方扩展包指南](./extensions.md)** | `@tinyfizz/fizzjs-motion`、`effects`、`rig`、`vector` 与 `host-minigame` 完整接口与示例 |
+| 扩展生态 | **[2D 角色动画](./character-animation.md)** | `Rig2D`、`PosePlayer`、`BlinkController` 与分层 PNG 换装专题 |
 | 多端发布 | **[多端兼容与容器红线](./platform-compatibility.md)** | 平台支持矩阵、Canvas 2D 红线、渠道合规隔离与验收清单 |
 
 ---

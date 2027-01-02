@@ -35,6 +35,7 @@ function createMockContext2D() {
     shadowOffsetY: 0,
     save: noop('save'),
     restore: noop('restore'),
+    transform: noop('transform'),
     setTransform: noop('setTransform'),
     clearRect: noop('clearRect'),
     fillRect: noop('fillRect'),

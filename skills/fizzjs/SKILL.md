@@ -25,12 +25,12 @@ Identify the host, entry point, installed SDK and the change the player should s
 Exercise real input and assert observable results after resize, reset and remount. Check teardown. Inspect pixels on target viewports and report untested devices. For failures record the seed, viewport and actions.
 
 - [Verification](references/testing.md) covers the [acceptance harness](scripts/acceptance.mjs), [API checks](scripts/check-api.mjs) and [project Skill installation](scripts/install.mjs). Use the [template tests](scripts/check-games.mjs) as examples for your own assertions.
-- [Optional FizzDev](references/fizzdev.md) adds inspection, replay and builds when `fizzdev` is already available. Otherwise continue with the SDK and project scripts. Never install it automatically or import it into a game.
 
 ## Read as needed
 
 - [Layout and feedback](references/layout.md) · [Host restrictions](references/platform.md) · [Gameplay modules and geometry](references/modules.md)
 - [Select extensions per target](references/extensions.md) · [Module planner](scripts/select-modules.mjs) · [Third-party bridges](references/bridge-delivery.md)
 - [Layered PNGs](references/character-art.md) · [Expression and accessory slots](references/character-slots.md) · [Vector art](references/vector-art.md)
+- For orthogonal tile maps, dynamic tile mutation and platformer/top-down tile AABB collisions, use `TileMap2D`, `parseTileMap`, `loadTileMapSheets` and `resolveTileCollision` from `@tinyfizz/fizzjs-map`. For grid A*, NavMesh A* + Funnel smoothing or weighted graph search, use `@tinyfizz/fizzjs-navigation`.
 - For [Rig animation](references/character-animation.md), use `createRigFromManifest` from `@tinyfizz/fizzjs-rig` to build a `Rig2D`. Sample `PosePlayer` before `SpringFollow`, `LookAt2D` and `BlinkController`.
 - [Troubleshooting](references/troubleshooting.md) · [Performance](references/performance.md) · [API reference](https://fizzjs.tinyfizz.com/REFERENCE.md)

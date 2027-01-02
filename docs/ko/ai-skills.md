@@ -2,7 +2,7 @@
 
 FizzJS는 공식 AI 스킬(`skills/fizzjs/`)을 `fizzjs` npm 패키지에 함께 제공합니다. `llms.txt`, `REFERENCE.md`, 스타터 템플릿, Node.js 헤드리스 검증 스크립트를 통해 코딩 에이전트가 설치된 SDK 버전에 맞는 규칙으로 게임을 작성하고 검증할 수 있습니다.
 
-스킬은 독립적으로 동작합니다. [FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md)는 이미 설치된 경우에만 선택적으로 사용하세요. SDK와 설치된 공식 확장 패키지를 함께 업데이트하세요.
+스킬은 독립적으로 동작합니다. SDK와 설치된 공식 확장 패키지를 함께 업데이트하세요.
 
 브라우저에서 엔진 기능을 직접 체험하려면 [데모](../demo/)를 열어 보세요.
 

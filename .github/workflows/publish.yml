@@ -16,6 +16,8 @@ on:
           - packages/rig
           - packages/host-minigame
           - packages/vector
+          - packages/map
+          - packages/navigation
 
 concurrency:
   group: npm-${{ inputs.package || 'fizzjs' }}

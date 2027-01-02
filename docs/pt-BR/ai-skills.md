@@ -2,7 +2,7 @@
 
 O FizzJS inclui uma Skill oficial de IA dentro do pacote npm `fizzjs` (`skills/fizzjs/`), junto com `llms.txt`, `REFERENCE.md`, modelos iniciais e scripts de verificação headless em Node.js. Assim, agentes de programação seguem as regras exatas da versão instalada do SDK e validam a jogabilidade automaticamente.
 
-A Skill funciona de forma independente. Use [FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) somente se já estiver instalado. Atualize o SDK junto com as extensões oficiais instaladas.
+A Skill funciona de forma independente. Atualize o SDK junto com as extensões oficiais instaladas.
 
 Para explorar os recursos do motor no navegador, abra a [Demonstração](../demo/).
 

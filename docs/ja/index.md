@@ -19,7 +19,8 @@ AI と作る、35 KiB 以下の高速起動 2D ゲームエンジン
 ## 複数の環境で公開する
 
 - [アーキテクチャ](./architecture.md) — 画面を回転しても HUD を安全領域内に保ちます。
-- [API 仕様](./api-design.md) — 入力、音声、フレーム制御をゲームロジックから分離します。
+- [API 仕様](./api-design.md) — `fizzjs` 全 18 サブパスの完全な API リファレンス。
+- [公式拡張パッケージ](./extensions.md) — `@tinyfizz/fizzjs-motion`、`effects`、`rig`、`vector`、`host-minigame`。
 - [プラットフォーム互換性](./platform-compatibility.md) — シードを固定し、Node.js で入力を再現します。
 
 [CHANGELOG](https://github.com/tinyfizz/fizzjs/blob/main/CHANGELOG.md) · [English](../en/index.md)

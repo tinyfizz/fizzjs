@@ -180,6 +180,8 @@ fizzjs                                   # 零外部依赖、零 DOM 核心引�
 ├── @tinyfizz/fizzjs-motion              # 解析解弹簧 SpringManager、squashStretch、微动画、序列帧与 Paperdoll2D 换装
 ├── @tinyfizz/fizzjs-effects             # createHitStop、Trail2D、ScreenFX2D、createOffscreenMask、SpriteParticlePool、Shockwave2D、LiquidSurface2D、LightBurst2D、SpeedLines2D
 ├── @tinyfizz/fizzjs-vector              # VectorDoc, Canvas 2D, SVG
+├── @tinyfizz/fizzjs-map                 # TileMap2D、视口裁剪、动态改格、标记点与 AABB 瓦片碰撞
+├── @tinyfizz/fizzjs-navigation          # 零 GC 格网 A*、NavMesh A* + Funnel 路径平滑与通用图寻路
 └── @tinyfizz/fizzjs-host-minigame       # 微信/抖音/TikTok/快手/支付宝小游戏与 ./douyin-station, ./xiaohongshu 抖音小站宿主
 ```
 
@@ -191,7 +193,7 @@ WebHost 支持安全区域快照、动态解析和订阅。小红书 WebView 示
 
 ### 可选扩展
 
-按需选择 Rig 0.3.0、Motion 0.3.0、Effects 0.4.0、Vector 0.2.0 和 Host Minigame 0.4.0。五个扩展都要求 `fizzjs >=0.10.0 <0.11.0`。升级 SDK 时一起升级已使用的扩展。
+按需选择 Rig 0.3.0、Motion 0.3.0、Effects 0.4.0、Vector 0.2.0、Map 0.1.0、Navigation 0.1.0 和 Host Minigame 0.4.0。七个扩展都要求 `fizzjs >=0.10.0 <0.11.0`。升级 SDK 时一起升级已使用的扩展。
 
 Vector 0.2.0 复用 `fizzjs/geometry`，修复旋转椭圆网点覆盖、SVG 空白字符和极小正弧半径处理，并在绘制与恢复同时失败时保留两项异常。
 
@@ -208,6 +210,7 @@ Vector 0.2.0 复用 `fizzjs/geometry`，修复旋转椭圆网点覆盖、SVG 空
 | 快速开始 | [docs/zh-CN/getting-started.md](./docs/zh-CN/getting-started.md) | [docs/en/getting-started.md](./docs/en/getting-started.md) |
 | 2D 角色动画 | [docs/zh-CN/character-animation.md](./docs/zh-CN/character-animation.md) | [docs/en/character-animation.md](./docs/en/character-animation.md) |
 | API 设计规范 | [docs/zh-CN/api-design.md](./docs/zh-CN/api-design.md) | [docs/en/api-design.md](./docs/en/api-design.md) |
+| 官方扩展包 | [docs/zh-CN/extensions.md](./docs/zh-CN/extensions.md) | [docs/en/extensions.md](./docs/en/extensions.md) |
 | 多端兼容与容器红线 | [docs/zh-CN/platform-compatibility.md](./docs/zh-CN/platform-compatibility.md) | [docs/en/platform-compatibility.md](./docs/en/platform-compatibility.md) |
 
 ---

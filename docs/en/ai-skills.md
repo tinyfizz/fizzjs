@@ -2,7 +2,7 @@
 
 FizzJS ships an official AI Skill inside the `fizzjs` npm package (`skills/fizzjs/`) together with `llms.txt`, `REFERENCE.md`, starter templates, and headless verification scripts. Coding agents can read the exact layout, zero-DOM, and lifecycle contracts for your installed SDK version and verify gameplay automatically in Node.js.
 
-The Skill runs independently. [FizzDev](https://fizzjs.tinyfizz.com/skills/fizzjs/references/fizzdev.md) is optional. Use it only if already installed. Upgrade the SDK and any installed official extensions together.
+The Skill runs independently. Upgrade the SDK and any installed official extensions together.
 
 For an interactive browser showcase of engine features, open the [Live Demo](../demo/).
 

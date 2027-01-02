@@ -3,7 +3,6 @@
 > Ultra-light, contract-safe zero-DOM, AI-native 2D casual game engine for Web H5, Douyin Station, WeChat/Douyin Minigames, single-file HTML cards, and global HTML5 portals.
 
 ## Start here
-- [Optional FizzDev commands](./skills/fizzjs/references/fizzdev.md) apply only to an existing installation. The SDK and Skill work independently.
 - [Architecture and external libraries](./skills/fizzjs/references/extensions.md) covers ownership, renderer integration and acceptance.
 - [Capability catalog](./skills/fizzjs/assets/extensions.json) and [module planner](./skills/fizzjs/scripts/select-modules.mjs) guide import selection.
 - [Performance benchmarks](./skills/fizzjs/references/performance.md) cover ten games, nodes, layout, particles and Rig.
@@ -36,6 +35,8 @@
 - [Rig Package (`@tinyfizz/fizzjs-rig`)](https://fizzjs.tinyfizz.com/packages/rig/README.md) supports layered 2D characters, skeletal clips, gaze, blinking and spring follow-through.
 - [Motion Package (`@tinyfizz/fizzjs-motion`)](https://fizzjs.tinyfizz.com/packages/motion/README.md): SpringManager, squashStretch, createMicroMotion, SpriteAnimator, and Paperdoll2D.
 - [Vector Package (`@tinyfizz/fizzjs-vector`)](https://fizzjs.tinyfizz.com/packages/vector/README.md): Zero-DOM, zero-`Path2D`, zero-`ctx.clip()` 2D vector baking (`bakeVectorDoc`, `createVectorSprite`), SVG compiler (`compileVectorDocToSvg`), cel-shading, manga hatching, plus `./organic`, `./anime`, `./nature`, `./props`, and `./fx` subpaths.
+- [Map Package (`@tinyfizz/fizzjs-map`)](https://fizzjs.tinyfizz.com/packages/map/README.md): Zero-DOM orthogonal tilemap runtime (`TileMap2D`, `parseTileMap`, `loadTileMapSheets`, `Camera2D` viewport culling, 16 Tiled GID transforms, dynamic `setTile`/`clearTile`, marker queries, and separated X/Y AABB `resolveTileCollision`).
+- [Navigation Package (`@tinyfizz/fizzjs-navigation`)](https://fizzjs.tinyfizz.com/packages/navigation/README.md): Zero-DOM deterministic pathfinding (`createAStarWorkspace`, `createGridNavigator`, `parseNavMesh`, `createNavMeshNavigator` with Funnel smoothing, and `createGraphNavigator`).
 
 ## Localized SDK guides
 - [日本語](https://fizzjs.tinyfizz.com/ja/index.html)
@@ -51,6 +52,7 @@
 - [AI Skills & Workflow](https://fizzjs.tinyfizz.com/en/ai-skills.html)
 - [2D character animation](https://fizzjs.tinyfizz.com/en/character-animation.html)
 - [API Specification](https://fizzjs.tinyfizz.com/en/api-design.html)
+- [Official Extensions](https://fizzjs.tinyfizz.com/en/extensions.html)
 - [Platform Compatibility & Container Contracts](https://fizzjs.tinyfizz.com/en/platform-compatibility.html)
 
 ## Documentation (简体中文)
@@ -61,4 +63,5 @@
 - [AI Skill 与自动化验收](https://fizzjs.tinyfizz.com/zh-CN/ai-skills.html)
 - [2D 角色动画](https://fizzjs.tinyfizz.com/zh-CN/character-animation.html)
 - [API 设计规范](https://fizzjs.tinyfizz.com/zh-CN/api-design.html)
+- [官方扩展包](https://fizzjs.tinyfizz.com/zh-CN/extensions.html)
 - [多端兼容与容器红线](https://fizzjs.tinyfizz.com/zh-CN/platform-compatibility.html)

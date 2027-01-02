@@ -20,13 +20,14 @@ const DOC_PAGES = [
   { slug: 'comparison', group: 'start' },
   { slug: 'getting-started', group: 'start' },
   { slug: 'ai-skills', group: 'start' },
-  { slug: 'character-animation', group: 'core' },
   { slug: 'architecture', group: 'core' },
   { slug: 'api-design', group: 'core' },
+  { slug: 'extensions', group: 'extensionsGroup' },
+  { slug: 'character-animation', group: 'extensionsGroup' },
   { slug: 'platform-compatibility', group: 'shipping' },
 ];
 
-const DOC_GROUPS = ['start', 'core', 'shipping'];
+const DOC_GROUPS = ['start', 'core', 'extensionsGroup', 'shipping'];
 const languages = Object.keys(locales);
 
 function alternatesFor(slug) {
@@ -1105,7 +1106,15 @@ function buildLanding(lang, root = false) {
   const link = (slug, label = t[slug]) => `<a href="${base}${lang}/${slug}.html">${label}</a>`;
   const cards = [
     ['SafeBox2D', t.layout], ['fizzjs/juice', t.feedback],
+    ['fizzjs/ui · grid · fsm · physics · dnd', t.toolkits], ['fizzjs/geometry', t.geometry],
     ['fizzjs/host/headless', t.tests], ['HostAdapter', t.host],
+  ];
+  const extCards = [
+    ['@tinyfizz/fizzjs-motion', t.extMotion, 'extensions.html'],
+    ['@tinyfizz/fizzjs-effects', t.extEffects, 'extensions.html'],
+    ['@tinyfizz/fizzjs-rig', t.extRig, 'character-animation.html'],
+    ['@tinyfizz/fizzjs-vector', t.extVector, 'extensions.html'],
+    ['@tinyfizz/fizzjs-host-minigame', t.extMinigame, 'extensions.html'],
   ];
   const engines = [
     ['FizzJS', 'core + 2d + juice + web ≤ 28 KiB min+gzip', 'Canvas 2D', '✅ Zero-DOM', t.casual],
@@ -1128,6 +1137,12 @@ function buildLanding(lang, root = false) {
   </section>
   <section class="grid">
     ${cards.map(([title, text]) => `<article class="card"><h3>${title}</h3><p>${text}</p></article>`).join('')}
+  </section>
+  <section class="compare-section">
+    <div class="compare-head"><h2>${t.extensionsHeading}</h2>${link('extensions', t.extensionsLink + ' →')}</div>
+    <div class="grid" style="margin:12px 0 0;">
+      ${extCards.map(([title, text, href]) => `<a class="card" href="${base}${lang}/${href}" style="display:block;color:inherit;"><h3>${title}</h3><p>${text}</p></a>`).join('')}
+    </div>
   </section>
   <section class="role-grid">
     <article class="role-card is-beginner">
